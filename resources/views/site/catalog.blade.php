@@ -30,7 +30,7 @@
             {{-- Лупа сайта — в шапке (поиск по разделам); пришли из неё — тулбар сразу в поиске, с полем и «Отмена».
                  Раздел пуст целиком (покупателю ещё ничего не открыли) — сортировать и менять вид нечего (19.10.2026). --}}
             @php $none = ! ($gallery ? $counts['gallery'] : $counts['offers']) && blank($filters['q'] ?? null) && ! $allSeen; @endphp
-            <x-ui.toolbar toggles="head" :sort="$none ? null : $sorting" :pills="$views" :dots="$gallery ? [] : ['urgent' => 'urgent', 'fresh' => 'fresh', 'ending' => 'hot']" :pill="$filters['view'] ?? ''" :counts="$counts" :name="$gallery ? 'gallery' : 'catalog'" :facets="$facets" :search="filled($filters['q'] ?? null) ? 'Марка, модель, номер, VIN' : null" search-target="#catalog-list">
+            <x-ui.toolbar toggles="head" :sort="$none ? null : $sorting" :pills="$views" :dots="$gallery ? [] : ['urgent' => 'urgent', 'fresh' => 'fresh', 'ending' => 'hot', 'markdown' => 'markdown']" :pill="$filters['view'] ?? ''" :counts="$counts" :name="$gallery ? 'gallery' : 'catalog'" :facets="$facets" :search="filled($filters['q'] ?? null) ? 'Марка, модель, номер, VIN' : null" search-target="#catalog-list">
                 {{-- Архив менеджера (23.11.2026, начальник) — последним пунктом сегмента (`x-ui.seg`): ушедшее за 30 дней, `/offers/archive`. До 18.12.2026 был
                      капсулой `.pill` — выглядел выбранным, и лента прилипала к нему (`scroll-snap-align` у `.pill`), влево не листалась. --}}
                 @if (! $gallery && $user?->seesOfferArchive())

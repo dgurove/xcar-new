@@ -9,6 +9,7 @@ use App\Cars\Vin\Vin;
 use App\Offers\Intake\DraftSource;
 use App\Offers\Intake\OpenDraft;
 use App\Offers\Jobs\ImportMigtorgLot;
+use App\Offers\Markdown;
 use App\Offers\Offer;
 use App\Offers\Pricing;
 use App\Offers\ValuationRun;
@@ -86,13 +87,7 @@ final class ApplyValuations
         foreach (Offer::query()->inCrm($user)->whereKey($touch)->get() as $offer) {
             $set = [];
             if (in_array($offer->id, $ids, true)) {
-                $value = (int) $saved['amounts'][$offer->id];
-                $set = Pricing::fromAmount($offer->vendor_id, $value, $offer, $markup);
-                // Расхождение без «Перезаписать» — вписанное остаётся; оставили оценочную — закупочная тоже прежняя.
-                $differs = $saved['differs'][$offer->id] ?? null;
-                if ($differs && ($keep[$offer->id] ?? 'keep') === 'keep') {
-                    $set = $differs['value'] ? [] : array_diff_key($set, $differs['floor'] ? ['floor_price' => 1] : []);
-                }
+                $set = self::prices($offer, $saved, $keep);
                 // «Уже так» по сумме, а дописывается VIN или город — оценкой не считается.
                 (isset($set['value']) && (int) $offer->value !== $set['value']) || (isset($set['floor_price']) && (int) $offer->floor_price !== $set['floor_price']) ? $done++ : null;
             }
@@ -142,6 +137,35 @@ final class ApplyValuations
         ValuationRun::record($user, $saved['source'] ?? 'text', $markup, [...$items, ...array_map(fn ($c) => array_intersect_key($c, array_flip(['offer_id', 'number', 'ref', 'vendor_id', 'amount'])), $created)]);
 
         return ['done' => $done, 'repriced' => $repriced, 'created' => $created, 'vin' => $vinDone, 'city' => $cityDone, 'vin_taken' => $vinTaken];
+    }
+
+    /**
+     * Что пишется в цены предложения. Расхождение без «Перезаписать» — вписанное остаётся; оставили оценочную — закупочная тоже прежняя.
+     *
+     * @return array{value?: int, floor_price?: int}
+     */
+    private static function prices(Offer $offer, array $saved, array $keep): array
+    {
+        $set = Pricing::fromAmount($offer->vendor_id, (int) $saved['amounts'][$offer->id], $offer, (bool) ($saved['markup'] ?? true));
+        $differs = $saved['differs'][$offer->id] ?? null;
+        if ($differs && ($keep[$offer->id] ?? 'keep') === 'keep') {
+            $set = $differs['value'] ? [] : array_diff_key($set, $differs['floor'] ? ['floor_price' => 1] : []);
+        }
+
+        return $set;
+    }
+
+    /**
+     * У кого закупочная станет ниже — вопрос про метку «Уценка» до сохранения, один на пачку (28.12.2026, `Markdown`): «Название» и строка
+     * цен. @return list<array{name: string, text: string}>
+     */
+    public static function lowered(User $user, array $saved, array $ids, array $keep = []): array
+    {
+        $ids = array_values(array_intersect($ids, array_keys($saved['amounts'])));
+
+        return Offer::query()->inCrm($user)->whereKey($ids)->get()
+            ->map(fn (Offer $o) => ($text = Markdown::question($o, self::prices($o, $saved, $keep))) ? ['name' => $o->titleWithYear(), 'text' => $text] : null)
+            ->filter()->values()->all();
     }
 
     /**

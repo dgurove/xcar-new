@@ -5,6 +5,7 @@ namespace App\Http\Site;
 use App\Offers\CatalogQuery;
 use App\Offers\CloseGroups;
 use App\Offers\ManagerAsk;
+use App\Offers\Markdown;
 use App\Offers\Offer;
 use App\Offers\OfferNumber;
 use App\Offers\Showing;
@@ -135,17 +136,19 @@ class CatalogController
         // «Рекомендуем» — пилюля есть, пока в разделе есть отмеченные.
         $recommended = $counts[$gallery && $user?->isAdmin() ? 'recommended_gallery' : 'recommended'] ?? 0;
         $urgentCount = $gallery ? 0 : $facets->applyTo(Offer::siteList($user))->urgent()->count();
-        $views = CatalogQuery::allowedViews($user, $gallery, $recommended, $urgentCount);
+        $markdownCount = Markdown::shownTo($user, $gallery) ? Markdown::scope($facets->applyTo(Offer::siteList($user)))->count() : 0;
+        $views = CatalogQuery::allowedViews($user, $gallery, $recommended, $urgentCount, $markdownCount);
         // Числа на пилюлях — с выбранными чипами (город, тип ТС): сколько покажет нажатие. Считаем только пилюли, которые
         // человеку видны; «новое» у каждого своё (волна, показ) — не из общего кэша.
         $section = fn () => $facets->applyTo($gallery ? Offer::visibleTo($user)->inGallery() : Offer::siteList($user));
         $pills = [];
-        foreach (array_intersect(['urgent', 'recommended', 'fresh', 'ending'], array_keys($views)) as $key) {
+        foreach (array_intersect(['urgent', 'recommended', 'fresh', 'ending', 'markdown'], array_keys($views)) as $key) {
             $pills[$key] = match ($key) {
                 'urgent' => $urgentCount,
                 'recommended' => $section()->where('recommended', true)->count(),
                 'fresh' => CatalogQuery::fresh($section(), $user, $gallery)->count(),
                 'ending' => CatalogQuery::ending($section(), site: true)->count(),
+                'markdown' => $markdownCount,
             };
         }
 

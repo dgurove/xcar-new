@@ -1,3 +1,4 @@
+import { markdownOf } from '../price-guard';
 import { Controller } from '@hotwired/stimulus';
 
 // «Сохранить изменения» у формы правки: тронул поле — выезжает кнопка (x-ui.save-bar с data-save-bar="<id формы>"
@@ -166,6 +167,10 @@ export default class extends Controller {
     async quiet(fields = [...this.dirty]) {
         this.saving = true;
         const data = new FormData(this.element);
+        // Снизили цену — и здесь вопрос про метку «Уценка» (28.12.2026, `price-guard.js`); закрыли — не сохраняем.
+        const markdown = await markdownOf(this.element);
+        if (markdown === null) { this.saving = false; return 'stay'; }
+        if (markdown !== undefined) data.append('markdown', markdown);
         if (this.partialValue) for (const name of fields.length ? fields : ['_none']) data.append('_fields[]', name);
         try {
             // Успех — редирект (за ним не идём), ошибка проверки — 422 в JSON.

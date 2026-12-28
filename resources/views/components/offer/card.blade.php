@@ -29,12 +29,15 @@
     // Отдано на оценку (11.10.2026): ход менеджера — оранжевой полосой, как горящее; оценил — без полосы, ждём админа.
     // Открыто только ему («Открыты только Вам», 11.10.2026) — красной полосой, важнее нового и горящего.
     // Срочное (12.10.2026) — огненной полосой, важнее всего, кроме оценки.
+    // Уценка (28.12.2026, `Offers\Markdown`) — жёлтой, после горящего; словом «Уценка» рядом — всегда.
+    $markdown = \App\Offers\Markdown::shown($offer, $user);
     $tone = match (true) {
         $estimate !== null => $estimate->isGiven() ? null : 'hot',
         $offer->isUrgent() => 'urgent',
         $only => 'only',
         $gallery => null,
         $bidder && $offer->isEndingSoon() => 'hot',
+        $markdown => 'markdown',
         $offer->isFresh() => 'fresh',
         default => null,
     };
@@ -52,7 +55,7 @@
 
     <div class="card-body">
         <div class="card-title">
-            <a href="{{ $href }}" class="card-name block min-w-0 flex-1 leading-snug hover:text-accent-text"><span>@if ($tone && $tone !== 'urgent')<span class="card-tone card-tone--{{ $tone }}" aria-label="{{ $estimate ? 'Нужно оценить' : match ($tone) { 'only' => 'Только вам', 'hot' => 'Горящее', 'urgent' => 'Срочно', default => 'Новое' } }}"></span>@endif{{ $offer->titleWithYear() }}@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif</span></a>
+            <a href="{{ $href }}" class="card-name block min-w-0 flex-1 leading-snug hover:text-accent-text"><span>@if ($tone && $tone !== 'urgent')<span class="card-tone card-tone--{{ $tone }}" aria-label="{{ $estimate ? 'Нужно оценить' : match ($tone) { 'only' => 'Только вам', 'hot' => 'Горящее', 'markdown' => 'Уценка', 'urgent' => 'Срочно', default => 'Новое' } }}"></span>@endif{{ $offer->titleWithYear() }}@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif</span></a>
         </div>
         @if ($estimate)
             {{-- Срок оценки на месте срока приёма; отклонили — словом впереди, срок прежний. --}}

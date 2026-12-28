@@ -20,6 +20,8 @@
     // Отдано на оценку (11.10.2026): ход менеджера — оранжевой точкой; у черновика номер временный, его не пишем.
     // Открыто только ему (пачка «Открыты только Вам», 11.10.2026) — красной точкой, важнее нового и горящего.
     // Срочное (12.10.2026) — огненной точкой, важнее всего, кроме оценки.
+    // Уценка (28.12.2026, `Offers\Markdown`) — жёлтой, после горящего; словом «Уценка» рядом — всегда.
+    $markdown = ! $archived && \App\Offers\Markdown::shown($offer, $user);
     $tone = match (true) {
         $archived => null,
         $estimate !== null => $estimate->isGiven() ? null : 'hot',
@@ -27,6 +29,7 @@
         $only => 'only',
         $gallery => null,
         $bids && $offer->isEndingSoon() => 'hot',
+        $markdown => 'markdown',
         $offer->isFresh() => 'fresh',
         default => null,
     };
@@ -47,7 +50,7 @@
         @switch($key)
         @case('title')
     <td class="{{ $col->classes() }}">
-        <x-ui.row-link :key="$n"><span class="cell-title">@if ($tone && $tone !== 'urgent')<span class="card-tone card-tone--{{ $tone }}" aria-label="{{ $estimate ? 'Нужно оценить' : match ($tone) { 'only' => 'Только вам', 'hot' => 'Горящее', 'urgent' => 'Срочно', default => 'Новое' } }}"></span>@endif<span class="cell-name">{{ $offer->title() }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif{{ "" }}@if ($plainEnd)<span class="line-end sm:hidden">@if ($price->shown()){{ $price::money($price->to) }} <x-offer.price-vat :price="$price"/>@else<span class="text-accent-text">Узнать</span>@endif</span>@endif</span></x-ui.row-link>
+        <x-ui.row-link :key="$n"><span class="cell-title">@if ($tone && $tone !== 'urgent')<span class="card-tone card-tone--{{ $tone }}" aria-label="{{ $estimate ? 'Нужно оценить' : match ($tone) { 'only' => 'Только вам', 'hot' => 'Горящее', 'markdown' => 'Уценка', 'urgent' => 'Срочно', default => 'Новое' } }}"></span>@endif<span class="cell-name">{{ $offer->title() }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif{{ "" }}@if ($plainEnd)<span class="line-end sm:hidden">@if ($price->shown()){{ $price::money($price->to) }} <x-offer.price-vat :price="$price"/>@else<span class="text-accent-text">Узнать</span>@endif</span>@endif</span></x-ui.row-link>
         <span @class(['cell-sub', 'cell-sub--wrap' => $plainEnd])>
             @unless ($estimate)<span class="sm:hidden">№ {{ $n }}</span>@endunless
             @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer sm:hidden"><x-ui.icon name="deadline" class="size-[1.2em]"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
@@ -57,6 +60,8 @@
             @elseif ($archived)<span class="sm:hidden">в архиве</span>
             @elseif ($bids && !$offer->openFor($user))<span class="sm:hidden">приём закрыт</span>@endif
             @if ($plainEnd && ($price->withFrom() && $price->shown() || $myBid))<span class="line-end sm:hidden">@if ($price->shown() && $price->withFrom())<span>{{ $price::money($price->from) }}</span>@endif{{ "" }}@if ($myBid?->hasPendingCounter())<span class="text-accent-text">контр {{ $price::money($myBid->counter_amount) }}</span>@elseif ($myBid)<span>{{ $myBid->isGarage() ? 'в гараж' : 'ваша '.$price::money($myBid->amount) }}</span>@endif</span><span class="line-break sm:hidden"></span>@endif
+            {{-- На телефоне — только там, где точка другого цвета (срочное, горящее): жёлтая говорит сама, а слово давало третий этаж. --}}
+            @if ($markdown)<span @class(['max-sm:hidden' => $tone === 'markdown'])>уценка</span>@endif
             @if ($city)<x-ui.place class="sm:hidden">{{ $city }}</x-ui.place>@endif
             {{-- Открывал — «просмотрено» (`ReadOffer`); показывает `data-viewed` строки, его же ставит клик (`app.js`). --}}
             @if ($user && ! $archived)<span class="row-viewed">просмотрено</span>@endif

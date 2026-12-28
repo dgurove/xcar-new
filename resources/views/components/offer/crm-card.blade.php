@@ -46,6 +46,7 @@
             @if ($r->countWord)<span class="{{ $gallery ? 'text-accent-text' : ($offer->waits_letter && ! $timer ? 'text-ink-muted' : 'text-urgent') }}">{{ $r->countWord }}</span>@endif
             @if ($missing)<span class="text-danger">{{ implode(', ', $missing) }}</span>@endif
             @if ($admin && ! $busy)<x-offer.margin :m="$offer->marginMark()" class="!ml-0"/>@endif
+            @if ($admin && $offer->marked_down_at)<span>уценка</span>@endif
             @if ($admin && $offer->reprice_pending)<span class="text-urgent">переоценка</span>@endif
             @if ($busy)<x-offer.arrive-line :arrive="$arrive"/>@endif
         </span>

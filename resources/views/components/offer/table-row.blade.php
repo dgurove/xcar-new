@@ -88,7 +88,7 @@
     $main = ob_get_clean();
     ob_start();
 @endphp
-@if ($since)<x-offer.row-meta :offer="$offer" always/>@elseif ($endCol === 'price')<x-offer.row-meta :offer="$offer" :when="$when" :binding="! $has('binding')"/>@if ($admin && $offer->reprice_pending)<span class="keep-tone text-sm text-urgent">переоценка</span>@endif{!! $main !!}@elseif ($endCol === 'floor')<x-offer.row-meta :offer="$offer" :when="$when" :binding="! $has('binding')"/>@endif
+@if ($since)<x-offer.row-meta :offer="$offer" always/>@elseif ($endCol === 'price')<x-offer.row-meta :offer="$offer" :when="$when" :binding="! $has('binding')"/>@if ($admin && $offer->marked_down_at)<span class="keep-tone text-sm text-ink-muted">уценка</span>@endif{{ "" }}@if ($admin && $offer->reprice_pending)<span class="keep-tone text-sm text-urgent">переоценка</span>@endif{!! $main !!}@elseif ($endCol === 'floor')<x-offer.row-meta :offer="$offer" :when="$when" :binding="! $has('binding')"/>@endif
 @php
     $endTop = ob_get_clean();
     // В строке названия копия лежит внутри ссылки строки — ссылок в ссылке не бывает (чипы оценок и корректировок ведут на ту же
@@ -190,6 +190,8 @@
              (`x-offer.row-meta`). Столбец «Создано» в краткой таблице спрятан. --}}
         <x-offer.row-meta :offer="$offer" :when="$when" :binding="! $has('binding')"/>
         {{-- Переоценка — перед ценой (14.11.2026, владелец: после цены и чипа «Оценить» строки скакали). --}}
+        {{-- «Уценка» (28.12.2026) — там же, серым словом: цветных отметок в строках CRM нет. --}}
+        @if ($admin && $offer->marked_down_at)<span class="keep-tone mr-1.5 text-sm text-ink-muted">уценка</span>@endif
         @if ($admin && $offer->reprice_pending)<span class="keep-tone mr-1.5 text-sm text-urgent">переоценка</span>@endif
         {{-- Во «Все» чипа «Оценить» нет: «Состояние» и так «Без продажной цены», лаймом на сотне строк — шум (14.11.2026). --}}
         {{-- Чипа «Оценить» в строке нет (15.11.2026, владелец): во вкладках без цены оценить нужно каждую строку — лаймом на

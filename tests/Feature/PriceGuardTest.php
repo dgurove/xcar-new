@@ -94,4 +94,54 @@ class PriceGuardTest extends TestCase
         $offer->forceFill(['asking_price' => 3800000])->save();
         $this->assertSame('ok', $offer->fresh()->bidZone(3800000));
     }
+
+    /** «Уценка» (28.12.2026, Андрей; `Offers\Markdown`): снизили — вопрос, ответ решает; без ответа ставится, подъём и уход из продажи снимают. */
+    public function test_markdown_follows_answer_price_and_state(): void
+    {
+        $n = $this->offer->number;
+        $this->offer->forceFill(['state' => OfferState::Open, 'asking_price' => 4000000, 'bids_close_at' => now()->addDays(3), 'published_at' => now()])->save();
+        $ask = fn (array $d, ?User $by = null) => $this->actingAs($by ?? $this->admin)->postJson(self::CRM.'/offers/price-check', ['offer' => $n] + $d)->assertOk()->json('markdown');
+        $edit = fn (array $d) => $this->actingAs($this->admin)->put(self::CRM."/offers/{$n}", $d + ['_fields' => array_keys(array_diff_key($d, ['markdown' => 1, 'price_ok' => 1]))])->assertSessionHasNoErrors();
+        $marked = fn () => $this->offer->fresh()->marked_down_at !== null;
+
+        $this->assertNull($ask(['asking_price' => '4 100 000']));
+        $this->assertNull($ask(['asking_price' => '4 000 000']));
+        $this->assertSame('Цена продажи 4 000 000 → 3 900 000 ₽', str_replace("\u{a0}", ' ', $ask(['asking_price' => '3 900 000'])));
+        $edit(['asking_price' => '3 900 000', 'markdown' => '0']);
+        $this->assertSame([3900000, false], [$this->offer->fresh()->asking_price, $marked()]);
+        $edit(['asking_price' => '3 800 000', 'markdown' => '1']);
+        $this->assertTrue($marked());
+        $this->assertStringContainsString('метка «Уценка»', $this->offer->events()->latest('id')->first()->text());
+        $edit(['asking_price' => '3 900 000']);
+        $this->assertFalse($marked());
+
+        // Стёрли и вписали ниже — снижение от последней цены; спросить некого (система) — метка встаёт сама.
+        $update = app(\App\Offers\Actions\UpdateOffer::class);
+        $update($this->offer->fresh(), ['asking_price' => null], null);
+        $this->assertNotNull($ask(['asking_price' => '3 850 000']));
+        $update($this->offer->fresh(), ['asking_price' => 3850000], null);
+        $this->assertTrue($marked());
+        $update($this->offer->fresh(), ['floor_price' => 3100000], null);
+        $this->assertTrue($marked());
+
+        // «⋯»: снять, поставить обратно; ушла в сделку — метки нет.
+        $this->actingAs($this->admin)->delete(self::CRM."/offers/{$n}/markdown")->assertRedirect();
+        $this->assertFalse($marked());
+        $this->assertTrue(\App\Offers\Markdown::allows($this->offer->fresh()));
+        $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/markdown")->assertRedirect();
+        $this->assertTrue($marked());
+        $this->offer->fresh()->forceFill(['state' => OfferState::Sold])->save();
+        $this->assertFalse($marked());
+    }
+
+    /** На сайте метку и вкладку видит менеджер, покупатель — нет. */
+    public function test_markdown_is_shown_to_managers_only(): void
+    {
+        $this->offer->forceFill(['state' => OfferState::Open, 'asking_price' => 4000000, 'bids_close_at' => now()->addDays(3), 'published_at' => now()->subDays(3), 'marked_down_at' => now()])->save();
+        $manager = User::create(['name' => 'Рома', 'phone' => '79000000005', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $buyer = User::create(['name' => 'Покупатель', 'phone' => '79000000006', 'roles' => [Role::Buyer], 'manager_id' => $manager->id, 'approved_at' => now(), 'buyer_access_at' => now()]);
+        $this->actingAs($manager)->get('/offers')->assertOk()->assertSee('view=markdown', false)->assertSee('card-tone--markdown', false);
+        $this->actingAs($manager)->get('/offers?view=markdown')->assertOk()->assertSee('data-offer-number="'.$this->offer->number.'"', false);
+        $this->actingAs($buyer)->get('/offers?view=markdown')->assertOk()->assertDontSee('Уценка')->assertDontSee('card-tone--markdown', false);
+    }
 }

@@ -33,7 +33,7 @@ final class CatalogQuery
     ];
 
     /** «Новые» за 24 ч и «Горящие» за 12 ч (`Offer::NEW_HOURS`, `Offer::HOT_HOURS`); подписи без часов — владелец 12.10.2026. */
-    public const VIEWS = ['' => 'Все', 'urgent' => 'Срочные', 'recommended' => 'Рекомендуем', 'fresh' => 'Новые', 'ending' => 'Горящие', 'favorite' => 'Избранное'];
+    public const VIEWS = ['' => 'Все', 'urgent' => 'Срочные', 'recommended' => 'Рекомендуем', 'fresh' => 'Новые', 'ending' => 'Горящие', 'markdown' => 'Уценка', 'favorite' => 'Избранное'];
 
     /**
      * city и category — чипы (`CatalogQuery::facets`), значения через запятую; марки, года и цены нет (03.10.2026).
@@ -162,6 +162,7 @@ final class CatalogQuery
                 'recommended' => $q->where('recommended', true),
                 'fresh' => self::fresh($q, $user, $gallery),
                 'ending' => self::ending($q, site: true),
+                'markdown' => Markdown::shownTo($user, $gallery) ? Markdown::scope($q) : $q->whereRaw('false'),
                 'favorite' => $user ? $q->whereHas('favorites', fn ($f) => $f->where('user_id', $user->id)) : $q->whereRaw('false'),
                 default => null,
             };
@@ -308,13 +309,15 @@ final class CatalogQuery
      * Пилюли для тулбара: «Рекомендуем» пока есть отмеченные, «Горящие» только в каталоге и не покупателю. «Избранное» —
      * не пилюля (21.10.2026): раздел — кнопкой в шапке, прежние `?view=favorite` уводит туда `CatalogController`.
      */
-    public static function allowedViews(?User $user, bool $gallery, int $recommended = 0, int $urgent = 0): array
+    public static function allowedViews(?User $user, bool $gallery, int $recommended = 0, int $urgent = 0, int $markdown = 0): array
     {
         return array_filter(self::VIEWS, fn ($_, $key) => match ($key) {
             // «Срочные» (12.10.2026) — пока такие есть.
             'urgent' => ! $gallery && $urgent > 0,
             'recommended' => $recommended > 0,
             'ending' => ! $gallery && ! $user?->isBuyer(),
+            // «Уценка» (28.12.2026, `Markdown`) — пока такие есть; покупателю и в галерее нет.
+            'markdown' => $markdown > 0 && Markdown::shownTo($user, $gallery),
             'favorite' => false,
             default => true,
         }, ARRAY_FILTER_USE_BOTH);

@@ -10,7 +10,7 @@
         {!! '<!--xcar-title-end-->' !!}
     </div>
 
-    <x-ui.toolbar action="/offers" :pill-query="[]" :pills="$views" :dots="['urgent' => 'urgent', 'fresh' => 'fresh', 'ending' => 'hot']" pill="archive" :pill-default="false" name="archive" :facets="$facets" search="Марка, модель, номер, VIN" search-target="#archive-list">
+    <x-ui.toolbar action="/offers" :pill-query="[]" :pills="$views" :dots="['urgent' => 'urgent', 'fresh' => 'fresh', 'ending' => 'hot', 'markdown' => 'markdown']" pill="archive" :pill-default="false" name="archive" :facets="$facets" search="Марка, модель, номер, VIN" search-target="#archive-list">
         <x-slot:pillsExtra><x-ui.seg href="/offers/archive" current data-turbo-action="replace">Архив</x-ui.seg></x-slot:pillsExtra>
         <x-slot:extra>
             <x-ui.view-switch :current="$view" :views="\App\Http\Site\ArchiveController::VIEWS"/>

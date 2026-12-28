@@ -107,7 +107,11 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
     // «Оценить → Из текста»: оценочные из сообщения — модератору тоже, он ставит закупочную.
     Route::post('/offers/valuations/file', [OfferValuationController::class, 'file'])->middleware('throttle:10,1');
     Route::post('/offers/valuations/preview', [OfferValuationController::class, 'preview']);
+    Route::post('/offers/valuations/lowered', [OfferValuationController::class, 'lowered']);
     Route::post('/offers/valuations', [OfferValuationController::class, 'apply']);
+    // «Точно?» перед ценой под вопросом (02.11.2026, `PriceGuard`) и вопрос про метку «Уценка» (28.12.2026, `Markdown`): форма цены
+    // спрашивает до отправки. Модератору — только про метку: он снижает закупочную, а цену продажи не видит.
+    Route::post('/offers/price-check', [OfferController::class, 'priceCheck'])->middleware('throttle:60,1');
     // История окна (17.11.2026): последние сохранения окна и бота.
     Route::get('/offers/valuations/history', [OfferValuationController::class, 'history']);
     // «Из таблицы Кати» (10.10.2026): номера списком, «Завести» и «Убрать» — только админу.
@@ -420,6 +424,9 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // «Сделать срочным…» у машины в продаже и «Снять срочность» (15.12.2026, `MakeUrgent`).
         Route::post('/offers/{offer}/urgent', [OfferController::class, 'urgent'])->middleware('throttle:6,1');
         Route::delete('/offers/{offer}/urgent', [OfferController::class, 'calm']);
+        // Метка «Уценка» в «⋯» машины (28.12.2026, `Markdown`): поставить и снять.
+        Route::post('/offers/{offer}/markdown', [OfferController::class, 'markdown']);
+        Route::delete('/offers/{offer}/markdown', [OfferController::class, 'markdown']);
         // «Открыть всем сейчас…» — снять эксклюзив за оценку у машины в продаже (09.11.2026, `Exclusive`).
         Route::post('/offers/{offer}/exclusive-off', [OfferController::class, 'exclusiveOff']);
         // «На аукцион» (13.10.2026): отправить сейчас или по истечении срока; DELETE — отменить или убрать с аукциона.
@@ -449,8 +456,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/keep-on-sale', [OfferController::class, 'keepOnSale']);
         // Шаг «Новая цена продажи» (20.12.2026, `SetNewPrice`): цена не ниже закупочной — и снова в продажу.
         Route::post('/offers/{offer}/new-price', [OfferController::class, 'newPrice']);
-        // «Точно?» перед ценой под вопросом (02.11.2026, `PriceGuard`): форма цены и публикация спрашивают до отправки.
-        Route::post('/offers/price-check', [OfferController::class, 'priceCheck'])->middleware('throttle:60,1');
         // Пачкой из «Оцененных» и «Публикации»: галочки строк, `offers[]` — номера.
         Route::post('/offers/schedule', [OfferController::class, 'scheduleMany']);
         Route::post('/offers/unschedule', [OfferController::class, 'unscheduleMany']);

@@ -46,7 +46,7 @@
         <button type="button" class="btn btn-s btn-accent w-full" data-action="sheet#open">Новая цена…</button>
         {{-- Сервер вернул ошибку (ниже закупочной, срок) — шторка открыта снова с вписанным. --}}
         <x-ui.sheet :id="'new-price-'.$n" title="Новая цена продажи" :open="old('_sheet') === 'new-price-'.$n">
-            <form method="post" action="/offers/{{ $n }}/new-price" class="flex flex-col gap-4" data-controller="new-price" data-new-price-floor-value="{{ $floor }}" data-put-scope>
+            <form method="post" action="/offers/{{ $n }}/new-price" class="flex flex-col gap-4" data-price-guard="markdown" data-price-guard-offer="{{ $n }}" data-controller="new-price" data-new-price-floor-value="{{ $floor }}" data-put-scope>
                 @csrf
                 <input type="hidden" name="_sheet" value="new-price-{{ $n }}">
                 <div class="flex flex-col gap-2">

@@ -9,6 +9,8 @@
         ...$extra,
     ]));
 @endphp
+{{-- «Уценка» (28.12.2026, Андрей) — первой: жёлтая точка и слово обычным цветом; кому видна, решает `Offers\Markdown`. --}}
+@if (\App\Offers\Markdown::shown($offer, auth()->user()))<span class="tag tag-markdown"><span class="card-tone card-tone--markdown"></span>Уценка</span>@endif
 {{-- Покупателю меток нет: это условия сделки XCAR с менеджером («Оплата по счету», «Отсрочка оплаты», 13.10.2026). --}}
 @foreach (auth()->user()?->isBuyer() ? [] : array_filter($offer->tags ?? [], fn ($t) => ! \App\Offers\Tag::isVat($t)) as $name)
     <span class="tag" style="{{ $style(\App\Offers\Tag::colorOf($name, $offer->tag_colors)) }}">{{ $name }}</span>

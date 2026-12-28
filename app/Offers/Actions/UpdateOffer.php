@@ -15,6 +15,7 @@ use App\Offers\Binding;
 use App\Offers\Exclusive;
 use App\Offers\Jobs\ImportMigtorgLot;
 use App\Offers\LegacyClaim;
+use App\Offers\Markdown;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
@@ -146,6 +147,10 @@ final class UpdateOffer
                 $same = AudienceRules::normalize((array) ($offer->audience_rules ?? [])) === AudienceRules::normalize(Exclusive::strip($was, $running));
                 $offer->audience_rules = $same ? $offer->getOriginal('audience_rules') : Exclusive::rules(AudienceRules::of($offer), $running, $offer);
             }
+        }
+        // «Уценка» (28.12.2026, `Markdown`): цену снизили — метка по ответу человека, систему спросить некого — ставится; подняли — снимается.
+        if (($markdown = Markdown::follow($offer, $by)) !== null) {
+            $log['markdown'] = $markdown;
         }
         // Правка пишет и предложение, и его машину (`Cars\Car`): история и «что поменялось» — по обеим.
         $askingWas = (int) $offer->getOriginal('asking_price');

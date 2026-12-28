@@ -258,7 +258,8 @@ class OfferEvent extends Model
     {
         $fields = $p['fields'] ?? [];
         $changes = $p['changes'] ?? [];
-        $what = Changes::text($fields, $changes);
+        // «Уценка» (28.12.2026, `Markdown`): поставили или сняли этой же правкой.
+        $what = Changes::text($fields, $changes).(isset($p['markdown']) ? ($p['markdown'] ? ', метка «Уценка»' : ', метка «Уценка» снята') : '');
 
         return match (true) {
             // Публикация машины в сделке для других менеджеров (`PublishDeal`): опубликовали, поправили, сняли.

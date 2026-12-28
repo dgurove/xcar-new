@@ -54,6 +54,7 @@ use App\Offers\Jobs\DropEmptyDraft;
 use App\Offers\Jobs\ImportMigtorgLot;
 use App\Offers\LegacyClaim;
 use App\Offers\Margin;
+use App\Offers\Markdown;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferFilters;
@@ -600,6 +601,7 @@ class OfferController
                     // заново); подтверждения — пришло живое подтверждение за сутки, как бы давно ни выставили; отказ — отказались за сутки.
                     Facet::toggle('fresh', 'Новые', fn ($o) => self::fresh($o, $preset))->dot('fresh')->icon('fresh'),
                     Facet::toggle('ending', 'Горящие', fn ($o) => CatalogQuery::ending($o))->dot('hot')->icon('deadline'),
+                    self::markdownFacet(),
                     // Ни одного подтверждения, приём кончается за 3 часа (22.10.2026, владелец: «ни одно предложение не должно
                     // остаться без подтверждений»).
                     Facet::toggle('nobids', 'Без подтверждений', fn ($o) => $o->where('offers.state', OfferState::Open)->where('offers.bids_close_at', '>', now())
@@ -612,7 +614,7 @@ class OfferController
             // Продажная у самой закупочной или ниже (`Offers\Margin`, 14.10.2026) — чип, пока такие есть.
             'priced', 'slots' => [
                 ...self::facets(),
-                ...($admin ? [Facet::toggle('loss', 'Ниже закупочной', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop')] : []),
+                ...($admin ? [self::markdownFacet(), Facet::toggle('loss', 'Ниже закупочной', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop')] : []),
             ],
             // «Все» (16.11.2026, владелец: «фильтр по этому состоянию, по менеджеру очень не хватает», «фильтры неудобные»): первыми —
             // вкладка (та же раскладка, что группы, `OfferTabs`) и менеджер, кто держит машину (сделка по текущим условиям, иначе
@@ -623,6 +625,7 @@ class OfferController
                         ->mapWithKeys(fn ($k) => [$k => new Option($k, OfferTabs::label($k))])->all()),
                 Common::manager(self::HOLDER_SQL)->none('Без менеджера'),
                 ...array_slice(self::facets(), 0, 3),
+                ...($admin ? [self::markdownFacet()] : []),
             ],
             default => self::facets(),
         }, ...($admin ? [
@@ -1791,6 +1794,21 @@ class OfferController
         return back()->with('toast', 'Срочность снята');
     }
 
+    /** Быстрый фильтр «Уценка» (28.12.2026, Андрей: «помимо „Новые“ и „Горящие“») — пока такие есть. */
+    private static function markdownFacet(): Facet
+    {
+        return Facet::toggle('markdown', 'Уценка', fn ($o) => Markdown::scope($o))->dot('markdown')->icon('price');
+    }
+
+    /** Метка «Уценка» из «⋯» машины (28.12.2026, владелец: «должна быть возможность убирать метку»; `Markdown`). */
+    public function markdown(Request $request, Offer $offer)
+    {
+        $on = ! $request->isMethod('delete');
+        Markdown::set($offer, $on, $request->user());
+
+        return back()->with('toast', $on ? 'Метка «Уценка» поставлена' : 'Метка «Уценка» снята');
+    }
+
     public function notifyNoBids(Request $request, Offer $offer, NoBidsAlarm $alarm)
     {
         abort_unless($offer->state === OfferState::Open && $offer->bidsOpen(), 422);
@@ -1907,18 +1925,25 @@ class OfferController
     {
         $data = $request->validate(['offer' => ['nullable', 'integer'], 'offers' => ['nullable', 'array', 'max:500'], 'offers.*' => ['integer'],
             'asking_price' => ['nullable', 'string', 'max:20'], 'floor_price' => ['nullable', 'string', 'max:20'], 'whole' => ['boolean']]);
+        $admin = $request->user()->canManageCrm();
         if (filled($data['offers'] ?? null)) {
+            abort_unless($admin, 403);
             $risky = PriceGuard::risky(Offer::whereIn('number', $data['offers'])->get());
 
             return response()->json(['warnings' => $risky->map(fn ($r) => ['name' => $r['offer']->titleWithYear(), 'title' => $r['title'], 'text' => $r['text'], 'block' => $r['tone'] === 'below'])->all()]);
         }
         $offer = Offer::where('number', $data['offer'] ?? 0)->firstOrFail();
         $prices = collect(['asking_price', 'floor_price'])->filter(fn ($k) => $request->has($k))->mapWithKeys(fn ($k) => [$k => Money::rubles($data[$k] ?? null) ?: null])->all();
-        $check = $request->boolean('whole')
+        abort_unless($admin || $request->user()->canEditDeals() || $offer->isEditableBy($request->user()), 404);
+        if (! $admin) {
+            unset($prices['asking_price']);
+        }
+        $check = ! $admin ? null : ($request->boolean('whole')
             ? Margin::asking($prices['asking_price'] ?? $offer->asking_price, $prices['floor_price'] ?? $offer->floor_price)
-            : PriceGuard::after($offer, $prices);
+            : PriceGuard::after($offer, $prices));
 
-        return response()->json(['warnings' => $check ? [['name' => $offer->titleWithYear(), 'title' => $check['title'], 'text' => $check['text'], 'block' => $check['tone'] === 'below']] : []]);
+        return response()->json(['warnings' => $check ? [['name' => $offer->titleWithYear(), 'title' => $check['title'], 'text' => $check['text'], 'block' => $check['tone'] === 'below']] : [],
+            'markdown' => Markdown::question($offer, $prices, $request->boolean('whole'))]);
     }
 
     /** «Убрать из слота» пачкой: машины возвращаются в «Оцененные». */

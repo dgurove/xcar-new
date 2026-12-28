@@ -128,6 +128,7 @@
   --color-warn-soft: #fef3c7;
   /* Жёлтый iOS: «!» хода менеджера в шапке шага. */
   --color-yellow: #ffcc00;
+  --color-on-yellow: #1c1c1e;
   --color-recommended: #229ed9;
   --color-fresh: #229ed9;
   --color-fresh-soft: #e3f1fb;
@@ -1437,6 +1438,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .alarm-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--color-danger); }
   .banner.is-to-alarm { transition: transform .45s cubic-bezier(.4, 0, .2, 1), opacity .45s; opacity: 0; }
   .tag-amber { --tag-text: var(--color-urgent); }
+  /* «Уценка» (28.12.2026): серая метка с жёлтой точкой и в плитке, где у названия точек нет. */
+  .tag-markdown { --tone-dot: inline-block; --tag-text: var(--color-ink); }
+  .tag-markdown .card-tone { margin-right: .3125rem; }
   .tag-recommended { --tag-bg: var(--color-fresh-soft); --tag-text: var(--color-fresh-text); }
 
   /* Пилюля: пресет, раздел, состояние. Активная — лайм с белым. */
@@ -2975,9 +2979,11 @@ html.is-refreshing .load-line { visibility: hidden; }
     --nums-ink: var(--seg-num); background: var(--fill-track); }
   .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
   .segment a[data-tone="hot"][aria-current] { color: var(--color-urgent); }
+  /* Жёлтым — только точка: жёлтое слово на белом не читается (28.12.2026, «Уценка»). */
+  .segment a[data-tone="markdown"][aria-current] .card-tone { background: var(--color-yellow); }
   .segment a[data-tone="urgent"][aria-current] { color: var(--color-fire); }
   .segment a[data-tone="loss"][aria-current], .segment a[data-tone="danger"][aria-current] { color: var(--color-danger); }
-  .segment a[aria-current] .card-tone { background: currentColor; }
+  .segment a[aria-current]:not([data-tone="markdown"]) .card-tone { background: currentColor; }
   .segment .badge { --badge-h: 1.125rem; }
   .segment .badge:empty { display: none; }
   .segment a[data-alert] .nums { color: var(--color-urgent); }
@@ -5307,19 +5313,22 @@ html.is-refreshing .load-line { visibility: hidden; }
   .card-tone--fresh { background: var(--color-fresh); }
   .card-tone--urgent { background: var(--color-fire); }
   .card-tone--hot { background: var(--color-urgent); }
+  .card-tone--markdown { background: var(--color-yellow); }
   .card-tone--reply { background: var(--color-accent); }
   .card-tone--only, .card-tone--loss, .card-tone--danger, .card-tone--binding { background: var(--color-danger); }
   .pill[aria-current="true"] .card-tone { background: currentColor; }
   .pill[data-tone="fresh"][aria-current="true"] { background: var(--color-fresh); color: var(--color-on-tint); }
   .pill[data-tone="hot"][aria-current="true"] { background: var(--color-urgent); color: var(--color-on-tint); }
   .pill[data-tone="urgent"][aria-current="true"] { background: var(--color-fire); color: var(--color-on-tint); }
+  .pill[data-tone="markdown"][aria-current="true"] { background: var(--color-yellow); color: var(--color-on-yellow); }
   .pill[data-tone="loss"][aria-current="true"], .pill[data-tone="danger"][aria-current="true"] { background: var(--color-danger); color: var(--color-on-tint); }
   .pill[data-tone="fresh"][aria-current="true"] .badge { color: var(--color-fresh); }
   .pill[data-tone="hot"][aria-current="true"] .badge { color: var(--color-urgent); }
   .pill[data-tone="urgent"][aria-current="true"] .badge { color: var(--color-fire); }
   .pill[data-tone="loss"][aria-current="true"] .badge, .pill[data-tone="danger"][aria-current="true"] .badge { color: var(--color-danger); }
-  .card--fresh::before, .card--hot::before, .card--only::before, .card--loss::before, .card--urgent::before, .card--binding::before { content: ''; display: var(--tone-stripe, none); position: absolute; z-index: 1; left: 0; top: var(--stripe-top); bottom: 0; width: 3px; pointer-events: none; }
+  .card--fresh::before, .card--markdown::before, .card--hot::before, .card--only::before, .card--loss::before, .card--urgent::before, .card--binding::before { content: ''; display: var(--tone-stripe, none); position: absolute; z-index: 1; left: 0; top: var(--stripe-top); bottom: 0; width: 3px; pointer-events: none; }
   .card--fresh::before { background: var(--color-fresh); }
+  .card--markdown::before { background: var(--color-yellow); }
   .card--urgent::before { background: var(--color-fire); }
   .card--hot::before { background: var(--color-urgent); }
   .card--only::before, .card--loss::before, .card--binding::before { background: var(--color-danger); }

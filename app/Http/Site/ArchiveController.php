@@ -3,6 +3,7 @@
 namespace App\Http\Site;
 
 use App\Offers\CatalogQuery;
+use App\Offers\Markdown;
 use App\Offers\Offer;
 use App\Support\Ago;
 use App\Support\Facets\Facets;
@@ -44,7 +45,8 @@ class ArchiveController
         }
 
         // Ряд пилюль — тот же, что у «Предложений» (пилюли ведут туда), «Архив» последней и выбран.
-        $views = CatalogQuery::allowedViews($user, false, Offer::siteList($user)->where('recommended', true)->count(), Offer::siteList($user)->urgent()->count());
+        $views = CatalogQuery::allowedViews($user, false, Offer::siteList($user)->where('recommended', true)->count(), Offer::siteList($user)->urgent()->count(),
+            Markdown::scope(Offer::siteList($user))->count());
 
         return view('site.archive', [
             'offers' => $offers,

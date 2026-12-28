@@ -4,6 +4,7 @@ import { shrink } from '../lib/image';
 import { nums, rub } from '../lib/money';
 import { reducedMotion as calm } from '../lib/motion';
 import { plural } from '../lib/plural.js';
+import { askMarkdown } from '../price-guard';
 
 // «Оценить → Из текста» (x-offer.valuation-sheet). Первый экран — источник: «Вставить текст» (буфер), «Таблица Excel»,
 // «Фото или скриншот»; файл встаёт карточкой с ходом чтения, перетаскивание и ⌘V — в любом месте окна. Текст уходит на
@@ -349,7 +350,12 @@ export default class extends Controller {
         if (this.saving) return;
         this.saving = true;
         this.saveTarget.setAttribute('aria-busy', 'true');
-        const data = await getJson(this.resultTarget.action, { method: 'POST', body: new FormData(this.resultTarget) });
+        const body = new FormData(this.resultTarget);
+        // Закупочная у кого-то станет ниже — один вопрос про метку «Уценка» на всю пачку (28.12.2026, `Offers\Markdown`).
+        const lower = await getJson(`${this.resultTarget.action}/lowered`, { method: 'POST', body, quiet: true });
+        const markdown = lower?.text ? await askMarkdown(lower.text) : undefined;
+        if (markdown !== undefined && markdown !== null) body.append('markdown', markdown);
+        const data = markdown === null ? null : await getJson(this.resultTarget.action, { method: 'POST', body });
         this.saving = false;
         this.saveTarget.removeAttribute('aria-busy');
         if (!data) return;

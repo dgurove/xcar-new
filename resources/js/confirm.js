@@ -50,8 +50,10 @@ export function confirmSheet(message, options = {}) {
             if (options.alt.strong) alt.classList.add(danger ? 'btn-danger' : 'btn-accent');
             else alt.classList.add('btn-quiet', ...(options.alt.danger ? ['text-danger'] : []));
             alt.hidden = false;
+            // Два равных ответа без «Отмены» (`only`, 28.12.2026, метка «Уценка»: «Да, установить» | «Нет, без метки») — в ряд; лист закрывают мимо или Esc.
+            if (options.only) d.querySelector('[data-cancel]').hidden = true;
             // Три кнопки — столбиком, главная сверху, как алерт iOS («Отмена» в ряд не помещалась, 11.10.2026).
-            alt.parentElement.classList.add('is-stack');
+            else alt.parentElement.classList.add('is-stack');
         }
         // Абзац — и у нажатой кнопки (19.11.2026, окна «Вы уверены?», `Offers\Warnings`), как подпись и «Отмена».
         const text = options.text || submitter?.dataset?.turboConfirmText || form?.dataset.turboConfirmText;
@@ -73,7 +75,7 @@ export function confirmSheet(message, options = {}) {
         d.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(d); });
         d.addEventListener('close', () => { d.remove(); resolve(answer); });
         openSheet(d, { history: false });
-        if (!matchMedia('(hover: none)').matches) d.querySelector('[data-cancel]').focus();
+        if (!matchMedia('(hover: none)').matches) d.querySelector(options.only ? '[data-ok]' : '[data-cancel]').focus();
     });
 }
 

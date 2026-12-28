@@ -92,7 +92,7 @@ class Offer extends Model
 
     /** Поля, от которых зависит вкладка CRM или вид строки в ней (`saved` → живое обновление строки). */
     private const ROW_FIELDS = ['state', 'tab_at', 'number', 'floor_price', 'asking_price', 'publish_price', 'bids_close_at', 'slot_at',
-        'auction_at', 'auction_planned_at', 'gallery_from', 'gallery_until', 'urgent_at', 'proposed_at', 'park_intake_at', 'vendor_id', 'recommended', 'binding_until', 'unsorted_at'];
+        'auction_at', 'auction_planned_at', 'gallery_from', 'gallery_until', 'urgent_at', 'proposed_at', 'park_intake_at', 'vendor_id', 'recommended', 'binding_until', 'unsorted_at', 'marked_down_at'];
 
     /** Машина (`Cars\Car`) — с каждым предложением: название, VIN, фото. */
     protected $with = ['car'];
@@ -175,6 +175,10 @@ class Offer extends Model
             // «Неразобранное» — только черновик: ушёл из черновиков (в продажу, архив) — разобран.
             if ($o->unsorted_at && $o->isDirty('state') && $o->state !== OfferState::Draft) {
                 $o->unsorted_at = null;
+            }
+            // «Уценка» — пока ТС в продаже (28.12.2026, `Markdown`): ушла в сделку, гараж или архив — метки нет.
+            if (Markdown::leaves($o)) {
+                $o->marked_down_at = null;
             }
         });
         // `viewed` — «Просмотрено» из каталога (`CatalogQuery::cards`), тоже без колонки.
@@ -332,6 +336,8 @@ class Offer extends Model
             'new_price_at' => 'datetime',
             'intake_closed_at' => 'datetime',
             'unsold_closed_at' => 'datetime',
+            // Снизили цену — метка «Уценка» (28.12.2026, `Markdown`).
+            'marked_down_at' => 'datetime',
             'vendor_interest_at' => 'datetime',
             'vendor_ready_at' => 'datetime',
             'no_bids_alerted_for' => 'datetime',

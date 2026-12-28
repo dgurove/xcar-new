@@ -616,6 +616,12 @@ final class CarView
                 $groups[] = [$post('/offers/'.$n.'/value-stale', 'Оценочная неактуальна', 'undo', [], confirm: 'Оценочная неактуальна?',
                     text: 'Оценочная и закупочная от неё снимутся, ТС уйдёт в «Без закупочной» до новой оценки', confirmLabel: 'Снять')];
             }
+            // Метка «Уценка» (28.12.2026, владелец: «должна быть возможность убирать метку»); поставить — у подешевевшей, где её сняли.
+            if ($o->marked_down_at) {
+                $groups[] = [$post('/offers/'.$n.'/markdown', 'Снять метку «Уценка»', 'price', method: 'delete')];
+            } elseif (Markdown::allows($o)) {
+                $groups[] = [$post('/offers/'.$n.'/markdown', 'Поставить метку «Уценка»', 'price')];
+            }
             if ($v['askMenu'] && $v['managers']->isNotEmpty()) {
                 $groups[] = [$emit('estimate-ask-'.$n, $v['correct'] ? 'Спросить менеджеров' : 'Отдать на оценку', 'people')];
             }
