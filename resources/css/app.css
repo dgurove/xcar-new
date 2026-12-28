@@ -294,7 +294,7 @@
   /* Матовое стекло (`surface-glass`): тон с долей прозрачности, размытие, блик края, тень. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* тон стекла под шапкой, `edge-glass` */
   --edge-tint-low: color-mix(in srgb, var(--color-ground) 20%, transparent); /* снизу, за таб-баром */
-  --frost-bg-dense: rgb(255 255 255 / .7); --tab-on: rgb(228 228 230 / .8); /* таб-бар: плотнее, под ним нет тона шапки; выбранный раздел — серый слой 80 % поверх капсулы */
+  --frost-bg-dense: rgb(255 255 255 / .7); --tab-on: rgb(0 0 0 / .07); /* таб-бар: плотнее, под ним нет тона шапки; выбранный раздел — лёгкое нейтральное затемнение, замер App Store и Telegram */
   --frost-bg: rgb(255 255 255 / .6); --frost-blur: saturate(180%) blur(10px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
@@ -387,7 +387,7 @@ html.kb-open { --home-gap: 0px; }
   /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
   --edge-tint-low: color-mix(in srgb, var(--color-ground) 30%, transparent);
-  --frost-bg-dense: rgb(44 44 44 / .7); --tab-on: rgb(71 71 75 / .8);
+  --frost-bg-dense: rgb(44 44 44 / .7); --tab-on: rgb(255 255 255 / .08);
   --frost-bg: rgb(62 62 62 / .5); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
@@ -4943,7 +4943,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     font-size: 10px; font-weight: 600; line-height: 1; /* как есть: подпись таб-бара 10 */
     -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-touch-callout: none;
   }
-  .tab:active { opacity: .6; }
+  .tab:active { opacity: .6; z-index: 1; }
   .tab[aria-current="page"] { color: var(--color-accent-text); background: var(--tab-on); }
   /* Место под капсулу — одной ширины у всех табов, иначе выбранная раздвигает соседей. */
   .tab-mark { position: relative; display: flex; align-items: center; justify-content: center; height: 22px; min-width: 2.75rem; }
@@ -4959,7 +4959,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .tab[aria-current="page"] .tab-dot { width: 22px; background: var(--color-accent); }
   .tab .avatar { width: 26px; height: 26px; margin-block: -2px; font-size: var(--text-2xs); transition: box-shadow var(--dur-fast); }
   .tab[aria-current="page"] .avatar { box-shadow: 0 0 0 2px var(--color-accent); }
-  .tab .badge { position: absolute; top: -6px; left: calc(100% - 8px); transition: background-color var(--dur-fast), color var(--dur-fast); }
+  /* Счётчик заходит на соседний таб — поверх его таблетки; нажатие проходит к вибро-переключателю таба. */
+  .tab .badge { z-index: 1; pointer-events: none; position: absolute; top: -6px; left: calc(100% - 8px); transition: background-color var(--dur-fast), color var(--dur-fast); }
   /* Счётчик таба 18, цифра 12/600, на правом верхнем углу значка. */
   .tab .badge { min-width: 18px; height: 18px; padding-inline: 5px; font-size: var(--text-xs); line-height: 18px; }
   .tab-icon ~ [data-badge] > .badge, .tab-mark > .avatar ~ [data-badge] > .badge { top: -7px; left: 50%; }
@@ -6587,7 +6588,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
   .card { transition: scale var(--dur) var(--ease-out); }
   .card.is-pressed, .card.is-pending { scale: .985; transition: scale 0s 60ms; }
-  .tab.is-pending { opacity: .6; }
+  .tab.is-pending { opacity: .6; z-index: 1; }
 
   .segment label:active, .segment a:active { background: var(--veil-press); }
   :where(a[href], button, [role="button"], summary):not(:where(a.stat, .tab, .card a, .tabbar *, .segment *, :disabled)):active {
