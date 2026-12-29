@@ -1,0 +1,83 @@
+@layer components {
+  /* Лупа рядом с пилюлями раздела (Покупатели): в поиске поле встаёт на их место. */
+  .search-head { @apply flex items-center gap-2; min-height: var(--hit); }
+  .search-head > .toolbar { @apply shrink-0; }
+  /* Пилюли рядом — классом, а не `> :first-child`: :has() с любым ребёнком после него пересчитывал стили всей страницы. */
+  .search-head:has(> .toolbar[data-searching]) > .search-lead { display: none; }
+  .search-head > .toolbar[data-searching] { @apply flex-1; }
+  .search-results { display: flex; flex-direction: column; gap: .75rem; }
+  .search-group-head { @apply group-head; --group-x: .75rem; justify-content: space-between; gap: .75rem; }
+  .search-all { @apply inline-flex items-center gap-0.5 rounded-(--radius-s) text-sm font-normal text-accent-text; }
+  .search-all > svg { color: currentColor; }
+  .search-rows { @apply flex flex-col overflow-clip surface-group; }
+  .search-hit { position: relative; display: flex; align-items: center; }
+  .search-hit + .search-hit { @apply hairline; --hair-start: .75rem; }
+  /* Строка выдачи поиска: картинка слева и два этажа. */
+  .search-link { display: flex; align-items: center; gap: .75rem; width: 100%; min-width: 0; flex: 1 1 0; min-height: var(--hit); padding: .4375rem .75rem; text-align: left; }
+  .search-text { display: flex; min-width: 0; flex: 1 1 0; flex-direction: column; }
+  .search-pic { display: flex; width: 2.75rem; height: 2.75rem; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--radius-m); background: var(--color-surface-3); }
+  .search-pic > img { width: 100%; height: 100%; object-fit: cover; }
+  .search-pic.is-round { border-radius: var(--radius-pill); background: none; }
+  .search-pic.is-icon, .search-pic.is-query { background: none; border-radius: 0; color: var(--color-ink-muted); }
+  .search-link, .search-all { @apply row-veil; }
+  .search-results [data-hit].is-active { background: var(--color-surface-3); }
+  .search-title { @apply block truncate text-base text-ink; }
+  .search-line { @apply mt-0.5 flex flex-wrap items-baseline text-sm text-ink-muted; column-gap: .3em; }
+  .search-line > .search-ref { margin-right: .3em; }
+  .search-line > :not(:last-child):not(.search-ref)::after { content: ','; }
+  /* Совпадение — 600, без заливки. */
+  .search-mark { background: none; color: inherit; font-weight: 600; }
+  .search-do { flex-shrink: 0; padding-inline: .5rem .75rem; }
+  .search-do .pill { @apply pill-box-s; }
+  .search-none { @apply empty-box empty-s; }
+  /* Нашлось другим проходом — серой строкой над группами. */
+  .search-used { @apply px-3 text-sm text-ink-muted; }
+
+  /* Раздел «Поиск»: поле серой капсулой под заголовком, «Отмена» справа, ниже вкладки выдачи и история. */
+  .search-bar { display: flex; align-items: center; gap: .875rem; margin-bottom: .75rem; }
+  .search-field { @apply search-box; height: 2.375rem; padding-inline: .6875rem .5rem; color: var(--color-ink-muted); background: var(--color-surface-3); }
+  /* 16 px — мельче iOS приближает страницу при фокусе. */
+  .search-field input { height: 100%; font-size: var(--text-input); }
+  .search-field-x { @apply field-x; }
+  .search-field-x[hidden], .search-cancel { display: none; }
+  .search-bar[data-active] .search-cancel { display: block; flex-shrink: 0; font-size: var(--text-base); color: var(--color-accent-text); @apply tap-target-after; }
+  @media (hover: hover) { .search-bar[data-active] .search-cancel:hover { color: var(--color-accent); } }
+  .search-body { display: block; transition: opacity var(--dur-fast); }
+  .search-body[busy] .search-results { opacity: .55; }
+  .search-page .search-tabs { margin-bottom: .25rem; }
+  .search-page .search-results { gap: 0; }
+  .search-page .search-group-head { padding: 1rem .75rem .375rem; }
+  .search-page .search-tabs + .search-group > .search-group-head { padding-top: .5rem; }
+  .search-page .search-link { min-height: 3.5rem; padding-block: .5rem; }
+  .search-page .search-group-head form { display: contents; }
+  .search-page .search-none { padding-top: 2rem; }
+  /* Строка «Все предложения ›» в конце вкладки группы — лаймовой подписью, как переход в Настройках iOS. */
+  .search-more .search-title { color: var(--color-accent-text); }
+  .search-more > svg { flex-shrink: 0; color: var(--color-ink-faint); }
+  /* Лучшее совпадение — крупный кадр 16:9 и строка под ним. */
+  .search-top { display: flex; flex-direction: column; gap: .125rem; padding: .75rem; }
+  .search-top-pic { display: block; aspect-ratio: 16 / 9; margin-bottom: .5rem; overflow: hidden; border-radius: var(--radius-m); @apply bg-surface-3; }
+  .search-top-pic > img, .search-top-pic > .car-blank { width: 100%; height: 100%; object-fit: cover; }
+  .search-top-title { @apply text-lg; font-weight: 600; white-space: normal; }
+  /* Лента «Недавно открытые». */
+  .search-strip { --row-bleed: 0px; display: flex; gap: .75rem; @apply scroll-row; scroll-snap-type: x proximity; }
+  .search-tile { display: flex; width: 8.25rem; flex: none; flex-direction: column; gap: .125rem; scroll-snap-align: start; color: var(--color-ink); }
+  .search-tile-pic { display: flex; width: 100%; aspect-ratio: 4 / 3; margin-bottom: .25rem; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--radius-m); color: var(--color-ink-muted); @apply bg-surface-3; }
+  .search-tile-pic > img { width: 100%; height: 100%; object-fit: cover; }
+  .search-tile-title { display: -webkit-box; overflow: hidden; @apply text-base; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .search-tile-sub { overflow: hidden; @apply text-sm; color: var(--color-ink-muted); white-space: nowrap; text-overflow: ellipsis; }
+  @media (hover: hover) { .search-tile:hover .search-tile-title { color: var(--color-accent-text); } }
+  /* Строки запросов: лупа на месте кадра; смахнутая — «Удалить» красным. */
+  .search-rows.is-queries .search-link { min-height: var(--hit); }
+  .search-rows.is-queries .search-pic.is-query { width: 1.5rem; }
+  .search-swipe + .search-swipe { @apply hairline; --hair-start: 3rem; }
+  .search-swipe .swipe-actions { margin-left: 0; }
+  .search-swipe .swipe-btn { width: 5.5rem; border-radius: 0; font-size: var(--text-base); }
+  @media (max-width: 639.98px) {
+    .search-page .search-group-head { padding-inline: 0; }
+    .search-page .search-link, .search-page .search-top { padding-inline: 1rem; }
+    .search-page .search-hit + .search-hit { --hair-start: 4.5rem; }
+    .search-page .search-swipe + .search-swipe { --hair-start: 3.25rem; }
+    .search-page .search-strip { --row-bleed: 1rem; }
+  }
+}

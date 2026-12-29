@@ -33,19 +33,19 @@ foreach ($files as $file) {
 }
 @rmdir($dir);
 
-// Цвет строки состояния до первой отрисовки ($bar в x-ui.layout) — тот же, что у страницы (--color-ground в app.css,
+// Цвет строки состояния до первой отрисовки ($bar в x-ui.layout) — тот же, что у страницы (--color-ground в base/tokens.css,
 // тёмная — с телефона): разойдутся — строка под часами и страница станут разного цвета, и нигде не будет ошибки.
-$css = file_get_contents(__DIR__.'/../resources/css/app.css');
+$css = file_get_contents(__DIR__.'/../resources/css/base/tokens.css');
 $layout = file_get_contents(__DIR__.'/../resources/views/components/ui/layout.blade.php');
 preg_match('/@theme\s*\{[^}]*?--color-ground:\s*(#[0-9a-f]+)/i', $css, $light);
 preg_match('/\n  \.dark\s*\{\s*--color-ground:\s*(#[0-9a-f]+)/i', $css, $dark);
 preg_match("/\\\$bar = \\['light' => '(#[0-9a-f]+)', 'dark' => '(#[0-9a-f]+)'\\]/i", $layout, $bar);
 if (! $light || ! $dark || ! $bar || strcasecmp($light[1], $bar[1]) || strcasecmp($dark[1], $bar[2])) {
-    $bad[] = 'components/ui/layout.blade.php: $bar не совпадает с --color-ground в app.css';
+    $bad[] = 'components/ui/layout.blade.php: $bar не совпадает с --color-ground в base/tokens.css';
 }
 preg_match("/'theme_color' => '(#[0-9a-f]+)'/i", file_get_contents(__DIR__.'/../app/Http/Pwa/PwaController.php'), $manifest);
 if (! $manifest || ! $light || strcasecmp($manifest[1], $light[1])) {
-    $bad[] = 'app/Http/Pwa/PwaController.php: theme_color манифеста не совпадает с --color-ground в app.css';
+    $bad[] = 'app/Http/Pwa/PwaController.php: theme_color манифеста не совпадает с --color-ground в base/tokens.css';
 }
 
 // Одна дверь на дело (16.10.2026: сумма разбиралась в шестнадцати местах, историю писали пять модулей, клавиатуру
@@ -159,7 +159,7 @@ foreach ($it as $file) {
 // Селектор, из-за которого браузер пересчитывает всю страницу (29.10.2026, «Все» CRM: тост — 260 мс): `:has()` у корня
 // (`html`, `body`, `:root`) и `:has()`, после которого справа `*`, псевдокласс без класса или голый тег — любая вставка узла
 // пересчитывает все такие элементы. Состояние корня — классом (CLAUDE.md, «Стили без пересчёта всей страницы»).
-foreach (glob("$root/resources/css/*.css") as $file) {
+foreach (glob("$root/resources/css/*/*.css") as $file) {
     $rel = str_replace("$root/", '', $file);
     $plain = preg_replace('#/\*.*?\*/#s', '', file_get_contents($file));
     preg_match_all('/([^{};]+)\{/', $plain, $rules);

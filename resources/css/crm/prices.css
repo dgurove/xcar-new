@@ -1,0 +1,78 @@
+@layer components {
+  /* Отступной ответ шага («Я передумал»): тихой строкой под главной кнопкой, палец — 44 px. */
+  .give-garage .give-to-self, .give-garage .give-to-buyer { display: none; }
+  .give-garage:has(input[name="whom"][value="self"]:checked) .give-to-self,
+  .give-garage:has(input[name="whom"][value="buyer"]:checked) .give-to-buyer { display: inline; }
+  .give-garage:has(input[name="whom"][value="buyer"]:checked) .give-to-manager,
+  .give-garage:has(input[name="whom"][value="self"]:checked) .give-to-manager,
+  .give-garage:has(input[name="whom"][value="self"]:checked) .give-carry,
+  .give-garage:has(input[name="where"][value="arrived"]:checked) .give-carry,
+  .give-garage:has(input[name="where"][value="park"]:checked) .give-carry { display: none; }
+  .give-head { @apply mb-5 flex items-center gap-3; }
+  .give-head-sub { @apply flex min-w-0 items-center gap-1.5 text-sm text-ink-muted; }
+  .vat-off { display: none; }
+  .is-vat-wait .vat-off { display: inline; }
+  .is-vat-wait .vat-on { display: none; }
+  .is-vat-wait .vat-gated { opacity: .4; pointer-events: none; transition: opacity var(--dur-fast); }
+  .vat-gated { transition: opacity var(--dur-fast); }
+  .vat-hint { @apply flex items-start gap-1.5 text-sm text-ink-muted; }
+  .vat-hint svg { margin-top: 1px; color: var(--color-accent-text); }
+  /* На белом — от края колонки, как суммы над ней: плитка на белом не видна, а отступ сбивал края (28.12.2026, владелец:
+     «вёрстка не оч»). Плитка — только на сером, в «Ценах» окна черновика. */
+  .showing-row { @apply flex w-full items-center gap-3 py-2 text-left; }
+  /* «Заявленная, минимальная, доля, метки» в блоке «Цены» окошка черновика — свёрнуто строкой с шевроном. */
+  .price-more > summary { list-style: none; width: fit-content; }
+  .price-more > summary::-webkit-details-marker { display: none; }
+  .price-more[open] .price-more-chevron { rotate: 180deg; }
+  .floor-scale-seg { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
+    background: var(--color-surface-2); color: var(--color-ink-muted); font-size: var(--text-sm); transition: left var(--dur) var(--ease-out), width var(--dur) var(--ease-out), background var(--dur-fast); }
+  .floor-scale-seg + .floor-scale-seg { box-shadow: inset 2px 0 0 var(--color-surface); }
+  .floor-scale-seg:first-child { border-radius: var(--radius-m) 0 0 var(--radius-m); }
+  .floor-scale-seg:nth-last-child(1 of .floor-scale-seg) { border-radius: 0 var(--radius-m) var(--radius-m) 0; }
+  .floor-scale-seg:only-of-type { border-radius: var(--radius-m); }
+  .floor-scale-seg.is-on { background: color-mix(in oklab, var(--color-accent) 28%, var(--color-surface-2)); color: var(--color-ink); font-weight: 600; }
+  .floor-scale-seg.is-picked { color: var(--color-ink); }
+  .floor-scale-seg.is-picked::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-accent); }
+  .floor-scale-knob { position: absolute; top: -.375rem; bottom: -.375rem; z-index: 2; width: 1.75rem; translate: -50% 0; cursor: ew-resize; touch-action: none; outline: none; transition: left var(--dur) var(--ease-out); }
+  .floor-scale-knob::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; translate: -50% 0; border-radius: var(--radius-pill); background: var(--color-ink); transition: width var(--dur-fast), background var(--dur-fast); }
+  .floor-scale-knob:hover::before, .floor-scale-knob:focus-visible::before, .is-dragging .floor-scale-knob:focus::before { width: 6px; background: var(--color-accent); /* как есть: ручка шкалы, не кнопка */ }
+  .is-dragging :is(.floor-scale-seg, .floor-scale-knob, .floor-scale-pin) { transition: none; }
+  /* Предложение менеджера — чип-кнопка; выбранное — акцентом с галочкой. */
+  .offer-chip { @apply cursor-pointer transition-colors press-veil; }
+  .offer-chip-chosen { @apply bg-accent-soft text-accent-text; box-shadow: var(--ring-pick); }
+  .offer-chip:active { scale: .97; }
+  .bid-row--ok .bid-amount { color: var(--color-open); }
+  .bid-row--low { @apply side-stripe; --side: var(--color-urgent); }
+  .bid-row--low .bid-amount { color: var(--color-urgent); }
+  .bid-row--loss { @apply side-stripe; --side: var(--color-danger); }
+  .bid-row--loss .bid-amount { color: var(--color-danger); }
+  .bid-line { display: flex; flex-direction: column; }
+  .bid-line-main { display: flex; width: 100%; min-width: 0; align-items: center; gap: .75rem; padding: .625rem .75rem .625rem 1rem; text-align: left; }
+  button.bid-line-main { cursor: pointer; @apply row-veil; }
+  .bid-line-sub { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5rem; row-gap: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .bid-line-end { display: flex; flex: none; flex-direction: column; align-items: flex-end; text-align: right; }
+  .bid-line-end > :where(.bid-amount) { color: var(--color-ink); font-size: var(--text-base); white-space: nowrap; }
+  .bid-line-name { display: block; overflow-wrap: break-word; }
+  .bid-line-row { display: flex; align-items: baseline; gap: .5rem; margin-top: .125rem; }
+  .bid-line-row > :where(.bid-amount) { color: var(--color-ink); white-space: nowrap; }
+  .bid-line-when { margin-left: auto; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
+  .bid-line-diff { font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
+  .bid-line--off .bid-amount { color: var(--color-ink-faint); }
+  .bid-sheet-head { padding: 1rem; }
+  .bid-sheet-acts { display: flex; gap: .625rem; margin-top: .875rem; }
+  .bid-sheet-acts .btn-accent { flex: 1 0 auto; }
+  /* Одна «Написать» (интерес) — во всю ширину. */
+  .bid-sheet-acts:not(:has(.btn-accent)) .btn { flex: 1 1 0%; }
+  /* Причина отказа в CRM — словами менеджера, его репликой: пузырь входящего с острым углом у аватара. */
+  .estimate-reason { @apply mt-4 whitespace-pre-line rounded-(--radius-l) rounded-tl-[4px] bg-surface-2 px-4 py-3 text-left; overflow-wrap: anywhere; }
+  .estimate-term { @apply flex flex-wrap items-center gap-x-3 gap-y-1; }
+  .estimate-term > span { @apply w-20 shrink-0 text-sm text-ink-muted; }
+  .estimate-term > .segment { @apply min-w-64 flex-1; }
+}
+
+.sheet.sheet-actions.bid-sheet:popover-open { width: 21rem; }
+@layer components {
+  /* Пустая заметка — один заголовок с «Добавить», без отступа под пустым текстом. */
+  /* `> .box-head`, а не `> div:first-child`: голый тег после :has() — пересчёт всех div на каждую вставку узла. */
+  .deal-note:not([data-editing]):has(> [data-edit-card-target=view]:empty) > .box-head { margin-bottom: 0; }
+}

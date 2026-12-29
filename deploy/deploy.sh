@@ -73,7 +73,7 @@ lint() {
     echo "==> стили"
     "$php" scripts/css-lint.php
     # Сборка поставщика без внутреннего (Partner XCAR, 07.11.2026): ни «Мигторга», ни разбора документов в его браузере.
-    if command -v node >/dev/null; then echo "==> сборка партнёра"; node scripts/partner-lint.mjs; else echo "    сборка партнёра не проверена: нет node"; fi
+    if command -v node >/dev/null; then echo "==> сборка партнёра"; node scripts/partner-lint.mjs; echo "==> сборки приложений"; node scripts/bundle-lint.mjs; else echo "    сборка партнёра не проверена: нет node"; fi
 }
 
 # Время шага в выводе (17.12.2026: выкладка шла 28 минут, а где ждали — пришлось искать по времени файлов на проде).

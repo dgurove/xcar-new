@@ -1,0 +1,23 @@
+@layer components {
+  .qr-scan-tile { @apply surface-tint flex w-full items-center gap-3 rounded-(--radius-l) px-4 text-lg font-semibold transition-colors; min-height: 4rem; }
+  .qr-scan-tile[hidden] { display: none; }
+  .qr-scan-tile-icon { @apply flex size-10 shrink-0 items-center justify-center rounded-full bg-(--fill-on-dark); }
+  .qr-result { @apply flex items-start gap-3 rounded-(--radius-l) p-4; }
+  .qr-result[hidden] { display: none; }
+  .qr-result-icon { @apply flex size-10 shrink-0 items-center justify-center rounded-full text-on-tint; }
+  .qr-result-icon svg { width: 1.375rem; height: 1.375rem; }
+  .qr-result-body { @apply min-w-0 flex-1 self-center; }
+  .qr-result-title { @apply font-semibold; }
+  .qr-result-person { @apply mt-0.5; }
+  .qr-result-text { @apply mt-0.5 text-sm text-ink-muted; }
+  .qr-result-again { @apply icon-btn icon-btn-bare; }
+  .qr-result--open .qr-result-icon { @apply bg-accent; }
+  .qr-result--open .qr-result-title { @apply text-accent-text; }
+  .qr-result--urgent .qr-result-icon { @apply bg-urgent; }
+  .qr-result--urgent .qr-result-title { @apply text-urgent; }
+  .qr-result--danger .qr-result-icon { @apply bg-danger; }
+  .qr-result--danger .qr-result-title { @apply text-danger; }
+  .qr-result--wait { @apply bg-surface-2; }
+  .qr-result--wait .qr-result-icon { @apply bg-surface-3 text-ink-muted; }
+  .qr-result-spin { animation: spin 1s linear infinite; }
+}

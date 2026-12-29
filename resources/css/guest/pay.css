@@ -1,0 +1,100 @@
+@layer components {
+  .pay-what { display: flex; align-items: center; gap: .75rem; padding: .75rem; @apply surface-group; }
+  .pay-what-photo { width: 3rem; height: 3rem; flex-shrink: 0; overflow: hidden; border-radius: var(--radius-m); background: var(--color-surface-3); }
+  .pay-what-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .pay-sum--hero { display: block; text-align: center; padding: 1.75rem 0 1.5rem; font-size: 2.75rem; }
+  .pay-way { cursor: pointer; gap: .75rem; }
+  .pay-radio { width: 1.375rem; height: 1.375rem; flex-shrink: 0; border-radius: var(--radius-pill); border: 2px solid var(--color-ink-dim); transition: border-width var(--dur-fast); }
+  .pay-way input:checked ~ .pay-radio { border: .4375rem solid var(--color-accent); }
+  .pay-way input:focus-visible ~ .pay-radio { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .pay-way-mark { display: grid; width: 2.5rem; place-items: center; flex-shrink: 0; }
+  .pay-way-hint { display: block; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .pay-go-way { display: none; align-items: center; gap: .5rem; }
+  .pay-go-mark { width: auto; flex: none; }
+  .pay-go-logo { height: 1.25rem; width: auto; }
+  .pay-form:has(#via-sbp:checked) .pay-go-text, .pay-form:has(#via-sberpay:checked) .pay-go-text { display: none; }
+  .pay-form:has(#via-card:checked) .pay-go-text, .pay-form:has(#via-yookassa:checked) .pay-go-text { display: none; }
+  .pay-form:has(#via-sbp:checked) .pay-go-sbp, .pay-form:has(#via-sberpay:checked) .pay-go-sberpay { display: inline-flex; }
+  .pay-form:has(#via-card:checked) .pay-go-card, .pay-form:has(#via-yookassa:checked) .pay-go-yookassa { display: inline-flex; }
+  .pay-form:has(#via-sberpay:checked) .pay-go { --pay-go: #21a038; --pay-go-hover: #1d8f32; --pay-go-ink: #fff; }
+  .pay-form:has(#via-sbp:checked) .pay-go { --pay-go: #000; --pay-go-hover: #262626; --pay-go-ink: #fff; }
+  .dark .pay-form:has(#via-sbp:checked) .pay-go { --pay-go: #fff; --pay-go-hover: #e6e6e6; --pay-go-ink: #000; }
+  .pay-form:has(#via-yookassa:checked) .pay-go { --pay-go: #0070f0; --pay-go-hover: #0062d4; --pay-go-ink: #fff; }
+  .pay-form .pay-go { background: var(--pay-go, var(--color-accent)); color: var(--pay-go-ink, var(--color-on-tint)); --pay-spin: var(--pay-go-ink, var(--color-on-tint)); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
+  .pay-form .pay-go:disabled { background: var(--color-surface-3); color: var(--color-ink-muted); }
+  .pay-form .pay-go[aria-busy="true"] > * { visibility: hidden; }
+  /* Сумма один раз (Apple Pay): крупно — по выбранному способу. Кнопка: неактивная — серая, после нажатия — крутилка. */
+  .pay-roll { display: inline-flex; line-height: 1.1; }
+  .pay-roll-d { display: inline-block; height: 1.1em; overflow: hidden; transition: width .5s var(--ease-sheet); }
+  .pay-roll-strip { display: flex; flex-direction: column; transition: transform .5s var(--ease-sheet); }
+  .pay-roll-strip > span { height: 1.1em; text-align: center; }
+  .pay-roll-s { white-space: pre; }
+  .pay-roll-probe { position: absolute; visibility: hidden; white-space: pre; }
+  .pay-mail { gap: .75rem; width: 100%; }
+  /* Крестик в поле почты (как в iOS): серый кружок справа, только когда в поле что-то есть. */
+  .pay-mail-x { @apply field-x; --x: 1.375rem; position: absolute; top: 50%; right: .875rem; translate: 0 -50%; }
+  .pay-alert { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; padding: .75rem 1rem; @apply surface-group; }
+  .pay-alert-mark { @apply badge-box badge-danger; --badge-h: 1.75rem; --badge-x: 0; }
+  .dark .pay-qr-card { padding: 1rem; border-radius: var(--radius-xl); }
+  .pay-qr-code { display: none; width: 14rem; }
+  @media (pointer: fine) { .pay-qr-code { display: block; } .pay-touch { display: none !important; } }
+  .pay-waiting { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-ink-muted); }
+  .pay-waiting-dot { width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--color-accent); animation: breathe 1.2s ease-in-out infinite; }
+  .sheet.pay-sbp--plain:modal > .sheet-bar { position: absolute; top: 1.25rem; right: 1.25rem; margin: 0; padding: 0; background: none; }
+  .pay-sbp--plain .sheet-bar h2 { display: none; }
+  .pay-sbp-qr .pay-qr-title { @apply t-title1; max-width: 20rem; margin-top: 1.25rem; text-wrap: balance; }
+  .pay-qr-sum { margin-top: -.625rem; color: var(--color-ink-muted); }
+  .pay-qr-card { position: relative; display: block; width: 15rem; margin-top: .75rem; }
+  .pay-qr-card svg { display: block; width: 100%; height: auto; }
+  .pay-qr-logo { position: absolute; left: 50%; top: 50%; width: 3.25rem; height: 3.25rem; translate: -50% -50%; padding: .25rem; border-radius: var(--radius-l); background: #fff; /* как есть: логотип в QR — на белом */ }
+  .pay-qr-logo img { display: block; width: 100%; height: 100%; border-radius: var(--radius-m); }
+  .pay-qr-wait { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; color: var(--color-ink-muted); }
+  .pay-sbp-qr .btn { margin-top: .75rem; }
+  .pay-sbp-wait, .pay-sbp-qr, .pay-sbp-done { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: .5rem 0 .25rem; text-align: center; }
+  .pay-sbp-wait[hidden], .pay-sbp-qr[hidden], .pay-sbp-done[hidden] { display: none; }
+  .pay-sbp-done { padding: 2.5rem 0 1.5rem; }
+  .pay-done-title { @apply t-title1; margin-top: .5rem; }
+  /* Поиск банка липнет под заголовком шторки (`pay#stick`: --pay-bar), листается шторка целиком. */
+  .pay-bank-search-wrap { position: sticky; top: var(--pay-bar, 0px); z-index: 2; margin: 0 -1.25rem; padding: 0 1.25rem .75rem; background: var(--color-surface); }
+  .pay-bank-search { display: flex; align-items: center; gap: .5rem; padding: 0 .875rem; border-radius: var(--radius-m); background: var(--color-surface-3); }
+  .pay-bank-search input { min-width: 0; flex: 1; height: 2.75rem; border: 0; background: transparent; color: var(--color-ink); outline: none; }
+  .pay-bank { gap: .75rem; width: 100%; }
+  .pay-bank[hidden] { display: none; }
+  /* Логотип банка поверх буквы: нет логотипа у НСПК (ВТБ) — картинка убирается (`pay_controller`), видна буква. */
+  .pay-bank-logo { position: relative; display: grid; width: 2.25rem; height: 2.25rem; flex-shrink: 0; place-items: center; overflow: hidden; border-radius: var(--radius-m); background: var(--color-surface-3); color: var(--color-ink-muted); }
+  .pay-bank-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity var(--dur); /* как есть: логотип банка — на белом */ }
+  .pay-bank-logo img.is-loaded { opacity: 1; }
+  .pay-sbp-wait { align-items: stretch; gap: 0; padding: 1.75rem 0 1rem; text-align: left; }
+  .pay-wait-app { display: flex; align-items: center; gap: .875rem; padding-bottom: 1.5rem; }
+  .pay-bank-logo--app { width: 4rem; height: 4rem; border-radius: 22.5%; font-size: 1.5rem; }
+  /* Белая иконка на белой шторке иначе без края — еле заметная граница, как у иконок в iOS. */
+  .pay-bank-logo--app::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); pointer-events: none; /* как есть: кромка иконки банка */ }
+  .pay-wait-tx { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .1875rem; }
+  .pay-wait-tx h3 { overflow: hidden; @apply text-lg; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .pay-wait-st { display: flex; align-items: center; gap: .4375rem; color: var(--color-ink-muted); @apply text-sm; }
+  .pay-open-pill { @apply pill-box surface-tint; flex: none; --pill-x: 1rem; font-size: var(--text-base); font-weight: 600; }
+  .pay-wait-missed { display: flex; flex-direction: column; align-items: center; margin-top: -.75rem; padding-bottom: 1rem; }
+  .pay-wait-missed[hidden] { display: none; }
+  .pay-wait-q { color: var(--color-ink-muted); @apply text-sm; }
+  .pay-wait-missed .qr { width: 9.25rem; margin-top: .625rem; }
+  .pay-wait-other { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.25rem; border-top: 1px solid var(--color-line); color: var(--color-ink); }
+  @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } .pay-roll-d, .pay-roll-strip { transition: none; } }
+  .pay-state { display: flex; flex-direction: column; align-items: center; padding: 1.75rem 0 1.75rem; text-align: center; }
+  .pay-sum--state { margin-top: 1.25rem; font-size: 2.5rem; }
+  .pay-what--state { padding: .625rem .875rem; }
+  .pay-what--state .pay-what-photo { width: 2.5rem; height: 2.5rem; border-radius: var(--radius-m); }
+  .pay-mark-big { position: relative; display: grid; width: 4.75rem; height: 4.75rem; place-items: center; border-radius: var(--radius-pill); }
+  .pay-mark-big--ok { background: var(--color-accent); color: var(--color-chrome); animation: pay-pop .45s var(--ease-pop) both; }
+  .pay-mark-big--wait { background: var(--color-urgent); color: var(--color-on-tint); }
+  .pay-mark-big--off { background: var(--color-surface-3); color: var(--color-ink-muted); }
+  .pay-mark-check { animation-duration: .45s; animation-delay: .3s; /* как есть: хореография галки */ }
+  .pay-mark-ring { position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--color-accent); opacity: 0; animation: pay-ring 1.4s .45s ease-out 2; }
+  @media (prefers-reduced-motion: reduce) {
+    .pay-mark-big--ok, .pay-mark-ring { animation: none; }
+    .pay-mark-check { animation: none; }
+  }
+  .pay-methods { @apply flex items-center justify-center gap-4 text-sm text-ink-muted; }
+  .pay-methods span { @apply flex items-center gap-1.5; }
+  @keyframes pay-pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pay-ring { from { transform: scale(.9); opacity: .8; } to { transform: scale(1.8); opacity: 0; } }
+}

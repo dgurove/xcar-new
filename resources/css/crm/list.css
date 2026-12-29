@@ -1,0 +1,56 @@
+@layer components {
+  .hand-when, .hand-note { display: contents; }
+  .hand-over:has(input[name="whom"][value="self"]:checked) .hand-carry,
+  .hand-over:has(input[name="whom"][value="self"]:checked) .hand-note,
+  .hand-over:has(select[name="where"] option[value="arrived"]:checked) .hand-carry,
+  .hand-over:has(select[name="where"] option[value="park"]:checked) .hand-carry,
+  .hand-over:not(:has(select[name="where"] option[value="arrived"]:checked)) .hand-when,
+  .hand-over[data-same] .hand-effects,
+  .hand-over .hand-save,
+  .hand-over[data-same] .hand-go { display: none; }
+  .hand-over[data-same] .hand-save { display: inline; }
+  .hand-effects { display: flex; flex-direction: column; gap: .375rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .hand-effects > li { display: flex; align-items: flex-start; gap: .5rem; }
+  .hand-effects > li > svg { margin-top: .125rem; }
+  .box .box-nested .copy-field { @apply bg-surface; }
+  .keep-hours { appearance: none; -webkit-appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer;
+    text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .list .row.b2b-prow { @apply min-h-12 gap-1 py-0; }
+  .owner-opts { @apply hidden flex-col gap-2 pb-3; padding-left: calc(1rem + 32px + .75rem); padding-right: 1rem; }
+  .owner-row:has(.row-check input:checked) .owner-opts { display: flex; }
+  .owner-opts .segment { @apply w-full; }
+  .owner-notify { @apply flex cursor-pointer items-center justify-between gap-3 text-sm text-ink-muted; }
+
+  /* «Опубликовать»: кнопка называет исход отмеченной строки — «сейчас», «сегодня в 16:00», «завтра в 16:00». */
+  .publish-choice [data-when] { display: none; }
+  .publish-choice:has(input[value="now"]:checked) [data-when="now"],
+  .publish-choice:has(input[value="nearest"]:checked) [data-when="nearest"],
+  .publish-choice:has(input[value="next"]:checked) [data-when="next"],
+  .publish-choice:has(input[value="urgent"]:checked) [data-when="urgent"],
+  .publish-choice:has(input[value="day"]:checked) [data-when="day"] { display: inline; }
+  .publish-choice .publish-day { display: none; }
+  .publish-choice:has(input[value="day"]:checked) .publish-day { display: block; }
+  .publish-choice .urgent-until { display: none; }
+  .publish-choice:has(input[value="urgent"]:checked) .urgent-until { display: block; }
+  .publish-choice:has(input[value="urgent"]:checked) .btn { background: var(--color-fire); color: var(--color-on-tint); }
+  .mark-accent { background: var(--color-accent); }
+  .mark-urgent { background: var(--color-urgent); }
+  .owner-done { display: none; }
+  [data-editing] .owner-done { display: inline-flex; }
+  [data-editing] .owner-seen { display: none; }
+  .list-cap-act { @apply -my-1 inline-flex items-center gap-1 py-1 text-sm text-accent-text; }
+
+  .help-dot { display: inline-block; flex: none; width: .625rem; height: .625rem; border-radius: var(--radius-pill); background: var(--color-ink-dim); }
+  .help-dot--team { background: var(--color-word); }
+  .help-dot--andrey { background: var(--color-warn); }
+  .help-dot--katya { background: var(--color-req-release); }
+  .help-dot--manager { background: var(--color-open); }
+  .help-dot--supplier { background: var(--color-closed); }
+  .help-dot--system { background: transparent; border: 2px solid var(--color-closed); }
+  .help-who { display: inline-flex; align-items: center; gap: .5rem; }
+  .help-num { @apply badge-box badge-danger; --badge-h: 1.5rem; --badge-x: 0; font-size: var(--text-xs); }
+  .help-steps { display: flex; flex-direction: column; gap: .5rem; }
+  .help-steps li { display: flex; align-items: flex-start; gap: .625rem; }
+  .help-steps li > .help-num { margin-top: .0625rem; }
+  .help-shot { display: block; width: 100%; height: auto; border-radius: var(--radius-m); background: var(--color-surface-2); }
+}

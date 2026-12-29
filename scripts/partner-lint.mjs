@@ -1,7 +1,6 @@
 // Сторож Partner XCAR (07.11.2026, владелец: «не палить, что у нас есть парсер документов и Мигторг»): в том, что получает
-// браузер поставщика — основная сборка, её стили и куски, которые грузят его экраны (фото, справочники, дата, просмотр
-// документов и фото), — нет слов, выдающих внутреннее. Внутреннее CRM живёт в своих кусках (`app.js`, ленивые контроллеры),
-// поставщику они не приходят. Сборка — свежая: `npm run build` перед проверкой.
+// браузер поставщика — стили, скрипты и куски сборки `partner`, — нет слов, выдающих внутреннее. Внутреннее CRM живёт в своих
+// папках (`controllers/crm`, `staff`), в сборку поставщика они не входят. Сборка — свежая: `npm run build` перед проверкой.
 //   node scripts/partner-lint.mjs [--no-build]
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -11,21 +10,14 @@ if (!process.argv.includes('--no-build')) execSync('npm run build --silent', { c
 
 const manifest = JSON.parse(readFileSync(`${root}public/build/manifest.json`, 'utf8'));
 const FORBIDDEN = /migtorg|мигторг|распозна|парсер|парсинг/i;
-// Куски, что грузят экраны партнёра: контроллеры его страниц и то, что они тянут за собой.
-const PARTNER_CHUNKS = ['resources/js/controllers/photos_controller.js', 'resources/js/controllers/combobox_controller.js', 'resources/js/controllers/date_controller.js', 'resources/js/docs/viewer.js'];
-
-const files = new Set();
-const walk = (key, dynamic = false) => {
-    const chunk = manifest[key];
-    if (!chunk || files.has(chunk.file)) return;
-    files.add(chunk.file);
-    (chunk.css ?? []).forEach((css) => files.add(css));
-    (chunk.imports ?? []).forEach((k) => walk(k));
-    if (dynamic) (chunk.dynamicImports ?? []).forEach((k) => walk(k, true));
-};
-walk('resources/js/app.js');
-walk('resources/css/app.css');
-PARTNER_CHUNKS.forEach((k) => walk(k, true));
+// Сборка поставщика — отдельная (`scripts/build.mjs`): всё, что в манифесте под его именем, его браузер и может скачать.
+const files = new Set(Object.entries(manifest)
+    .filter(([key]) => key.startsWith('partner:') || /\/entries\/partner\.(js|css)$/.test(key))
+    .flatMap(([, chunk]) => [chunk.file, ...(chunk.css ?? [])]));
+if (files.size < 5) {
+    console.error('Partner XCAR: сборки поставщика в манифесте нет — проверять нечего');
+    process.exit(1);
+}
 
 const found = [];
 for (const file of files) {

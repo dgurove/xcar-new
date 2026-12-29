@@ -1,0 +1,221 @@
+@layer components {
+  /* Переключатели среди кнопок строки заголовка (`x-ui.toolbar toggles="head"`): «Фильтр» открыт колонкой — они в нём. */
+  @media (min-width: 1024px) {
+    .split:has(> .split-detail > .detail-card[data-peek="filter"]) .title-actions > .toolbar-row--toggles { display: none; }
+  }
+  .detail-bar-title { @apply ml-1 text-base font-semibold; }
+  .detail-foot > .filter-foot { display: flex; align-items: center; gap: .5rem; }
+  .detail-card .list .row, .sale-card .list .row { min-height: var(--hit); padding: .5rem .75rem; }
+  /* Оплата строкой (`x-deal.pay-row`): что и чем слева, сколько осталось справа; нажатие — шторка только этой оплаты. */
+  .list .row.pay-line { min-height: 3.75rem; }
+
+  @media (min-width: 640px) {
+    .split[data-open] .table-wrap:not(.is-wide):not(.is-grid) {
+      & .table thead { display: none; }
+      & .table th.hidden, & .table td.hidden { display: none !important; }
+      & .table .sm\:hidden { display: revert !important; }
+      /* revert у span — строчный: закупочная вставала справа от «Оценить», а не под ней, как на телефоне. */
+      & .table td.num > .cell-sub.sm\:hidden { display: block !important; }
+      & .table .num-meta { display: inline-flex !important; }
+      & .table tbody tr { height: 3rem; }
+      & .table td.grow .cell-title { display: block; }
+      & .table td.grow .cell-title:has(> .cell-name) { display: flex; max-width: none; }
+      & .table td.grow > .cell-sub { display: block; margin: 0; }
+      & .table td.grow > .cell-source { display: flex; }
+      & .table td.grow > .cell-sub > :not(:last-child) { margin-right: .375rem; }
+      & .table td.grow > .cell-sub > * + * { margin-left: 0; }
+      & .cell-sub--wrap { display: flex; flex-wrap: wrap; align-items: center; column-gap: .375rem; white-space: normal; text-overflow: clip; }
+      & .cell-sub--wrap > * { white-space: nowrap; }
+      & .cell-sub--wrap > * + * { margin-left: 0 !important; }
+      & .cell-title > .title-plate { display: inline; flex-shrink: 0; margin-left: .3em; font-size: var(--text-sm); }
+      & .cell-sub .sub-plate { display: none; }
+      & .cell-extra { display: flex; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; align-items: center; gap: .25rem .375rem; font-size: var(--text-sm); }
+      & .alerts-inline { display: none; }
+      & .table-box { overflow-x: clip; }
+    }
+  }
+  .step-check-body .list > * + *::after { display: none; }
+  .step-check-body .list .row { padding-inline: 0; min-height: 2.25rem; padding-block: 0; }
+  .step-check-body .list .row + .row { margin-top: .625rem; }
+  .step-check-body .list-cap { display: none !important; }
+  @media (max-width: 1023.98px) {
+    .split-detail, .docs { background-color: var(--color-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--lift-sheet); }
+  }
+  .split-detail:empty { display: none; }
+  .detail-card { @apply flex flex-col bg-surface text-ink; }
+  /* Полоса карточки: ручка листа (телефон), кнопки строки, «Открыть страницу», «Закрыть». Липнет к верху карточки. */
+  .detail-bar { @apply sticky top-0 z-10 flex shrink-0 items-center gap-1 bg-surface px-3 pb-1 pt-2; }
+  .detail-handle { display: none; }
+  .detail-foot { position: sticky; bottom: 0; z-index: 10; }
+  .detail-foot > .save-bar { position: static; margin-inline: 0; box-shadow: inset 0 .5px 0 var(--color-line); }
+  .detail-foot > .detail-action { @apply bg-surface px-4 pb-3 pt-3; box-shadow: inset 0 .5px 0 var(--color-line); }
+  .detail-count { @apply ml-1 shrink-0 whitespace-nowrap text-sm leading-none text-ink-muted; }
+  .detail-body { @apply px-4 pb-4 pt-1; }
+  /* Заготовка листа по форме карточки; блик один на всю заготовку и едет transform. */
+  .detail-blank .detail-body { position: relative; overflow: hidden; }
+  .detail-blank .detail-body::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%); /* как есть: блик заготовки */
+    translate: -100% 0;
+  }
+  .dark .detail-blank .detail-body::after { background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .07) 50%, transparent 70%); /* как есть: блик заготовки */ }
+  @media (prefers-reduced-motion: no-preference) { .detail-blank .detail-body::after { animation: sweep-x 1.3s ease-in-out infinite; } }
+  .detail-blank .detail-body.detail-failed::after { content: none; }
+  /* Силуэт по снимку настоящей карточки (lib/ghost.js): текст — полосой его ширины, значки пустые, лаймовое — серым. */
+  .detail-ghost { pointer-events: none; }
+  .detail-ghost [data-ghost-title] { color: var(--color-ink); }
+  .detail-ghost svg { visibility: hidden; }
+  .detail-ghost .ghost-fill { background: var(--color-surface-3) !important; }
+  .detail-ghost .ghost-line { border-color: var(--color-line) !important; box-shadow: none !important; outline: none !important; }
+  .detail-blank-title { font-size: var(--text-lg); line-height: 1.375; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .split-detail.is-sending > * { pointer-events: none; }
+  .split-detail.is-sending .detail-body { opacity: .5; transition: opacity var(--dur-fast); }
+  @media (min-width: 1024px) {
+    /* Липкое окно держится в пределах `.split`: нижний отступ — раскладкой (поля липкого Safari 18 и Chrome считают по-разному). */
+    .split { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: -3.5rem; }
+    .split-main { flex: 1 1 auto; min-width: 0; padding-bottom: 3.5rem; }
+    .split-detail {
+      @apply block rounded-(--radius-xl) bg-surface;
+      position: sticky; z-index: var(--z-over-glass); flex: none; width: 26rem;
+      top: calc(var(--stick-top) + 2rem);
+      height: calc(100dvh - var(--header-edge) - 3rem);
+      overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; contain: layout paint;
+      animation: dialog-in var(--dur) var(--ease-out);
+    }
+    .detail-card { border-radius: inherit; }
+    .split-detail > .detail-card { min-height: 100%; }
+    .detail-card > .detail-body { flex-grow: 1; }
+    .split[data-open] .table-wrap:not(.is-wide) .col-detail-hide { display: none !important; }
+    /* Не влезла таблица рядом с карточкой — листается вбок, столбцы не режутся. */
+    .split[data-open] .table-box { overflow-x: auto; overscroll-behavior-x: contain; }
+  }
+  @media (max-width: 1023.98px) {
+    /* Лист снизу: в покое коробка — ровно видимая часть, без transform; в движении (data-moving) — во весь экран и едет transform. */
+    .split-detail {
+      @apply block;
+      --sheet-half: calc(32dvh - var(--header-edge));
+      --home-gap: max(var(--safe-bottom), calc(var(--tabbar-edge) + .5rem));
+      position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-panel); margin-inline: auto; max-width: 36rem;
+      top: calc(var(--header-edge) + var(--sheet-half)); overflow: hidden;
+      /* backwards, а не both: заполненная анимация оставляла сдвиг слоем, и Safari не доставлял нажатия в верх листа. */
+      animation: split-up var(--dur-slow) var(--ease-sheet) backwards;
+    }
+    .split-detail[data-full], .split-detail[data-moving] { top: var(--header-edge); }
+    .split-detail[data-moving] { will-change: transform; }
+    .detail-card {
+      height: 100%; overflow: hidden;
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    }
+    /* Лист открыт — у таб-бара нет верхней линии: лист стоит на нём вплотную, и это одна панель. */
+    .detail-body {
+      flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+      padding-bottom: max(var(--home-gap), 1rem);
+    }
+    /* Подвал листа («Сохранить изменения») — вне прокрутки, над полосой «Домой»; с клавиатурой — прямо на ней. */
+    .detail-foot { flex: none; }
+    .detail-foot > .save-bar, .detail-foot > .detail-action { padding-bottom: max(var(--home-gap), .75rem); }
+    .split-detail .detail-body .save-bar { bottom: 0; margin-inline: -1rem; padding-inline: 1rem; padding-bottom: max(var(--home-gap), .75rem); background: var(--color-surface); }
+    .detail-bar { @apply rounded-t-(--radius-xl) pt-4; touch-action: none; cursor: grab; }
+    .detail-handle { display: block; position: absolute; inset-inline: 0; top: .375rem; margin: 0 auto; width: 36px; height: 5px; border-radius: var(--radius-pill); background: var(--color-line); }
+    /* Лист закрывает нижнюю половину — последние строки выезжают из-под него. */
+    .split[data-open] .split-main { padding-bottom: 68dvh; }
+    .split[data-open] .split-main [data-detail-key]:not([aria-selected="true"]) { opacity: .45; }
+    /* Приглушённая строка логистики (`is-dim`) под листом бледнеет как все, а не вдвое. */
+    .split[data-open] .split-main tr.is-dim > td { opacity: 1; }
+    .split[data-open] .split-main [data-detail-key] { scroll-margin-bottom: calc(68dvh + 1rem); }
+    .split[data-open] .split-main tr[aria-selected="true"] > :first-child,
+    .split[data-open] .split-main .row[aria-selected="true"] { @apply side-stripe; --side: var(--color-accent); --side-w: 3px; }
+  }
+  .detail-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: start; }
+  .detail-aside { grid-column: 2; grid-row: 1; text-align: right; }
+  .detail-marks { grid-column: 1 / -1; margin-top: .375rem; }
+  .detail-facts { grid-column: 1 / -1; margin-top: .375rem; }
+  .detail-menu { grid-column: 2; grid-row: 1; margin-block: -.125rem; }
+  .detail-head--stack .detail-aside { grid-column: 1 / -1; grid-row: 2; text-align: left; margin-top: .5rem; }
+  /* Фраза положения под метками (row-card line): куски элементами, запятые ставит CSS — пробела перед ними не бывает. */
+  /* flex: пробелы между кусками в разметке (перевод строки в blade) не рисуются, иначе перед запятой вставал пробел. */
+  .detail-line { grid-column: 1 / -1; margin-top: .5rem; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .3em; }
+  /* Запятая — хвостом куска, а не началом следующего: при переносе строка не начинается с «, ». */
+  .detail-line > :not(:last-child)::after { content: ','; color: var(--color-ink-muted); }
+  .detail-title .line-clamp-2 > .car-links { font-size: .8em; margin-left: .4em; }
+  .detail-title .title-marks { font-size: .8em; }
+  .detail-title .cat-icon { width: 1.1em; height: 1.1em; margin-right: 0; vertical-align: -.2em; }
+  .detail-line > .place { gap: 0; }
+  .detail-line > .place > svg { margin-inline-end: .25em; }
+  @media (max-width: 639.98px) {
+    .detail-aside { grid-column: 1 / -1; grid-row: auto; text-align: left; margin-top: .125rem; }
+    .detail-marks { grid-column: 1 / -1; }
+  }
+  .detail-status { margin-inline: auto; min-width: 0; padding-inline: .25rem; text-align: center; line-height: 1.2; text-wrap: balance; }
+  .detail-bar.detail-bar--sides { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .detail-side { display: flex; align-items: center; gap: .25rem; min-width: max-content; }
+  .detail-side--end { justify-content: flex-end; gap: .5rem; }
+  /* Состояние в полосе окна — как заголовок экрана iOS посередине: 15 полужирным цветом текста. */
+  .detail-status .state { white-space: normal; display: inline; @apply text-base; font-weight: 600; color: var(--color-ink); }
+  .surface-park .detail-marks .vincode > svg, .surface-logistics .detail-marks .vincode > svg { display: none; }
+  .surface-park .detail-marks .tag.vincode, .surface-logistics .detail-marks .tag.vincode { padding-right: 10px; }
+  /* Что не так, красной строкой с точкой: долг над полоской срока. */
+  .detail-alert { @apply flex items-center gap-2 text-sm text-danger; }
+  .detail-alert::before { content: ""; @apply size-[7px] shrink-0 rounded-full bg-danger; }
+  .detail-photo { @apply shrink-0 overflow-hidden rounded-(--radius-m) bg-surface-3; width: 6rem; height: 4.5rem; }
+  .detail-photo img { @apply size-full object-cover; }
+  /* Лента кадров в карточке: несколько в ряд, тап — во весь экран (Viewer). */
+  .detail-strip { @apply -mx-4 flex snap-x gap-1.5 overflow-x-auto px-4; scrollbar-width: none; }
+  .detail-strip-frame { @apply h-20 w-[6.75rem] shrink-0 snap-start cursor-zoom-in overflow-hidden rounded-(--radius-m) bg-surface-3; }
+  .detail-strip-empty { @apply h-20 w-[6.75rem] overflow-hidden rounded-(--radius-m) bg-surface-3; }
+  .detail-body .info-row { font-size: var(--text-base); }
+  .detail-body .info-sub { font-size: var(--text-sm); }
+  /* Где машина — текстом у кодов шапки, не чипом. */
+  .detail-place { @apply inline-flex items-center gap-1 text-sm text-ink-muted; }
+}
+
+.detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }
+@layer components {
+  @media (max-width: 767.98px) {
+    html.detail-open .tabbar { z-index: calc(var(--z-panel) + 1); }
+  }
+  /* Открытое окно — под капсулой его строки: слой над окном (узел ниже в разметке), под таб-баром. */
+  html.detail-open .bottom-glass { z-index: var(--z-panel); }
+  @media (min-width: 1024px) {
+    html.detail-open .action-bar:not(.split-detail .action-bar) { right: max(calc(1.5rem + 27rem), calc((100% - var(--container-site)) / 2 + 1.5rem + 27rem)); }
+  }
+  @media (min-width: 1280px) {
+    html.detail-open .action-bar:not(.split-detail .action-bar) { right: max(calc(2rem + 27rem), calc((100% - var(--container-site)) / 2 + 2rem + 27rem)); }
+  }
+  /* Лента одной пачки — край в край окна (--pack-bleed). */
+  .detail-body { --pack-bleed: 1rem; }
+  @media (max-width: 639.98px) {
+    .marks-row, .car-head { --row-bleed: var(--pack-bleed, 1rem); @apply scroll-row; flex-wrap: nowrap !important; }
+    .marks-row > *, .car-head .tag, .car-head .pill, .car-head > span { flex: none; }
+    .detail-marks.marks-row { margin-top: -.375rem; /* поле ряда 12 минус те же 6 от строки цены, что на ПК */ }
+  }
+  /* Заголовок раздела полей в карточке строки — как заголовок блока в шторке. */
+  .detail-section { @apply mb-2 text-sm text-ink-muted; }
+  .detail-card .box:not(.deal-chat):not(.box-urgent) { padding: 0; border-radius: 0; background: none; }
+  .detail-card .box h2.box-title { font-size: var(--text-sm); font-weight: 400; color: var(--color-ink-muted); }
+  .detail-body .step--current .step-title, .detail-body .step--ask .step-title { font-size: var(--text-base); }
+  .detail-body .btn-s { padding-inline: .875rem; }
+  .detail-body .vincode-text, .detail-body .letter-box { font-size: var(--text-sm); }
+  .detail-card .deal-chat { background: var(--color-surface-2); }
+  /* Поля в карточке строки: плотнее, чем в редакторе, и не шире своей колонки (дата-время и VIN распирали её). */
+  .detail-edit .field { min-width: 0; gap: .25rem; }
+  .detail-edit .field-input { min-width: 0; width: 100%; min-height: 2.5rem; padding-block: .375rem; padding-inline: .625rem; }
+  .detail-edit .date-input { padding-right: 2.25rem; background-position-x: right .5rem; }
+  .detail-edit select.field-input { padding-right: 1.75rem; background-position: right 8px center; }
+  .detail-edit textarea.field-input { min-height: 4.5rem; }
+  .detail-edit .vin-box .field-input { padding-right: 3rem; }
+  .detail-edit .choice > span, .detail-edit .choice-add, .detail-edit .choice-input { --pill-h: 1.75rem; }
+  .detail-card .proposal, .box .proposal, .sheet .proposal { background: var(--color-surface-2); }
+
+  @media (min-width: 1024px) {
+    .split--mail .split-main { flex: 0 0 26rem; }
+    .split--mail .split-detail { flex: 1 1 auto; width: auto; min-width: 0; }
+    .split--mail .split-detail:not(:empty) { height: auto; max-height: calc(100dvh - var(--header-edge) - 3rem); }
+    /* Письмо не выбрано — тихая подсказка на месте письма, раскладка не прыгает. */
+    .split--mail .split-detail:empty { display: grid; place-items: center; }
+    .split--mail .split-detail:empty::before { content: "Выберите письмо"; font-size: var(--text-base); color: var(--color-ink-faint); }
+  }
+  @media (max-width: 1023.98px) {
+    @keyframes split-up { from { transform: translateY(100%); } }
+  }
+}

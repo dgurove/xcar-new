@@ -1,0 +1,50 @@
+@layer components {
+  .pass-state--urgent { @apply text-urgent; }
+  .pass-state--closed { @apply text-closed; }
+  .pass-state--danger { @apply text-danger; }
+  .pass-done { @apply m-4 flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-(--radius-l) bg-surface-2 text-ink-muted; }
+  .pass-done-icon { @apply flex size-16 items-center justify-center rounded-full bg-closed-soft text-ink; }
+  .pickup-main--hero .pickup-count:not([hidden]) { display: flex; align-items: center; height: 2.75rem; padding: 0 1rem; border-radius: var(--radius-pill); @apply surface-glass; }
+  html.pickup-later .pickup-name { display: none; }
+  .pickup-title { font-size: 1.75rem; line-height: 2.125rem; font-weight: 600; padding: 0 .25rem; }
+  .pickup-form { position: relative; display: flex; flex: 1; flex-direction: column; }
+  .pickup-step { flex: 1; }
+  .pickup-step .form-row { padding: .625rem 1rem .6875rem; }
+  .pickup-step .form-row-input { font-size: var(--text-lg); line-height: 1.375rem; }
+  .pickup-step .row { min-height: 3.25rem; font-size: var(--text-lg); }
+  .pickup-back { @apply icon-btn icon-btn-l surface-glass; }
+  .pickup-back[hidden], .pickup-count[hidden] { display: none; }
+  .pickup-count { padding-right: .25rem; @apply text-base; color: var(--color-ink-muted); white-space: nowrap; }
+  /* Низ шага: сплошной цвет страницы с короткой растушёвкой сверху — строка согласия не ложится на содержимое под ней. */
+  .pickup-foot { position: sticky; bottom: 0; z-index: 2; margin: 1.5rem -1rem 0; padding: 1rem 1rem calc(var(--safe-bottom) + 1rem); background: linear-gradient(to top, var(--color-ground) calc(100% - 1rem), transparent); }
+  .pickup-next { width: 100%; min-height: var(--btn-l); border-radius: var(--radius-pill); font-size: var(--text-lg); }
+  .pickup-legal { @apply text-sm; color: var(--color-ink-muted); text-align: center; padding: 0 .75rem .75rem; }
+  .pickup-quiet { display: block; margin-top: .5rem; text-align: center; color: var(--color-ink); padding: .5rem; }
+  .pickup-cal { @apply surface-group; padding: .875rem .75rem .625rem; }
+  .pickup-cal calendar-month::part(button) { width: 2.5rem; height: 2.5rem; font-size: var(--text-lg); }
+  .pickup-cal.is-invalid { box-shadow: inset 0 0 0 1.5px var(--color-danger); }
+  .pickup-day-error { padding: .5rem .5rem 0; }
+  /* Месяц словом над сеткой, без выпадающих списков: две недели вперёд — листать стрелками. */
+  .pickup-cal .date-cal::part(header) { padding: 0 .25rem .5rem; }
+  .pickup-month { @apply t-title3; }
+  .pickup-cal calendar-month { margin-top: -.875rem; }
+  .form-row.is-invalid:focus-within .form-row-label, .pickup-step .form-row.is-invalid .form-row-label { color: var(--color-danger); }
+  /* «Отправить на почту»: поле другой почты — только когда выбрана «Другая почта». */
+  .pickup-closed { display: flex; align-items: center; gap: .75rem; padding: 1rem; @apply surface-group; }
+  .pickup-empty { @apply empty-box; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: 0 0 4rem; }
+  .pickup-empty .pickup-title { color: var(--color-ink); margin-top: .5rem; }
+  .pickup-empty-icon { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-on-tint); }
+  /* Билет QR-кода, как в Wallet: факты сеткой, перфорация с вырезами цвета страницы, QR на белом, состояние словом. */
+  .pass-ticket { @apply surface-group; overflow: hidden; }
+  .pass-when { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1rem .25rem 1.25rem; }
+  .pass-when-day { font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; }
+  .pass-people { display: flex; flex-direction: column; gap: .25rem; padding: .375rem 1.25rem 1.125rem; font-size: var(--text-lg); line-height: 1.375rem; }
+  .pass-person { display: flex; justify-content: space-between; gap: .75rem; }
+  .pass-perf { position: relative; margin: 0 1.5rem; border-top: 2px dashed var(--color-line); }
+  .pass-perf::before, .pass-perf::after { content: ""; position: absolute; top: -.75rem; width: 1.375rem; height: 1.375rem; border-radius: var(--radius-pill); background: var(--color-ground); }
+  .pass-perf::before { left: -2.25rem; }
+  .pass-perf::after { right: -2.25rem; }
+  .pass-ticket .pass-qr { width: min(15rem, 70vw); margin: 1.375rem auto .375rem; padding: .625rem; border-radius: var(--radius-l); }
+  .pass-ticket .pass-qr--last { margin-bottom: 1.375rem; }
+  .pass-ticket .pass-state { justify-content: center; padding: .75rem 1rem 1.25rem; font-size: var(--text-lg); }
+}

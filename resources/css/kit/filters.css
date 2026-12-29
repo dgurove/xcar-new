@@ -1,0 +1,172 @@
+@layer components {
+  /* Тулбар на телефоне — в две строки: пилюли первой навылет, кнопки ниже. */
+  .toolbar-pills { min-width: 0; flex: 1 1 0%; }
+  /* Не влезли — тают в запасе ленты (`--row-bleed`), а не режутся по прямой; влезли — там пусто, и ничего не видно. */
+  @media (min-width: 768px) {
+    .toolbar-pills { -webkit-mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent); }
+  }
+  @media (max-width: 767.98px) {
+    .toolbar { flex-wrap: wrap; }
+    .toolbar > .toolbar-pills { order: -1; flex: 0 0 calc(100% + 2rem); }
+  }
+  @media (max-width: 639.98px) { .toolbar .btn:has(> .hidden) { width: var(--btn-s); padding: 0; /* кнопки тулбара — 36 px: кругом, а не овалом 44×36 */ } }
+  /* Сортировка вынесена в строку заголовка (x-slot:actions шелла) — в тулбаре на телефоне её нет («Оплаты» менеджера). */
+  @media (max-width: 767.98px) { .toolbar--sort-head > .toolbar-tools { display: none; } }
+
+  .toolbar-search { @apply search-box surface-control; padding-inline: .875rem; min-height: 2.25rem; max-width: 22rem; }
+  .toolbar-search input { font-size: var(--text-sm); }
+  .toolbar-search-x { @apply icon-btn icon-btn-s icon-btn-bare; margin-right: -.5rem; }
+  @media (pointer: coarse) { .toolbar-search-x { --b: var(--hit); margin-right: -.875rem; } }
+  .toolbar-search.is-busy { box-shadow: inset 0 0 0 1px var(--color-line); }
+  @media (max-width: 767.98px) {
+    .toolbar-search { min-height: var(--hit); max-width: none; }
+    .toolbar-search input { font-size: var(--text-input); }
+  }
+  /* !important: у обёрток кнопок утилита .contents из слоя утилит сильнее. */
+  /* Группа кнопок тулбара (сортировка, вид, лупа): на ПК обёртки нет — кнопки прямо в строке тулбара. */
+  .toolbar-tools { display: contents; }
+  /* `*`: сортировка и вид обёрнуты в `contents`, порядок встаёт у самих кнопок; порядок вне ряда ничего не меняет. */
+  @media (min-width: 768px) { .toolbar > .toolbar-tools * { order: -3; } }
+  .toolbar:not([data-searching]) > .toolbar-search, .toolbar:not([data-searching]) > .toolbar-cancel { display: none !important; }
+  .toolbar[data-searching] > :not(.toolbar-pills, .toolbar-search, .toolbar-cancel) { display: none !important; }
+  .toolbar[data-searching] > .toolbar-search { order: 5; flex: 1 1 0; max-width: none; }
+  /* Поиск идёт мимо вариантов — выбранный гаснет до обычного серого, чтобы не казалось, что ищем только в нём. */
+  .toolbar[data-searching] .toolbar-pills .segment a[aria-current] {
+    background: transparent; font-weight: 400; color: var(--color-ink-muted); }
+  .toolbar-cancel { @apply shrink-0 px-1 text-base text-accent-text; order: 6; }
+  @media (hover: hover) { .toolbar-cancel:hover { @apply text-accent; } }
+  .toolbar-chips { --row-bleed: .5rem; @apply scroll-row min-w-0 basis-full; order: 10; }
+  .toolbar:has(> .toolbar-sub) { flex-wrap: wrap; }
+  .toolbar-sub { @apply min-w-0 basis-full; order: 9; }
+  @media (max-width: 767.98px) {
+    .toolbar-sub { order: 0; flex: 0 0 calc(100% + 2rem); margin-inline: -1rem; }
+  }
+  @media (max-width: 767.98px) {
+    .toolbar-chips { order: 1; flex: 1 1 0; --row-end: 1rem; min-width: 5rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
+    .toolbar > .toolbar-actions { order: 2; margin-left: auto; }
+    .toolbar-tools { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
+    .toolbar:has(> .toolbar-actions) > .toolbar-chips { --row-end: .5rem; }
+  }
+  @media (max-width: 767.98px) {
+    /* `.toolbar-wide` — действие с подписью словами: чипам своя строка. */
+    .toolbar:has(> .toolbar-actions .toolbar-wide) > .toolbar-chips {
+      order: 10; flex: 0 0 100%; --row-bleed: 1rem; --row-end: 1rem; -webkit-mask-image: none; mask-image: none;
+    }
+  }
+  @media (min-width: 768px) {
+    .toolbar:has(> .toolbar-chips) { flex-wrap: wrap; row-gap: .75rem; }
+    .toolbar:not(:has(> .toolbar-pills)) > .toolbar-chips { order: 4; flex: 1 1 0; }
+    .toolbar:not(:has(> .toolbar-pills)) > .toolbar-actions { order: 5; }
+  }
+  .toolbar--fit:has(> .toolbar-chips) { width: 100%; }
+  @media (min-width: 768px) {
+    /* Чипы — справа в строке переключателя, длинные листаются вбок (выбрали вендора — ряд не прыгает); меньше 14rem места — строкой ниже. */
+    .toolbar--fit > .toolbar-pills { order: -2; flex: 0 1 auto; }
+    .toolbar--fit > .toolbar-chips {
+      order: -1; flex: 1 1 14rem;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+    }
+  }
+  .toolbar-head { display: flex; align-items: center; gap: .75rem; width: 100%; order: -10000; }
+  .toolbar-lead { min-width: 0; flex: 1 1 auto; }
+  .toolbar-lead .tab-title-btn { width: 100%; min-height: var(--hit); }
+  .toolbar-head .toolbar-tools { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; margin-left: auto; }
+  .toolbar[data-searching] .toolbar-head { display: none; }
+  .toolbar-chips .pill { --pill-h: var(--btn-s); }
+  /* Выбранный чип — одна капсула из двух нажатий: значение (шторка) и × (снять). */
+  .pill.facet-on { @apply gap-0 p-0; }
+  .facet-open { @apply py-1 pl-3.5 pr-1.5; min-height: 1.875rem; }
+  .facet-x { @apply flex items-center self-stretch rounded-r-full pl-1 pr-2.5 opacity-80; }
+  @media (hover: hover) { .facet-x:hover { opacity: 1; } }
+  /* «Сбросить» — серым текстом, не капсулой: капсула в ряду читалась ещё одним фильтром. */
+  .facet-reset { @apply shrink-0 self-center whitespace-nowrap px-1.5 text-sm text-ink-muted; }
+  @media (hover: hover) { .facet-reset:hover { @apply text-ink; } }
+  .facet-tools { @apply mb-3 flex items-center gap-2; }
+  .facet-all { @apply ml-auto shrink-0 whitespace-nowrap px-1 py-2 text-sm text-accent-text; }
+  @media (hover: hover) { .facet-all:hover { @apply text-accent; } }
+  .facet-submit { @apply sticky bottom-0 -mx-1 bg-surface px-1 pb-1 pt-2; }
+  /* Число бледнеет переменной, а не селектором `[aria-busy] .nums`: aria-busy на <html> — пересчёт всех цен страницы. */
+  .facet-submit [aria-busy] { --counting: .5; }
+  .facet-submit .nums { opacity: var(--counting, 1); }
+  /* «С» и «По» чипа дат — в одну строку, подпись слева от поля. */
+  .facet-days { @apply mb-3 grid grid-cols-2 gap-2; }
+  .facet-day { @apply flex min-w-0 items-center gap-2; }
+  .facet-day > :last-child { @apply min-w-0 flex-1; }
+
+  .toolbar--rows { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: .5rem; }
+  .toolbar--rows[data-searching] { flex-direction: row; align-items: center; }
+  .toolbar-bar { display: flex; align-items: center; gap: .5rem; }
+  .toolbar-side { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
+  .toolbar-side--end { margin-left: auto; min-width: 0; flex-shrink: 1; }
+  .toolbar-row { --row-bleed: 1rem; min-width: 0; @apply scroll-row; }
+  .toolbar-row .pill { --pill-h: var(--btn-s); }
+  .toolbar--rows .toolbar-row .pill { height: var(--btn-s); padding-block: 0; }
+  .toolbar-under { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  .toolbar-under:empty { display: none; }
+  .toolbar-under > .toolbar-row { flex: 1 1 0; }
+  .toolbar > .toolbar-row--toggles { order: 10; flex: 0 0 calc(100% + 2rem); }
+  .toolbar:has(> .toolbar-row--toggles) { flex-wrap: wrap; row-gap: .75rem; }
+  @media (min-width: 768px) {
+    /* Капсулы не сжимаются: место под ними ужималось, а сами они вылезали на соседа. Не влезли рядом с вкладками — своей строкой. */
+    .toolbar:has(> .toolbar-row--toggles) > .toolbar-pills { flex: 0 1 auto; }
+    .toolbar > .toolbar-row--toggles { order: 0; flex: none; max-width: 100%; }
+    .toolbar:has(> .toolbar-row--toggles) > .toolbar-actions { order: 1; }
+  }
+  /* Шапка каталога сайта: на телефоне вкладки первыми, под ними вид, переключатель и «Фильтр» одним рядом. */
+  @media (max-width: 767.98px) {
+    .site-head { display: flex; flex-direction: column; gap: .75rem; }
+    .site-head > .title-row { order: 1; margin: 0; }
+    .site-head > .title-row:not(:has(> .title-actions)), .site-head:has(> .toolbar[data-searching]) > .title-row { display: none; }
+    .site-head .title-actions { flex: 1 1 0; min-width: 0; }
+    .site-head .title-actions > .toolbar-row--toggles {
+      flex: 1 1 0; --row-bleed: .5rem; container-type: inline-size;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent);
+    }
+  }
+  /* Включённый «Фильтр» на телефоне — значком с числом и ×: со словом он резал капсулу соседа. */
+  @media (max-width: 767.98px) { .site-head .filter-btn.facet-on .facet-open > .truncate { display: none; } }
+  /* Рядом ещё и «Выбрать» — капсула без числа, а не с половиной числа у края. */
+  @container (max-width: 12rem) { .site-head .toolbar-row--toggles .pill .nums { display: none; } }
+  .toolbar-toggles { min-width: 0; }
+  .toolbar-toggles .toolbar-row > div { flex-wrap: nowrap; }
+  @media (min-width: 768px) {
+    .toolbar-row { overflow: visible; margin: 0; padding: 0; }
+    .toolbar-row > div { flex-wrap: wrap; }
+    .toolbar-side:has(> .toolbar-toggles) { flex: 1 1 0%; flex-wrap: wrap; min-width: 0; }
+    .toolbar-bar:has(> .toolbar-side > .toolbar-toggles) { align-items: flex-start; }
+    .toolbar-toggles .toolbar-row > div { flex-wrap: wrap; }
+  }
+  /* «Фильтр» — капсула с подписью; выбрано не по умолчанию — лаймовая с числом и × (как выбранный чип). */
+  .filter-btn { --pill-h: var(--btn-s); max-width: 14rem; }
+  .filter-btn:not(.facet-on) { @apply p-0; }
+  .filter-btn .facet-open { @apply inline-flex min-w-0 items-center gap-1.5; }
+  .filter-btn:not(.facet-on) .facet-open { @apply pr-3.5; }
+  .filter-btn .facet-open .nums { @apply badge-box; --badge-h: 1.125rem; --badge-x: .375rem; --badge-bg: color-mix(in srgb, currentColor 12%, transparent); --badge-ink: inherit; font-size: var(--text-xs); font-weight: inherit; }
+  .filter-value { @apply text-sm text-ink-muted; }
+  /* Подпись — целиком (свой текст не режется), поля «от» и «до» делят остаток строки. */
+  /* Поля «от–до» рядом; 16 px — иначе iOS приближает страницу. */
+  .filter-range { @apply gap-1; }
+  .filter-range > :not(input):not(svg) { flex: none; white-space: nowrap; }
+  .filter-range .filter-num { flex: 0 1 5.75rem; width: 5.75rem; min-width: 4.5rem; min-height: 0; height: 2rem; padding-inline: .375rem; text-align: right; border-radius: var(--radius-s); }
+  .filter-range > .text-ink-muted { margin-inline: -.125rem; font-size: var(--text-sm); }
+  .filter-back { @apply -ml-1 flex items-center gap-1 py-1 text-base text-accent-text; }
+  .filter-pane-head { @apply mb-2 flex items-center justify-between gap-3; }
+  /* Значок строки (`Facet::icon`) — серым, без подложки (правило «блоки цветом не заливаются»). */
+  .filter-ico { @apply shrink-0 text-ink-muted; width: 18px; height: 18px; }
+  /* Поле названия под списком действий экрана «Сохранённые фильтры» («Сохранить текущий…», «Переименовать…»). */
+  .filter-edit { @apply -mt-2 mb-4; }
+  .filter-foot [aria-busy] { --counting: .5; }
+  .filter-foot .nums { opacity: var(--counting, 1); }
+  .filter-main + .filter-form { margin-top: 0; }
+  .filter-main { margin-top: .25rem; }
+  .export-cols { @apply mb-4 flex flex-wrap gap-2; }
+  .pill.export-col { @apply bg-surface-2; }
+  .pill.export-col:has(input:checked) { @apply surface-tint font-semibold; }
+  .export-col:has(input:focus-visible) { box-shadow: var(--ring-focus); }
+  .export-sample { @apply mb-1 min-h-24 text-sm; }
+  .export-scroll { @apply -mx-1 overflow-x-auto px-1; }
+  .export-table { @apply w-full border-collapse; }
+  .export-table th { @apply whitespace-nowrap pb-1.5 pr-4 text-left text-xs font-normal text-ink-muted; }
+  .export-table td { @apply whitespace-nowrap border-t border-line py-1.5 pr-4; }
+  .export-table :is(th, td):last-child { @apply pr-0; }
+}

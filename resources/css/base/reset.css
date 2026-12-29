@@ -1,0 +1,92 @@
+/* На body, а не на корне: от --bottom-room хоста. В слое base — умолчание, частные правила его перебивают. */
+@layer base { body { --page-room: var(--bottom-room); } }
+
+@layer base {
+  /* Значок спрайтом: краска классом; слой base — любое правило компонента сильнее. */
+  .i { fill: currentColor; overflow: visible; }
+  /* Safari: `list-none` не прячет треугольник <summary> — нужен свой псевдоэлемент. */
+  summary.list-none::-webkit-details-marker { display: none; }
+  html {
+    /* Цвет страницы, не полосы: строка состояния прозрачная, на iPhone под часами виден этот фон. */
+    background-color: var(--color-ground);
+    /* Резины у корня нет: WebKit слушает html, на body мало. */
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  html:not(:has(> body.app-shell)) {
+    scroll-padding-top: calc(var(--header-edge) + 1rem);
+    scroll-padding-bottom: calc(var(--bottom-room) + 1rem);
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  /* Зума нет: touch-action у каждого элемента (у вложенной прокрутки цепочка начинается заново); фото и документ — свои правила сильнее :where. */
+  :where(*) { touch-action: pan-x pan-y; letter-spacing: min(.4px, max(calc(1.02px - .085em), -.45px, calc(.104em - 2.53px))); }
+
+  h1, h2, h3, h4 { font-weight: 600; line-height: 1.27; }
+  /* Заголовок группы и блока — 13 серым, как группа в Настройках iOS. */
+  .box > h2, .box > div > h2, .box-nested > h2, .box-nested > div > h2, .box-nested summary h2, .box h2.box-title { @apply t-footnote; }
+  .box > h2.text-base, .box > div > h2.text-base, .box > h2.text-lg, .box > div > h2.text-lg { font-weight: 400; color: var(--color-ink); }
+  .row, .pill, .tag, .chip, .fact, .step-head, .step-title, .box-title, .list-head, .menu, .toolbar, .tabbar, .header, dt, label {
+    -webkit-user-select: none; user-select: none; cursor: default;
+  }
+  a.row, button.row, a.pill, button.pill, a.chip, button.chip, a.tag, button.tag, .menu a, .menu button, label:has(input) { cursor: pointer; }
+  /* Под заголовком карточки ничего видимого (пустые «Документы»: кнопка в строке подписи) — без отступа снизу. */
+  .box-head { margin-bottom: .75rem; }
+  .box-head:not(:has(~ :not(input, [hidden], script, template))) { margin-bottom: 0; }
+  /* «Изменить / Готово» в заголовке карточки — тихой ссылкой; -mr-3 — текст по краю содержимого. */
+  .edit-card-toggle { @apply -mx-3 -my-1 rounded-full px-3 py-1 text-sm text-accent-text transition-[background-color,font-weight] duration-(--dur) active:scale-[.97] press-veil; }
+  [data-editing] .edit-card-toggle { @apply font-semibold; }
+  .mview-act { @apply -my-1 shrink-0 cursor-pointer rounded-full px-3 py-1 text-sm text-accent-text transition-[background-color] duration-(--dur) active:scale-[.97] press-veil; }
+  .mview-act [data-on] { display: none; }
+  .mview-row.is-pending .mview-act [data-on] { display: inline; }
+  .mview-row.is-pending .mview-act [data-off] { display: none; }
+  .mview-row.is-pending .mview-act { @apply text-ink-muted; }
+  .mview-row.is-pending > span.flex-1 > span:first-child { @apply font-semibold; }
+
+  /* 16px — ниже iOS приближает страницу при фокусе; кнопке это не нужно. */
+  input, select, textarea { font: inherit; font-size: var(--text-input); }
+  /* Сенсорный экран — поле 16 px всегда (по pointer, не hover: iPad с трекпадом зумит так же). `!important` — поверх text-sm в разметке. */
+  @media (pointer: coarse) {
+    /* Крупная сумма — мимо: iOS приближает только поля мельче 16 px. */
+    :is(input:not([type=checkbox], [type=radio], [type=range], .pay-amount), select, textarea, trix-editor) { font-size: var(--text-input) !important; }
+  }
+  button { font: inherit; }
+
+  ::selection { background: var(--color-accent-soft); }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  /* Шторка без крестика (подключение Telegram) берёт фокус сама — обводка вокруг всей шторки ничего не значит. */
+  dialog:focus-visible { outline: none; }
+  html:not(.kbd) :focus-visible { outline: none !important; }
+  [hidden] { display: none !important; }
+
+  /* Переходы страниц (view transitions): корень подменяется без сдвига, едут только соседи на странице ТС. Только визиты Turbo. */
+  html::view-transition-old(root), html::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html::view-transition-group(root) { animation-duration: 0s; }
+  html[data-nav-dir]::view-transition-old(root), html[data-nav-dir]::view-transition-new(root) {
+    animation-duration: var(--dur-slow); animation-timing-function: var(--ease-out); animation-fill-mode: both;
+  }
+  html[data-nav-dir]::view-transition-group(root) { animation-duration: var(--dur-slow); }
+  html[data-nav-dir="next"]::view-transition-old(root) { animation-name: push-under; }
+  html[data-nav-dir="next"]::view-transition-new(root) { animation-name: push-in; z-index: 1; box-shadow: var(--shadow-push); }
+  html[data-nav-dir="prev"]::view-transition-old(root) { animation-name: pop-out; z-index: 1; box-shadow: var(--shadow-push); }
+  html[data-nav-dir="prev"]::view-transition-new(root) { animation-name: pop-under; }
+  @keyframes push-in    { from { transform: translateX(100%); } }
+  @keyframes push-under { to   { transform: translateX(-30%); filter: brightness(.9); } }
+  @keyframes pop-out    { to   { transform: translateX(100%); } }
+  @keyframes pop-under  { from { transform: translateX(-30%); filter: brightness(.9); } }
+  @media (prefers-reduced-motion: reduce) {
+    html::view-transition-group(*), html::view-transition-old(*), html::view-transition-new(*) { animation: none !important; }
+    .sheet, .sheet::backdrop, .split-detail, .tabbar, .toast, .card-media img, .card-dot, .card-star, .card-arrow, .btn, .card, .confirm { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+
+}

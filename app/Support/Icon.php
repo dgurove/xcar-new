@@ -10,7 +10,7 @@ namespace App\Support;
  * Исключение — виды транспорта (`cat-*`, `car`): в SF их нет, силуэты свои (`Icons::OWN`), там же пузыри чата и молоток аукциона.
  *
  * Новый значок — новый смысл здесь (а не путь в шаблоне), потом `node scripts/sf-symbols.mjs` (докачает символ и вырежет маски в
- * `resources/icons/sf-symbols.json`) и `php artisan icons:build` (пути в `IconGlyphs`, значки для CSS в `resources/css/icons.css`,
+ * `resources/icons/sf-symbols.json`) и `php artisan icons:build` (пути в `IconGlyphs`, значки для CSS в `resources/css/base/icons.css`,
  * словарь для JS в `resources/js/lib/icon-map.js`). Что значок идёт мимо двери, ловит `scripts/icons-lint.php` (его зовёт `deploy.sh`).
  */
 enum Icon: string

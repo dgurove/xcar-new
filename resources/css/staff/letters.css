@@ -1,0 +1,38 @@
+@layer components {
+  .case--register, .case--reply { position: relative; }
+  .case--register::before, .case--reply::before {
+    content: ''; position: absolute; left: 0; top: .125rem; bottom: .125rem; width: 3px; border-radius: var(--radius-pill);
+  }
+  .case--register::before { background: var(--color-accent); }
+  .case--reply::before { background: var(--color-urgent); }
+  /* Готовый ответ поставщику (`x-route.letter-answer`). */
+  .letter-answer { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+  /* Письмо поставщика секцией: кнопки ближе к ней, чем следующая секция. */
+  .reply-card > .step-acts { margin-top: -.5rem; }
+
+  .letter-box { color: var(--color-ink-muted); font-size: var(--text-xs); }
+  /* Ящик у заголовка «Почта» — тихой пилюлей того же ряда, текстом обычного веса. */
+  .mail-box-pick { margin-left: .75rem; vertical-align: .25rem; font-size: var(--text-sm); font-weight: 400; }
+  .case-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .625rem; margin-bottom: .875rem; padding-bottom: .875rem; border-bottom: var(--hairline) solid var(--color-hairline); color: var(--color-ink); }
+  .case-head-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .case-head-place { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  @media (hover: hover) { a.case-head:hover .case-head-name { color: var(--color-accent-text); } }
+  .case-head-link { flex-basis: 100%; }
+  .case-car--loose > .case-head-link { flex-basis: 100%; padding: .25rem .5rem .5rem; }
+  .case-head-chain { margin-bottom: .875rem; padding-bottom: .875rem; border-bottom: var(--hairline) solid var(--color-hairline); }
+  .case-head-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; margin-left: auto; }
+  .case-head-acts > .case-head-link { margin-top: .25rem; }
+  /* Раздел над письмами (доп. просьбы) — через линию во всю ширину. */
+  .letters-above { @apply hairline-after; padding-bottom: .5rem; margin-bottom: .75rem; }
+  .letters-above::after { --hair-top: auto; --hair-bottom: 0; }
+
+  /* Заголовок карточки писем (x-mail.letters): тема писем и число, справа значок «Ответить». */
+  .letters-acts { @apply ml-auto flex flex-wrap justify-end gap-x-4 gap-y-1; }
+  .letters-head--acts { flex-wrap: wrap; row-gap: .25rem; }
+  .letters-head--acts > h2 { flex: 0 1 auto; }
+  .letters-act { @apply -mx-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-accent-text transition-colors active:scale-[.97] press-veil; }
+  .letters-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+  .letters-head > h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; @apply text-sm; font-weight: 400; color: var(--color-ink-muted); }
+  /* Кнопка «Ответить» в шапке карточки писем машины (`x-mail.letters`). */
+  .letter-ib { @apply icon-btn icon-btn-bare; }
+}

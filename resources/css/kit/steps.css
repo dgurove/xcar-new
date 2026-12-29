@@ -1,0 +1,178 @@
+@layer components {
+  .list.signing-days .row { min-height: 3rem; padding: .5rem .875rem; gap: .75rem; }
+  .list.signing-days > * + *::after { left: 3.625rem; }
+  .signing-day-dot { display: flex; width: 2rem; height: 2rem; flex: none; align-items: center; justify-content: center; border-radius: var(--radius-pill);
+    background: color-mix(in oklab, var(--color-ink) 7%, transparent); font-size: var(--text-xs); line-height: 1; color: var(--color-ink-muted); }
+  .signing-days-cap { padding-inline: .875rem; @apply t-footnote; }
+  .signing-city-plain { display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; @apply text-base; color: var(--color-ink); }
+  .list.signing-days .row:has(input:checked) { @apply font-semibold; }
+  .list.signing-days .check input { --tick: 1.25rem; }
+  .route-contact { display: flex; align-items: center; gap: .25rem; }
+  .route-contact-x { @apply icon-btn icon-btn-s icon-btn-bare; margin-right: -.375rem; }
+  .signing-city-q { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+  .signing-city-q.is-off { color: var(--color-ink-faint); }
+  .signing-city-num { display: inline-flex; align-items: center; justify-content: center; width: 1.375rem; height: 1.375rem; flex: none;
+    border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-on-tint); font-size: var(--text-xs); }
+  .signing-city-num.is-wait { background: var(--color-surface-3); color: var(--color-ink-muted); }
+  .signing-city-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .625rem; }
+  .signing-city-chip { @apply pill-box surface-soft; align-items: baseline; gap: .25rem; padding: .5rem .875rem; font-size: inherit; line-height: inherit; }
+  .signing-city-chip small { font-size: var(--text-xs); color: var(--color-ink-muted); }
+  .signing-city-chip.is-on { @apply surface-pick; }
+  .signing-city-chip.is-on small { color: color-mix(in oklab, var(--color-pick-ink) 70%, transparent); }
+  .signing-city-means { display: flex; align-items: flex-start; gap: .5rem; margin-top: .625rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .signing-city-means svg { margin-top: .125rem; }
+
+  /* Прошедшая фаза дела: строка-заголовок раскрывается стрелкой, тело — под ней в той же карточке. */
+  .phase { @apply surface-group; }
+  .phase > summary { background: transparent; }
+  .phase > summary::-webkit-details-marker { display: none; }
+
+  .steps { display: flex; flex-direction: column; }
+  .step { position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: .5rem; }
+  .step::before { content: ''; position: absolute; left: calc(.75rem - 1px); top: 1.25rem; bottom: -.25rem; width: 2px; background: var(--color-line); }
+  .step:last-child::before { display: none; }
+  .step-dot { position: relative; z-index: 1; margin-top: .5rem; justify-self: center; display: flex; align-items: center; justify-content: center; width: .75rem; height: .75rem; border-radius: var(--radius-pill); background: var(--color-line); color: var(--color-on-tint); }
+  .step--done .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-accent); color: var(--color-chrome-light); }
+  .step--danger .step-dot { background: var(--color-danger); }
+  .step--current .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-accent); box-shadow: 0 0 0 4px var(--color-accent-soft); }
+  /* Письмо, которое ждёт ответа: точка оранжевая, заголовок обычный — дело есть, но форма у текущего шага. */
+  .step--ask .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-accent); }
+  .step--ask .step-title { color: var(--color-ink); font-weight: 400; }
+  .step--current::before { background: var(--color-line); }
+  .step-body { min-width: 0; padding-bottom: 1rem; }
+  .step-head { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: .25rem .5rem; min-height: var(--hit); margin-block: -.4375rem; }
+  .step-title { font-weight: 400; font-size: var(--text-base); }
+  .step--next .step-title, .step--todo .step-title, .step--done .step-title { color: var(--color-ink-muted); font-weight: 400; }
+  .step--current .step-title { font-size: var(--text-base); font-weight: 400; }
+  .step-hint { margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .step--next .step-body, .step--todo .step-body { padding-bottom: .625rem; }
+  .step--done .step-body { padding-bottom: .5rem; }
+  .steps--compact > .step--done, .steps--compact > .step--next, .steps--compact > .step--todo, .steps--compact > .step--later { display: none; }
+  .steps--compact > .step::before { display: none; }
+  .steps--compact:not(:has(> .step--current)):not(:has(> .step--ask)) > .step { display: grid; }
+  .steps--compact:has(> .step--current) > .step { grid-template-columns: minmax(0, 1fr); }
+  .steps--compact:has(> .step--ask) > .step { grid-template-columns: minmax(0, 1fr); }
+  .steps--compact:has(> .step--current) > .step > .step-dot { display: none; }
+  .steps--compact:has(> .step--ask) > .step > .step-dot { display: none; }
+  .step--open .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-urgent); }
+
+  .step-who { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: .5rem .625rem; margin-top: .625rem; }
+  .step-who-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+  .step-who-acts > form, .step-who-acts > div, .step-who-acts > button, .step-who-acts > a { flex: 1 1 auto; min-width: 0; }
+  .step-who-acts > form > .btn, .step-who-acts > div > .btn { width: 100%; }
+
+  .step-who-acts .btn { width: 100%; }
+  .step-who .state { display: block; margin-top: .125rem; white-space: normal; }
+  .step-who > .min-w-0 > .truncate { line-height: 1.25rem; }
+  .step-who button.state { display: inline; text-align: left; }
+  /* Кнопки шага: делят ширину, перенеслись — каждая во всю ширину дорожки. */
+  .steps-fold-toggle { display: inline-flex; align-items: center; gap: .25rem; color: inherit; font: inherit; letter-spacing: inherit; padding-block: .8125rem; margin-block: -.8125rem; }
+  .steps-fold-chev { transition: rotate var(--dur-fast); }
+  .steps-fold.is-open .steps-fold-chev { rotate: 90deg; }
+  .steps-fold--whole .steps-fold-chev { display: none; }
+  .steps-fold--whole .steps-fold-toggle { cursor: default; }
+  .steps-fold-count { margin-left: .375rem; font-weight: 400; color: var(--color-ink-muted); }
+  .steps-fold-count:empty { display: none; }
+  .steps-fold-menu { display: flex; margin-left: auto; }
+  .steps-fold-menu:empty { display: none; }
+  /* «⋯» шага, перенесённая в шапку, — вровень со строкой заголовка. */
+  .steps-fold-menu .more-pill { margin: -.25rem 0; }
+  .steps-fold:not(.is-open) .steps > .step[data-far] { display: none; }
+  .steps-fold:not(.is-open) .steps > .step[data-end]::before { display: none; }
+  .steps-fold:not(.is-open) .steps > .step[data-end] > .step-body { padding-bottom: 0; }
+  .step-acts > .signing-reply { order: -2; }
+  /* Главная кнопка шага — лаймовая первой; при трёх кнопках и больше — своей строкой. */
+  .step-acts > .step-main { order: -1; }
+  /* «Показать менеджеру» и «⋯» — прижаты вправо (первый из них сдвигает себя и следующих). */
+  .step-checks { display: flex; flex-direction: column; gap: 1rem; margin-top: .75rem; }
+  .step-check { min-width: 0; }
+  .step-check-head { display: flex; align-items: baseline; gap: .5rem; @apply text-base; color: var(--color-ink); }
+  .step-check-mark { flex: none; align-self: flex-start; margin-top: .125rem; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: var(--radius-pill); }
+  .step-check-mark--ok { @apply tick-on; }
+  .step-check-mark--todo { border: 1.5px solid var(--color-ink-dim); }
+  /* Ждём — серые часы залитым значком (Phosphor clock fill): кружок и стрелки — сам рисунок. */
+  .step-check-mark--wait { color: var(--color-ink-dim); }
+  .step-check-line { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: .5rem; }
+  .step-check-label { min-width: 0; overflow-wrap: break-word; }
+  .step-check-line > .step-check-state { flex: none; }
+  /* Поставщик в главной строке «Ждём договор от АльфаСтрахование» — имя кнопкой письма. */
+  .step-check-who { display: inline; color: inherit; font: inherit; }
+
+  .step-check-state { font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .step-check-state--need, .step-check-state--late { color: var(--color-danger); }
+  .step-check-state--ok { color: var(--color-accent-text); }
+  .step-check > .step-row { min-height: 2.25rem; gap: .75rem; padding: 0; border-radius: 0; background: transparent; }
+  .step-check-body { display: flex; flex-direction: column; gap: .625rem; margin-top: .625rem; min-width: 0; }
+  .step-check-body > .list, .step-check-body .list { background: transparent; border-radius: 0; }
+  /* Этажи строк пункта — 15/20 и 13/18 через 2 px, как у строки файла (правило 12): пустая строка, покупатель. */
+  .step-check .row .block { line-height: 1.25rem; }
+  .step-check .row .row-sub { margin-top: .125rem; line-height: 1.125rem; }
+  /* Строка «Продажи» в пункте (собственник) — значение строкой 15, подпись второй строкой 13 серым. */
+  .step-check-body .sale-row { flex-wrap: wrap; row-gap: 0; align-items: center; }
+  .step-check-body .sale-row-label { flex: 1 0 100%; order: 1; @apply text-sm; }
+  .step-check-body .sale-row-value { flex: 1 1 0; min-width: 0; max-width: none; text-align: left; }
+  .step-check-body .send-under { padding: .5rem 0 0 !important; }
+  .step-check-body .file-row { padding-block: 0; gap: .75rem; }
+  .step-check-link { display: flex; align-items: center; gap: .75rem; min-height: 2.25rem; width: 100%; @apply text-base; color: var(--color-accent-text); text-align: left; }
+  .step-check-link--plain { min-height: 0; padding-left: 3rem; @apply text-sm; }
+  /* Строка дела (`x-route.task-row`): значок 36 и текст 15, как строки секций; внутри секции отступы — у секции. */
+  .step-task { margin-top: .5rem; display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; @apply text-base; color: var(--color-ink); }
+  .step-check-body .step-task { margin-top: 0; }
+  .step-task-sub { display: block; @apply text-sm; color: var(--color-ink-muted); }
+  .step-task + .step-task { margin-top: .625rem; }
+  .step--current .list.signing-days { background: transparent; border-radius: 0; }
+  .step--current .list.signing-days .row { padding-inline: 0; }
+  .step--current .list.signing-days > * + *::after { left: 2.75rem; }
+  .step--current .signing-days-cap { padding-inline: 0; }
+  .step--current .slot-days > .btn { height: auto; min-height: var(--btn-s); margin-top: .5rem; padding-block: .375rem; font-size: var(--text-sm); line-height: 1.25; }
+  .step-wish > .block + .block { margin-top: .125rem; @apply text-sm; }
+  .step-task-count { @apply badge-box badge-accent; --badge-h: 1.375rem; min-width: 2.125rem; padding-inline: .45rem; font-size: var(--text-xs); font-weight: 600; }
+  .step-task-dot { position: absolute; top: 0; right: 0; width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--color-urgent); }
+  .step-task-dot--danger { background: var(--color-danger); }
+
+  .route { display: flex; flex-direction: column; }
+  .route > li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto auto; column-gap: .75rem; align-items: center; }
+  .route .sortable-ghost { opacity: .4; }
+
+  .chain { display: flex; flex-direction: column; }
+  .chain .letter-face, .chain .letter-dot { cursor: pointer; }
+
+  .phase .list { @apply bg-surface-2; }
+
+  .slot-grid { @apply grid grid-cols-3 gap-2; }
+  .slot { @apply flex w-full flex-col items-center gap-0.5 rounded-(--radius-m) bg-surface-2 px-2 py-3 transition-colors press-veil; }
+  .slot-day { @apply text-sm text-ink-muted; }
+  .slot-time { @apply t-title3; }
+
+  .slot-days { @apply flex flex-col gap-4; }
+
+  /* «Изменить» названное время — сетка раскрывается на месте (не шторкой: шторка перехватывает жесты ряда). */
+  .signing-edit > summary { list-style: none; cursor: pointer; }
+  .signing-edit > summary::-webkit-details-marker { display: none; }
+  .signing-edit[open] .signing-edit-open { display: none; }
+  .signing-edit:not([open]) .signing-edit-close { display: none; }
+
+  .appt { @apply rounded-(--radius-m) bg-surface-2 p-4; }
+  .appt-head { @apply flex items-center gap-4; }
+  .appt-cal { @apply flex w-14 shrink-0 flex-col items-center overflow-hidden rounded-(--radius-s) bg-surface pb-1.5; }
+  .appt-month { @apply pt-1.5 text-xs font-semibold tracking-wide text-danger; }
+  .appt-day { @apply pt-0.5 text-2xl leading-none font-semibold; }
+  .appt-place { @apply mt-3 block text-sm break-words text-ink-muted; }
+  .appt-acts { @apply mt-3 flex flex-wrap gap-2; }
+  .step-acts > .btn-s, .step-acts > * > .btn-s, .step-who-acts > .btn-s, .step-who-acts > * > .btn-s, .signing-edit > summary .btn-s,
+  .claim-acts > .btn-s, .claim-acts > * > .btn-s, .claim-acts > * > * > .btn-s, .step-check-body .send-pair > .btn-s, .step-check-body .send-pair > * > .btn-s {
+    height: auto; min-height: 2.25rem; padding-block: .375rem; font-size: var(--text-sm); line-height: 1.25; white-space: normal;
+  }
+  .step-acts > .btn-quiet, .step-acts > * > .btn-quiet, .step-who-acts > .btn-quiet, .step-who-acts > * > .btn-quiet, .signing-edit > summary .btn-quiet,
+  .claim-acts > .btn-quiet, .claim-acts > * > .btn-quiet, .claim-acts > * > * > .btn-quiet, .step-check-body .send-pair > .btn-quiet, .step-check-body .send-pair > * > .btn-quiet { font-weight: 400; }
+
+  .chain--full .letter-body { position: relative; }
+  /* Раскрытая шапка — имя с адресом, без даты и скрепки — они в конверте и файлах; темы нет — она в заголовке окна. */
+  .chain--full .letter-body[open] > .letter-head { display: block; line-height: 1.25rem; }
+  .chain--full .letter-body[open] > .letter-head .letter-from { display: inline; }
+  .chain--full .letter-body[open] > .letter-head .letter-who { flex: 1 1 auto; white-space: normal; overflow-wrap: anywhere; }
+  .chain--full .letter-body[open] > .letter-head .letter-when, .chain--full .letter-body[open] > .letter-head .letter-clip { display: none; }
+  .chain--full:has(> .mail-dock) { display: flex; flex-direction: column; min-height: var(--chain-fill, 0px); }
+  .chain--full .letter-env { display: flex; flex-wrap: wrap; column-gap: .75rem; margin: 0; font-size: var(--text-sm); line-height: 1.25rem; color: var(--color-ink-muted); overflow-wrap: anywhere; }
+  .chain--full .letter-text { margin-top: .5rem; line-height: 1.375rem; }
+}

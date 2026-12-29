@@ -1,0 +1,56 @@
+@layer components {
+  .signing-city--step .signing-city-q { font-size: var(--text-sm); font-weight: 400; line-height: 1.125rem; color: var(--color-ink-muted); }
+  .signing-city--step .signing-city-chip { align-items: center; padding-block: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+  .step-kicker { display: block; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .chev-inline { display: inline-block; margin-left: -.0625em; vertical-align: -.0625em; }
+  .revived-line { display: flex; gap: .375rem; align-items: flex-start; }
+  .revived-mark { flex: none; display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-top: .0625rem; color: var(--color-danger); }
+  /* Кружок Phosphor занимает 81 % поля значка — значок крупнее коробки, кружок её размера. */
+  .revived-mark > svg { width: 123%; height: 123%; max-width: none; }
+  /* В строке и плитке — после названия, по середине строки названия. */
+  .revived-mark--row { width: .9375rem; height: .9375rem; margin-top: 0; margin-left: .375rem; align-self: center; }
+  .substeps { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
+  .substeps--done { gap: .625rem; margin-top: .5rem; }
+  .substep { display: flex; align-items: baseline; gap: .5rem; min-width: 0; @apply text-base; }
+  /* Галка — вровень с первой строкой: исход с тем, что решили, бывает в две-три строки. */
+  .substep-check { flex: none; align-self: flex-start; margin-top: .125rem; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-on-tint); }
+  .substep-title { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+  .substeps--done .substep-title { font-weight: 400; }
+  .substep-meta { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .substeps-next { margin-top: 1rem; @apply text-sm; color: var(--color-ink-muted); }
+  /* Что решили — второй строкой 13 серым. */
+  .substep-what { display: block; margin-top: .125rem; @apply text-sm; font-weight: 400; color: var(--color-ink-muted); }
+  /* Письмо поставщика в шаге (`x-route.reply-letter`): слова — цветом текста, до шести строк, целиком — в окне писем. */
+  .step-letter-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; width: 100%; margin-top: .125rem; text-align: start; overflow-wrap: anywhere; }
+  .step-letter .letter-answer textarea.field-input { min-height: 2.75rem; resize: none; }
+  /* Дело в две строки («Отправить паспорт или доверенность») не ложится на подпись письма. */
+  .step-head--plain + .step-letter { padding-top: .375rem; }
+  .step-letter .letter-docs { grid-template-columns: minmax(0, 1fr); }
+  .step-acts--lead > .step-main { flex-basis: 100%; }
+  .disclose-list { border-radius: var(--radius-l); background: var(--color-surface-2); padding: 0 .75rem; }
+  .disclose-sub { padding: .5rem 0 .125rem; font-size: var(--text-xs); color: var(--color-ink-muted); }
+  .disclose-item { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .5rem 0; @apply text-sm; }
+  .disclose-item + .disclose-item, .disclose-other + .disclose-other { @apply hairline; }
+  .disclose-item > input[type=text] { flex-basis: 100%; }
+  .disclose-kind { display: block; font-size: var(--text-xs); color: var(--color-ink-muted); }
+  .disclose-tool { @apply icon-btn icon-btn-s icon-btn-bare; margin: -.25rem -.25rem -.25rem 0; }
+  .disclose-photos { display: flex; align-items: center; gap: .375rem; min-width: 0; flex: 1; cursor: pointer; }
+  .disclose-photos > img { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-s); object-fit: cover; flex: none; }
+  .disclose-photos > span { margin-left: .25rem; }
+  .disclose-other { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; @apply text-sm; }
+  .disclose-add { flex: none; font-size: var(--text-sm); color: var(--color-accent-text); }
+  .disclose-add:disabled { color: var(--color-ink-muted); }
+  .new-price-facts { display: flex; flex-direction: column; gap: .75rem; @apply text-base; }
+  .new-price-label { display: block; margin-bottom: .125rem; @apply text-sm; color: var(--color-ink-muted); }
+  button.step-check-who:hover { color: var(--color-ink-muted); }
+  .step-row + .step-check-body { margin-top: .5rem !important; }
+  /* День и время подписания (`x-deal.signing-when`): плитка с невидимой галкой, отмеченная — тёмной, как чип. */
+  .slot-pick { @apply relative cursor-pointer select-none; }
+  .slot-pick:has(input:checked) { background: var(--color-pick); color: var(--color-pick-ink); }
+  .slot-pick:has(input:checked) .slot-day { color: color-mix(in oklab, var(--color-pick-ink) 70%, transparent); }
+  .slot-pick:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  .signing-day-row { display: block; @apply text-sm; color: var(--color-ink-muted); }
+  .signing-day-act { color: var(--color-accent-text); }
+  .step-head--plain { align-items: center; }
+  .step-head--plain > .task-owner { align-self: center; }
+}

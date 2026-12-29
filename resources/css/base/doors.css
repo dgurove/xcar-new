@@ -1,0 +1,184 @@
+/* Стили текста по Apple HIG: разметка ставит стиль, а не размер, вес и цвет по месту. */
+@utility t-title1 { font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); font-weight: 600; }
+@utility t-title2 { font-size: var(--text-xl); line-height: var(--text-xl--line-height); font-weight: 600; }
+@utility t-title3 { font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: 600; }
+@utility t-headline { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
+@utility t-body { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 400; }
+@utility t-footnote { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 400; color: var(--color-ink-muted); }
+@utility t-caption { font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 400; }
+@utility t-caption2 { font-size: var(--text-2xs); line-height: var(--text-2xs--line-height); font-weight: 600; }
+@utility press-veil {
+  --press-dim: 1;
+  background-image: linear-gradient(var(--veil-on, transparent), var(--veil-on, transparent)) !important;
+}
+@media (hover: hover) {
+  a[href]:not(:disabled, [aria-disabled="true"]):hover, button:not(:disabled, [aria-disabled="true"]):hover, label:not(:disabled, [aria-disabled="true"]):hover, summary:not(:disabled, [aria-disabled="true"]):hover, [role="button"]:not(:disabled, [aria-disabled="true"]):hover { --veil-on: var(--veil-hover); }
+}
+/* Селекторами по тегу, а не списком в :where — браузер не проверяет правило на каждом узле. */
+a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [aria-disabled="true"]):active, label:not(:disabled, [aria-disabled="true"]):active, summary:not(:disabled, [aria-disabled="true"]):active, [role="button"]:not(:disabled, [aria-disabled="true"]):active, .is-pending, [aria-expanded="true"] { --veil-on: var(--veil-press); }
+/* Блок страницы — одна дверь: фон и скругление; поля и отступы — у самих блоков. */
+@utility surface-group { background: var(--color-surface); border-radius: var(--radius-group); }
+@utility surface-control { background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-control); @apply press-veil; }
+/* Глухое парящее, где читают текст: тост, баннер. Всё остальное парящее — `surface-glass`. */
+@utility surface-float { background: var(--float-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-float); @apply press-veil; }
+/* Стекло у верхнего края под шапкой: `--edge` — низ шапки. Край гаснет по кривой iOS (снята с её полосы под часами, 29.12.2026) —
+   сигмоидой, ноль у начала содержимого (`--edge` + 24). Слоёв два, оба псевдоэлементами: `::after` — основной, `::before` — узкая полоса
+   слабого размытия под его краем: у iOS к краю убывает сам радиус, а один слой смешивал резкое с размытым, и фото под логотипом двоило.
+   Свой край без узкой полосы — `--edge-h`, `--edge-own`, `--edge-soft-show: none`; радиус — `--edge-blur`; от низа экрана — `--edge-at`, `--edge-dir`. */
+@utility edge-glass {
+  &::before, &::after { content: ""; position: absolute; inset: var(--edge-at, 0 0 auto); pointer-events: none; }
+  &::before {
+    display: var(--edge-soft-show, block); margin: calc(var(--edge) - 2.25rem) 0 0; height: 3.75rem; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    --edge-soft: linear-gradient(to top, transparent, rgb(0 0 0 / .05) .25rem, rgb(0 0 0 / .13) .5rem, rgb(0 0 0 / .28) .75rem, rgb(0 0 0 / .48) 1rem,
+      rgb(0 0 0 / .68) 1.25rem, rgb(0 0 0 / .83) 1.5rem, rgb(0 0 0 / .96) 2rem, #000 2.5rem);
+    -webkit-mask-image: var(--edge-soft); mask-image: var(--edge-soft);
+  }
+  &::after {
+    height: var(--edge-h, calc(var(--edge) + 1.5rem)); background: var(--edge-tint);
+    -webkit-backdrop-filter: saturate(180%) blur(var(--edge-blur, 12px)); backdrop-filter: saturate(180%) blur(var(--edge-blur, 12px));
+    --edge-mask: linear-gradient(var(--edge-dir, to top), transparent, rgb(0 0 0 / .05) .5rem, rgb(0 0 0 / .16) 1rem, rgb(0 0 0 / .36) 1.5rem, rgb(0 0 0 / .61) 2rem,
+      rgb(0 0 0 / .81) 2.5rem, rgb(0 0 0 / .92) 3rem, rgb(0 0 0 / .97) 3.5rem, #000 4.25rem);
+    -webkit-mask-image: var(--edge-own, var(--edge-mask)); mask-image: var(--edge-own, var(--edge-mask));
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { --edge-tint: var(--color-ground); }
+  @media (prefers-reduced-transparency: reduce) {
+    --edge-tint: var(--color-ground);
+    &::before { display: none; }
+    &::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
+/* Матовое стекло парящего (таб-бар, парящие кнопки): небольшой слой размытия у каждой; без backdrop-filter и при «Уменьшить прозрачность» — глухое. */
+@utility surface-glass {
+  background: var(--frost-bg); color: var(--control-ink);
+  -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
+  box-shadow: var(--control-edge), var(--frost-rim), var(--lift-frost); @apply press-veil;
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--float-bg); }
+  @media (prefers-reduced-transparency: reduce) { background: var(--float-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Цветное нажимаемое (лайм): сплошная заливка, белый текст, светлая кромка внутри, свечение цветом заливки. */
+@utility surface-tint { background: var(--color-accent); color: var(--color-on-tint); box-shadow: var(--tint-edge), var(--lift-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); @apply press-veil; }
+/* Кнопка-значок: круг, значок по центру, зона касания 44, вуаль. Размер `--b`: -s 28, обычная 36, -l 44.
+   `!important` у значка бьёт `size-6` x-ui.icon. */
+@utility icon-btn {
+  --b: var(--btn-s);
+  position: relative; display: inline-grid; place-items: center; place-content: center; flex: none;
+  width: var(--b); height: var(--b); padding: 0 !important; border-radius: var(--radius-pill); container-type: size;
+  @apply tap-target press-veil;
+  & > .i { width: var(--b-i, 58cqmin) !important; height: var(--b-i, 58cqmin) !important; --i-sk: currentColor; --i-wt: .35; --i-wt2: .6; }
+}
+@utility icon-btn-s { --b: 1.75rem; }
+@utility icon-btn-l { --b: var(--hit); }
+@utility icon-btn-bare { color: var(--color-ink-muted); @media (hover: hover) { &:hover { color: var(--color-ink); } } }
+/* Подсветка строки (не кнопка): наведение и нажатие тоном --row-hover, выбранное — surface-3 и полоса --side. */
+@utility row-veil {
+  --press-dim: 1; transition: background-color var(--dur-fast);
+  @media (hover: hover) { &:hover { background-color: var(--row-hover, var(--color-hover)); } }
+  &:active, &.is-pending, &.is-pressed { background-color: var(--row-hover, var(--color-hover)); transition: background-color 0s 60ms; }
+  &[aria-selected="true"], &.is-active { background-color: var(--color-surface-3); --side: var(--color-accent); }
+}
+/* Разделитель строк: линия в пиксель экрана от --hair-start до --hair-end; `hairline-after` — где ::before занят. */
+@utility hairline {
+  position: relative;
+  &::before { content: ''; position: absolute; z-index: 1; top: var(--hair-top, 0); bottom: var(--hair-bottom, auto); left: var(--hair-start, 0px); right: var(--hair-end, 0px); height: var(--hairline); background: var(--color-hairline); pointer-events: none; }
+}
+@utility hairline-after {
+  position: relative;
+  &::after { content: ''; position: absolute; z-index: 1; top: var(--hair-top, 0); bottom: var(--hair-bottom, auto); left: var(--hair-start, 0px); right: var(--hair-end, 0px); height: var(--hairline); background: var(--color-hairline); pointer-events: none; }
+}
+/* Капсула: строка 13, рост --pill-h — 32 (пальцем 34), -s 28, -l 44, -xs 20; заливка — дверью поверхности. */
+@utility pill-box {
+  display: inline-flex; align-items: center; justify-content: center; gap: .375rem;
+  min-height: var(--pill-h, 2rem); padding: 0 var(--pill-x, .875rem); border-radius: var(--radius-pill);
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); white-space: nowrap;
+  @media (pointer: coarse) { min-height: var(--pill-h, 2.125rem); }
+}
+@utility pill-box-s { --pill-h: 1.75rem; --pill-x: .75rem; }
+@utility pill-box-l { --pill-h: var(--hit); --pill-x: 1rem; font-size: var(--text-base); line-height: var(--text-base--line-height); }
+@utility pill-box-xs { --pill-h: 1.25rem; --pill-x: .5rem; gap: .25rem; font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
+@utility surface-soft { background: var(--fill-faint); color: var(--color-ink); @apply press-veil; }
+@utility surface-pick { background: var(--color-pick); color: var(--color-pick-ink); box-shadow: none; }
+/* Счётчик: кружок или капсула по числу, 16, 11/600; тон `badge-danger|accent|muted|ink|scrim`. */
+@utility badge-box {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: var(--badge-h, 1rem); padding-inline: var(--badge-x, .25rem);
+  border-radius: var(--radius-pill); background: var(--badge-bg, var(--color-accent)); color: var(--badge-ink, var(--color-on-tint));
+  font-size: var(--text-2xs); font-weight: 600; line-height: var(--badge-h, 1rem);
+}
+@utility badge-danger { --badge-bg: var(--color-danger); --badge-ink: var(--color-on-tint); }
+@utility badge-accent { --badge-bg: var(--color-accent); --badge-ink: var(--color-on-tint); }
+@utility badge-muted { --badge-bg: var(--color-surface-3); --badge-ink: var(--color-ink-muted); }
+@utility badge-ink { --badge-bg: var(--control-ink); --badge-ink: var(--float-bg); }
+@utility badge-scrim { --badge-bg: var(--scrim); --badge-ink: var(--color-on-tint); }
+/* Кольцо ожидания — одна дверь: дуга `--spin` (лайм) по бледному кругу `--spin-track`, оборот; без движения — стоит. */
+@utility spin-ring {
+  border-radius: var(--radius-pill); border: 2px solid var(--spin-track, color-mix(in srgb, var(--spin, var(--color-accent)) 30%, transparent));
+  border-top-color: var(--spin, var(--color-accent)); animation: spin .8s linear infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+/* Полоса скана сверху вниз по предку (relative, overflow hidden); высота --scan-h. */
+@utility scan-sweep {
+  content: ''; position: absolute; inset-inline: 0; height: var(--scan-h, 30%); top: calc(-1 * var(--scan-h, 30%)); pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--color-accent) 55%, transparent), transparent);
+  @media (prefers-reduced-motion: no-preference) { animation: sweep-y 1.5s ease-in-out infinite; }
+}
+/* Подпись группы: 13 серым (t-footnote), поле --group-x. */
+@utility group-head { @apply t-footnote; display: flex; align-items: baseline; gap: .5rem; padding: 0 var(--group-x, 1rem) .375rem; }
+/* Пусто — одна дверь: фраза серым по центру; `empty-s` — строкой 13 в списке, `empty-fill` — во всю коробку предка. */
+@utility empty-box { padding: 3rem 1.5rem; text-align: center; color: var(--color-ink-muted); }
+@utility empty-s { padding: 1rem .75rem; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+@utility empty-fill { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; }
+/* Полоса сбоку: прямая планка --side шириной --side-w; скругление блока её режет, а не гнёт. */
+@utility side-stripe { position: relative; &::before { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(to right, var(--side) var(--side-w, 4px), transparent 0); } }
+@utility side-stripe-after { position: relative; &::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(to right, var(--side) var(--side-w, 4px), transparent 0); } }
+/* Значок файла плиткой: -s 28×22 в чипах, -l 44 в чате; листок — `.file-icon`. */
+@utility file-icon-tile { margin-inline: 0; padding-bottom: 0; justify-content: center; clip-path: none; &::before { content: none; } }
+@utility file-icon-s { @apply file-icon-tile; width: 1.75rem; height: 1.375rem; border-radius: var(--radius-xs); }
+@utility file-icon-l { @apply file-icon-tile; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-m); font-size: var(--text-2xs); }
+/* Полоса хода: дорожка --bar-h, заливка `> span` цветом --bar. */
+@utility progress-bar {
+  display: block; height: var(--bar-h, .375rem); overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface-3);
+  & > span { display: block; height: 100%; border-radius: inherit; background: var(--bar, var(--color-accent)); transition: width var(--dur-slow) var(--ease-out); }
+}
+/* Круглая галка: кружок --tick, отмеченная (`tick-on`) — лайм с белым значком. */
+@utility tick {
+  display: inline-grid; flex: none; place-items: center; width: var(--tick, 1.375rem); height: var(--tick, 1.375rem); border-radius: var(--radius-pill);
+  color: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-ink) 24%, transparent); transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+@utility tick-on { background-color: var(--color-accent); color: var(--color-on-tint); box-shadow: none; }
+/* Поле поиска — одна дверь: капсула, поле без рамки, свой крестик вместо системного; подложка и рост — у места. */
+@utility search-box {
+  display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: .5rem; border-radius: var(--radius-pill);
+  & input { min-width: 0; flex: 1 1 auto; border: 0; background: none; outline: none; color: var(--color-ink); text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
+  & input::placeholder { color: var(--color-ink-muted); }
+  & input::-webkit-search-cancel-button { display: none; }
+}
+/* Крестик «стереть» в поле, как в iOS: серый кружок `--x` (18) с крестом цветом фона, зона касания 44. */
+@utility field-x {
+  display: inline-grid; flex: none; place-items: center; width: var(--x, 1.125rem); height: var(--x, 1.125rem); border-radius: var(--radius-pill);
+  background: var(--color-ink-muted); color: var(--color-surface); @apply tap-target-after;
+}
+/* Точка — одна дверь: кружок `--dot` (8) цветом `--dot-bg` (цвет текста). */
+@utility dot { display: inline-block; flex: none; width: var(--dot, .5rem); height: var(--dot, .5rem); border-radius: var(--radius-pill); background: var(--dot-bg, currentColor); }
+/* Подложка поверх фото и камеры: затемнение, размытие (`--scrim-blur`), белый значок, светлая вуаль. */
+@utility surface-scrim {
+  background: var(--scrim); color: var(--color-on-tint);
+  -webkit-backdrop-filter: var(--scrim-blur, blur(10px)); backdrop-filter: var(--scrim-blur, blur(10px));
+  --veil-hover: var(--veil-hover-light); --veil-press: var(--veil-press-light); @apply press-veil;
+}
+/* Капсула машины (x-car.pill): черта, фото квадратом, название, «›»; части — `.car-pill-*`. */
+@utility car-pill { display: flex; align-items: center; gap: .625rem; min-height: var(--hit); padding: .25rem .875rem .25rem 1.25rem; border-radius: var(--radius-pill); color: var(--control-ink); }
+/* Лента кнопок вбок: без полосы и резинки, поле под тень вычтено снаружи; --row-bleed — от края до края экрана. */
+@utility scroll-row {
+  --row-s: var(--row-start, var(--row-bleed, 0px)); --row-e: var(--row-end, var(--row-bleed, 0px));
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  padding-block: .75rem; margin-block: -.75rem;
+  margin-inline: calc(-1 * var(--row-s)) calc(-1 * var(--row-e)); padding-inline: var(--row-s) var(--row-e); scroll-padding-inline: var(--row-s) var(--row-e);
+  &::-webkit-scrollbar { display: none; }
+}
+/* Зона касания 44×44 по центру нажимаемого, вид не меняется; `-after` — где ::before занят. Сторож — scripts/tap-audit.mjs. */
+@utility tap-target { position: relative; &::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } }
+/* Нажимаемая строка текста: поле 12 сверху и снизу, раскладка та же. */
+@utility tap-row { padding-block: .75rem; margin-block: -.75rem; }
+@utility tap-target-after { position: relative; &::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } }
+/* Меню и поповеры — одна дверь: `.menu`, меню действий «⋯» (`.sheet-actions` поповером), поповеры фильтров. */
+/* Меню и выпадающие: край — линия в пиксель экрана (--control-edge). */
+@utility surface-menu { background: var(--menu-bg); border-radius: var(--menu-radius); box-shadow: var(--control-edge), var(--shadow-drop); }

@@ -1,0 +1,137 @@
+/* Плашку действий на экране отмечает lib/action-room.js, а не `:root:has(…)` — тот пересчитывал стили корня на каждую вставку узла. */
+html.has-action { --action: 1; }
+body.surface-partner { --header-edge: var(--safe-top); --stick-top: var(--safe-top); --tabbar: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--action) * var(--spacing-action)); --page-room: var(--bottom-room); }
+@media (min-width: 768px) { body.surface-partner { --bottom-room: calc(var(--action) * 6rem); --page-room: var(--bottom-room); } }
+body.surface-chat, body.surface-mail, body.surface-pay { --header-edge: var(--safe-top); --stick-top: var(--safe-top); --tabbar: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--action) * var(--spacing-action)); }
+body.surface-tasks { --header-edge: var(--safe-top); --stick-top: var(--safe-top); }
+/* Страница во фрейме шторки сделки (XCAR Chat, Mail): ни шапки, ни таб-бара, верх и низ у краёв шторки; класс ставит x-ui.layout. */
+html.is-embedded body { --safe-top: 0px; --header-edge: 0px; --stick-top: 0px; --tabbar: 0px; --bottom-edge: 0px; --home-gap: 0px; }
+html.is-embedded #main > .container-site { padding-top: .5rem !important; }
+@media (max-width: 639.98px) {
+  html.is-embedded .container-site .box { margin-inline: -1rem; border-radius: 0; }
+  html.is-embedded .container-site .box .box { margin-inline: 0; border-radius: var(--radius-xl); }
+  html.is-embedded .container-site button.deal-chat:not(.box *) { width: calc(100% + 2rem) !important; }
+}
+@layer components {
+  .container-site { width: 100%; max-width: var(--container-site); margin-inline: auto; padding-inline: 1rem; }
+  @media (min-width: 768px)  { .container-site { padding-inline: 1.5rem; } }
+  @media (min-width: 1280px) { .container-site { padding-inline: 2rem; } }
+  @media (max-width: 639.98px) {
+    .container-site .box:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .list:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .chat-rows-list:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .cards--list:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .inbox-list:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .inbox-piles:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .inbox-plates:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .chain-swipe:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .search-rows:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .task-rows:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .me-card:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .note-card:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site button.deal-chat:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .btn-bleed:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare),
+    .container-site .stay--light:not(dialog *, #detail *, .detail-card *, .box *, .list *, .inbox-plates *, .feed-card, .note-card--bare) {
+      /* Ширина — с !important: `w-full` у блока (утилита) иначе перебивал её из слоя утилит, и блок уезжал влево. */
+      margin-inline: -1rem; width: calc(100% + 2rem) !important; max-width: none;
+    }
+    .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:first-child, .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:first-child { padding-left: 1rem; }
+    .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:nth-last-child(1 of :not(.hidden, .phone-off)), .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:nth-last-child(1 of :not(.hidden, .phone-off)) { padding-right: 1rem; }
+    /* Срок стоянки страницы машины парковки (`x-park.stay` светлой) — блоком страницы: скругление и поле двери. */
+    .container-site .stay--light:not(dialog *, #detail *, .detail-card *) { border-radius: var(--radius-group); padding-inline: 1rem; }
+    .container-site .cards--list:not(dialog *, #detail *) { --sep-l: calc(1rem + var(--media-w) + .625rem); --sep-r: 1rem; }
+    .container-site .cards--list:not(dialog *, #detail *) > .card { padding-inline: 1rem; }
+    .container-site .cards--list:not(dialog *, #detail *) > .cards-group { margin-inline: 0; padding-inline: 1rem; }
+  }
+  /* Пока список сужен набранным, скрытые строки просто не рисуются — без анимации и скачка. */
+  [data-live-hidden] { display: none !important; }
+
+  /* Крошки, строки списков, тексты. */
+  .crumbs { @apply mb-4 text-sm text-ink-muted; }
+  @media (hover: hover) { .crumbs a:hover { @apply text-accent-text; } }
+  .crumbs span { @apply mx-1; }
+  .crumbs span:last-child { @apply mx-0 text-ink-muted; }
+  @media (width >= 640px) {
+    #transports-table td.grow { max-width: none; }
+  }
+  .screen-ghost { position: fixed; z-index: var(--z-action); overflow: hidden; contain: strict; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  .screen-ghost > i, .screen-ghost > b { position: absolute; display: block; }
+  .screen-ghost > i.g, .screen-ghost > i.f { background: var(--color-surface-3); }
+  .screen-ghost > b { color: var(--color-ink); white-space: nowrap; }
+  .screen-ghost > b.s { white-space: normal; overflow: hidden; }
+  /* Заготовка чата — во весь экран под строкой состояния, над шапкой и таб-баром (у чата их нет). */
+  .screen-ghost--full { inset: var(--safe-top) 0 var(--tabbar); z-index: calc(var(--z-panel) + 2); background: var(--color-ground); }
+  .screen-ghost--wide { inset: var(--header-edge) 0 0; z-index: calc(var(--z-panel) + 2); background: var(--color-chat); }
+  /* Каркас экрана приложения: документ не листается, body — колонка «шапка, #scroller, таб-бар»
+     (прокрутка документа в iOS 26–27 сдвигала fixed-слои). */
+  html.has-shell { height: 100%; overflow: hidden; }
+  /* Прозрачная строка состояния: iOS 26 укорачивает экран (WebKit 301108) — лечится высотой документа 100vh. */
+  @media (display-mode: standalone) {
+    html.has-shell { height: 100vh; min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+  }
+  /* Шапка висит над #scroller на любой ширине; подложка — отдельный слой `.top-glass` (отрицательным слоем внутри шапки iOS его не рисовал). */
+  /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
+  .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; --frost-blur: none; }
+  .app-shell > .header::after { display: none; }
+  .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
+  /* Край стекла под часами и шапкой — один на любой ширине и ВСЕГДА, без включения при листании (29.12.2026, владелец: «размытие должно быть
+     под всей шапкой и всегда»): в покое под ним ровный цвет страницы, поэтому его не видно. Кончается там, где
+     начинается содержимое (24 px под шапкой), поэтому заголовок не мылит. */
+  .top-glass { --edge: var(--header-edge); @apply edge-glass; position: absolute; inset: 0 0 auto; height: var(--safe-top); z-index: var(--z-glass); pointer-events: none; }
+  /* Приложения без шапки: стекло только под часами, край короткий. */
+  body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
+  body.surface-tasks > .top-glass { --edge-soft-show: none; --edge-h: var(--safe-top);
+    --edge-own: linear-gradient(to top, transparent, rgb(0 0 0 / .45) calc(var(--clock-fade, .75rem) / 2), #000 var(--clock-fade, .75rem)); }
+  html.is-embedded .top-glass { display: none; }
+  /* Открыто окно: стекло под шапкой остаётся, а поверх него под часами — цвет подложки (--top-tone): сама подложка iOS туда не доходит. */
+  html.top-tone .top-glass { --clock-fade: 0px; display: block; }
+  html.top-tone .top-glass::after { background: linear-gradient(var(--top-tone), var(--top-tone)) top / 100% var(--safe-top) no-repeat, var(--edge-tint); }
+  body.viewer-open > .top-glass { background: #000; /* как есть: просмотр фото — чёрный */ }
+  .app-shell { position: fixed; inset: 0; min-height: 0; display: flex; flex-direction: column; overflow: clip; }
+  .app-scroll {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    /* Резинка своя, как у списков iOS: инерция у края проскакивает и возвращается (на документ не передаётся). */
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain;
+    scroll-padding-top: calc(var(--stick-top) + 1rem);
+    scroll-padding-bottom: calc(var(--page-room) + 1rem);
+  }
+  .app-scroll > * { flex-shrink: 0; }
+  .app-scroll.is-scrolling > * { pointer-events: none; }
+  .app-scroll, dialog, .split-detail { --stick-top: 0px; }
+  /* «Войти как» — запас в конце прокрутки, а не блоком под таб-баром. */
+  .app-shell > .impersonation-room { display: none; }
+  .app-shell:has(> .impersonation):not(.chat-open) > .app-scroll::after { content: ''; display: block; flex: none; height: 4rem; }
+  html.lock-open .app-scroll { overflow: hidden; }
+  .footer .header-btn { @apply surface-control; }
+
+  /* Пара логотипов и пара иконок темы: показ, а не подмена. */
+  .on-light { display: block; }
+  .on-dark  { display: none; }
+  .dark .on-light { display: none; }
+  .dark .on-dark  { display: block; }
+
+  /* Подвал — над плашкой действий (--page-room). */
+  .footer { padding-bottom: calc(2.5rem + var(--page-room)); }
+  @media (max-width: 767.98px) {
+    /* Страница уходит под парящий таб-бар: запас — до его верха и ещё .75rem, последний ряд не прижат к капсуле. */
+    body.app-shell { --tabbar-edge: var(--tabbar); --page-room: calc(var(--bottom-room) + .75rem); }
+    body.app-shell.surface-partner, body.app-shell.surface-chat, body.app-shell.surface-mail, body.app-shell.surface-pay, html.kb-open body.app-shell { --tabbar-edge: 0px; }
+  }
+  /* Низ страницы: запас под плашку действий (CRM, стоянка, сайт в приложении — без подвала), токен --page-room. */
+  .main-app { padding-bottom: var(--page-room); }
+}
+
+html::view-transition-group(header), html::view-transition-group(tabbar), html::view-transition-group(actionbar) { animation-duration: 0s; }
+
+/* Смена темы: круг от кнопки, шапка и таб-бар в это время — часть круга, а не отдельные группы. */
+html[data-theme-switch]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+html[data-theme-switch]::view-transition-new(root) { animation: theme-circle .4s ease-in both; mix-blend-mode: normal; }
+html[data-theme-switch]::view-transition-group(root) { animation-duration: .4s; }
+@layer components {
+  @media (max-width: 639.98px) {
+    .container-site { --pack-bleed: 1rem; }
+  }
+  turbo-frame { display: block; transition: opacity var(--dur-fast); }
+  turbo-frame[busy]:not(#detail) { opacity: .6; }
+}

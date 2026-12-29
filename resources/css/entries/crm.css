@@ -1,0 +1,77 @@
+/* crm.xcar.ru и mail.xcar.ru; чат, оплаты и задачи своими хостами — сотруднику.
+   Порядок строк — порядок правил: у равных по силе выигрывает нижнее. */
+@import "tailwindcss" source(none);
+@import "trix/dist/trix.css" layer(base);
+@import "../base/tokens.css";
+@import "../base/doors.css";
+@import "../base/reset.css";
+@import "../base/icons.css";
+
+@import "../kit/shell.css";
+@import "../kit/buttons.css";
+@import "../kit/fields.css";
+@import "../kit/filters.css";
+@import "../kit/titles.css";
+@import "../kit/wheel.css";
+@import "../kit/menu.css";
+@import "../kit/list.css";
+@import "../kit/blank.css";
+@import "../kit/avatar.css";
+@import "../kit/people.css";
+@import "../kit/car.css";
+@import "../kit/pay.css";
+@import "../kit/prices.css";
+@import "../kit/date.css";
+@import "../kit/table.css";
+@import "../kit/pickup.css";
+@import "../kit/files.css";
+@import "../kit/sheet.css";
+@import "../kit/steps.css";
+@import "../kit/letters.css";
+@import "../kit/status.css";
+@import "../kit/fieldset.css";
+@import "../kit/task.css";
+@import "../kit/header.css";
+@import "../kit/tabbar.css";
+@import "../kit/tones.css";
+@import "../kit/search.css";
+@import "../kit/actionbar.css";
+@import "../kit/detail.css";
+@import "../kit/docs.css";
+@import "../kit/telegram.css";
+@import "../kit/push.css";
+@import "../kit/lock.css";
+@import "../kit/ice.css";
+@import "../kit/purchase-intro.css";
+@import "../kit/auth.css";
+@import "../kit/cards.css";
+@import "../kit/photos.css";
+@import "../kit/compose.css";
+@import "../kit/arrive.css";
+@import "../kit/chat.css";
+@import "../kit/press.css";
+@import "../kit/activity.css";
+@import "../kit/report.css";
+@import "../kit/plan.css";
+
+@import "../staff/car.css";
+@import "../staff/steps.css";
+@import "../staff/letters.css";
+@import "../staff/cards.css";
+@import "../staff/photos.css";
+@import "../staff/compose.css";
+@import "../staff/inbox.css";
+
+@import "../crm/valuation.css";
+@import "../crm/list.css";
+@import "../crm/b2b.css";
+@import "../crm/audience.css";
+@import "../crm/prices.css";
+@import "../crm/steps.css";
+@import "../crm/cards.css";
+@import "../crm/parsing.css";
+
+@source "../../views";
+@source "../../js";
+@source "../../../app";
+@custom-variant dark (&:where(.dark, .dark *));

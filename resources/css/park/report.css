@@ -1,0 +1,21 @@
+@layer components {
+  .report-head { @apply group-head; --group-x: 0; justify-content: space-between; }
+  .report-file { @apply w-full min-w-0 py-0.5; }
+  .report-tick { @apply tick tick-on; --tick: 1.25rem; position: absolute; top: .25rem; right: .25rem; }
+  .report-shot > input:not(:checked) ~ .report-tick { background: color-mix(in oklab, var(--color-surface) 80%, transparent); color: transparent; box-shadow: inset 0 0 0 1.5px var(--color-ink-dim); }
+  .report-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; color: var(--color-ink-muted); }
+  .report-chip { position: relative; overflow: hidden; }
+  .report-file.is-uploading, .report-file.is-failed { position: relative; overflow: hidden; }
+  .report-file.is-uploading { opacity: .7; }
+  .report-file.is-failed { color: var(--color-danger); cursor: pointer; }
+  .report-file .report-drop { position: static; }
+  /* «Прочее»: прикладывать ли — круглой галкой слева от действий. */
+  .report-pick { position: relative; display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; cursor: pointer; }
+  .report-pick-box { appearance: none; position: absolute; inset: 0; margin: 0; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 2px var(--color-line); cursor: pointer; }
+  .report-pick-box:checked { background: var(--color-accent); box-shadow: none; }
+  .report-pick-icon { position: relative; pointer-events: none; color: transparent; }
+  .report-pick-box:checked + .report-pick-icon { color: var(--color-on-tint); }
+  .report-chip.is-failed { color: var(--color-danger); cursor: pointer; }
+  .report-drop { @apply icon-btn; position: absolute; top: .125rem; right: .125rem; --b: 1.5rem; background: var(--color-danger); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
+  .report-chip .report-drop { position: static; --b: 1.25rem; }
+}

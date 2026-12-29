@@ -1,0 +1,106 @@
+@layer components {
+  .plan-live { touch-action: none; }
+  .plan-row { font-size: .9px; font-weight: 400; fill: var(--color-ink-muted); }
+  .spot-bg { fill: var(--color-surface-3); transition: fill var(--dur-fast); }
+  .spot-num { fill: var(--color-ink-dim); }
+  .spot-num.is-small, .espot-num.is-small { font-size: .5px; text-anchor: start; }
+  .plan-car { color: color-mix(in oklab, var(--cat, var(--color-ink-muted)) 75%, transparent); --cat: oklch(0.58 0.15 var(--cat-h)); pointer-events: none; }
+  .dark .plan-car { color: color-mix(in oklab, var(--cat, var(--color-ink-muted)) 85%, transparent); }
+  /* Перебивает `.cat-*` таблиц (там !important). */
+  .plan-car.cat-passenger, .plan-car.cat-unknown { color: var(--color-ink-muted) !important; opacity: 1; }
+
+  .plan-pick .spot-free { cursor: pointer; }
+  .plan.is-lifting .spot-car { opacity: .35; }
+  .plan.is-lifting .spot-free .spot-bg { fill: var(--color-accent-soft); }
+  .plan.is-lifting .spot-free .spot-num { fill: var(--color-accent-text); }
+  .spot.is-picked .spot-bg, .spot.is-over .spot-bg { fill: var(--color-accent); }
+  .spot.is-picked .plan-car, .spot.is-over .plan-car { color: var(--color-on-tint) !important; }
+  .spot-ghost { pointer-events: none; opacity: .9; }
+  .spot-ghost .plan-car { color: var(--color-accent) !important; }
+  .plan.is-finding .spot-car { opacity: .25; }
+  .plan.is-finding .spot-car.is-found { opacity: 1; }
+  .spot.is-found .spot-bg { fill: var(--color-accent-soft); }
+  .spot.is-found .plan-car { color: var(--color-accent-text) !important; }
+  @media (prefers-reduced-motion: no-preference) {
+    .spot.is-current .spot-bg, .spot.is-found .spot-bg { animation: spot-pulse 1.4s ease-in-out 3; }
+  }
+
+  /* Плитка «Парковок» и строки — обзор: схема на сером, места белые. */
+  .plan-tile-link { display: block; padding: .625rem; border-radius: var(--radius-l); background: var(--color-surface-2); }
+  .plan-tile-link .spot-bg { fill: var(--color-surface); }
+  .plan-tile { max-height: 12rem; }
+
+  /* Страница схемы и редактор: поиск, холст, капсула масштаба, плашка внизу холста. */
+  .plan-find { display: flex; width: 100%; max-width: none; margin-bottom: .75rem; }
+  .plan-tools { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+  .plan-stage { position: relative; overflow: hidden; @apply surface-group; }
+  .plan-stage > .plan { min-height: 16rem; max-height: calc(100dvh - var(--header-edge) - var(--bottom-room) - 10rem); }
+
+  .plan-stage > .plan-edit { height: calc(100dvh - var(--header-edge) - var(--bottom-room) - 10rem); min-height: 20rem; max-height: none; }
+  .plan-zoom { position: absolute; right: .75rem; bottom: .75rem; display: flex; flex-direction: column; padding: .25rem; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-surface-2) 92%, transparent); transition: translate var(--dur) var(--ease-out, ease-out); }
+  .plan-zoom-btn { @apply icon-btn; color: var(--color-ink); }
+  .plan-minus { width: 12px; height: 1.75px; border-radius: var(--radius-pill); background: currentColor; }
+  @media (max-width: 639.98px) { .plan-stage.has-bar .plan-zoom { translate: 0 -4.25rem; } }
+  @media (pointer: coarse) { .plan-zoom-step { display: none; } }
+  .plan-bar { position: absolute; inset-inline: .75rem; bottom: .75rem; display: flex; align-items: center; gap: .5rem; padding: .5rem .5rem .5rem .875rem; border-radius: var(--radius-l); @apply surface-float; }
+  .plan-bar[hidden] { display: none; }
+  .plan-bar-icon { display: grid; place-items: center; flex: none; }
+  .plan-bar-icon .cat-icon { width: 1.75rem; height: 1.75rem; margin: 0; }
+  .plan-bar-link { display: flex; flex: 1 1 auto; align-items: center; gap: .625rem; min-width: 0; }
+  .plan-bar-facts { display: flex; align-items: center; gap: .5rem; min-width: 0; margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
+  .plan-tray { margin-top: .75rem; }
+  .plan-tray-title { margin-bottom: .5rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .plan-tray-cars { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; }
+  .plan-tray-cars::-webkit-scrollbar { display: none; }
+  .plan-chip { @apply pill-box pill-box-l; flex: none; gap: .5rem; max-width: 18rem; padding: 0 .875rem 0 .75rem; background: var(--color-surface); transition: background var(--dur-fast), color var(--dur-fast); }
+  .plan-chip .cat-icon { margin: 0; }
+  .plan-chip.is-found { background: var(--color-accent-soft); }
+  .plan-chip.is-picked { @apply surface-tint; }
+  .plan-chip.is-picked .cat-icon { color: var(--color-on-tint) !important; opacity: 1; }
+
+  /* Выбор места в шторке: своим блоком под полями, высотой по форме схемы; капсула — только «вся парковка». */
+  .plan-pick-frame { display: block; grid-column: 1 / -1; }
+  .plan-pick-frame[complete]:empty { display: none; }
+  .plan-pick { position: relative; overflow: hidden; border-radius: var(--radius-l); background: var(--color-surface-2); }
+  .plan-pick > .plan { min-height: 10rem; max-height: 16rem; }
+  .plan-pick .spot-bg { fill: var(--color-surface); }
+  .plan-pick .plan-zoom { right: .375rem; bottom: .375rem; padding: .125rem; background: color-mix(in oklab, var(--color-surface-2) 85%, transparent); }
+  .plan-pick .plan-zoom-btn { --b: 1.75rem; }
+  .plan-pick .plan-zoom-step { display: none; }
+
+  .plan-edit text { fill: var(--color-ink-dim); }
+  .egrid { fill: var(--color-line); }
+  .erow-hit { fill: transparent; }
+  .espot rect { fill: var(--color-surface-3); transition: fill .12s; /* как есть: план стоянки, SVG */ }
+  .espot.is-hole rect { fill: transparent; stroke: var(--color-line); stroke-width: .06; stroke-dasharray: .25 .2; }
+  .espot-x { stroke: var(--color-ink-dim); stroke-width: .1; stroke-linecap: round; fill: none; }
+  .erow.is-sel .espot rect { fill: var(--color-accent-soft); }
+  .erow.is-sel .espot.is-hole rect { fill: transparent; }
+  .erow.is-sel text { fill: var(--color-accent-text); }
+  .erow-name { font-size: .9px; font-weight: 600; }
+  .plan-edit .erow-name { fill: var(--color-ink-muted); }
+  .plan-edit .erow.is-sel .erow-name { fill: var(--color-accent-text); }
+  .esel { fill: none; stroke: var(--color-accent); pointer-events: none; }
+  .ehandle { cursor: grab; }
+  .ehandle circle { fill: var(--color-accent); }
+  .ehandle .ehandle-hit { fill: transparent; }
+  .ehandle-icon { color: var(--color-on-tint); pointer-events: none; }
+  .eguide { stroke: var(--color-accent); pointer-events: none; }
+  .egap { stroke: var(--color-ink-muted); pointer-events: none; }
+  .egap-bg { fill: var(--color-ink); pointer-events: none; }
+  .plan-edit .egap-text { fill: var(--color-ink-invert); font-weight: 600; }
+  .plan-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .plan-empty > * { pointer-events: auto; }
+  .plan-empty[hidden] { display: none; }
+  .plan-bar-main { display: flex; flex: 1 1 auto; align-items: center; gap: .375rem; min-width: 0; height: 2.75rem; padding-right: .25rem; text-align: left; }
+  @media (min-width: 640px) { .plan-bar { right: auto; left: 50%; translate: -50% 0; width: min(30rem, calc(100% - 7rem)); } }
+
+  .fix-row { display: flex; gap: .75rem; align-items: flex-start; padding: .625rem .75rem; margin-inline: -.75rem; cursor: pointer; }
+  .fix-row + .fix-row { @apply hairline-after; }
+  .fix-row.fix-row--bad { --stripe: var(--color-danger); }
+  .fix-check { @apply mt-0.5 size-5 shrink-0 appearance-none rounded-(--radius-s) bg-surface-3 bg-center bg-no-repeat; }
+  .fix-check:checked { background-color: var(--color-accent); background-image: var(--i-done--bold--fff); background-size: 75%; }
+  .fix-line { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .fix-line > :last-child { flex-shrink: 0; text-align: right; }
+  @keyframes spot-pulse { 50% { fill: var(--color-accent-soft); } }
+}

@@ -1,0 +1,52 @@
+@layer components {
+  .fields.fields-page { background: var(--color-surface); }
+  .surface-crm .field-label, .surface-park .field-label, .form-dense .field-label { line-height: 1.25; }
+
+  /* Группа полей. В шторке и окне строки — серые поля с подписью сверху (дверь `.field-input`), сумма с датой — в ряд (`fields-pair`). */
+  .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .fields textarea.field-input { min-height: 5rem; resize: none; }
+  .fields-pair { grid-template-columns: minmax(0, 1fr) auto; }
+  .fields-pair .date-input { min-width: 8.5rem; }
+  /* На фоне страницы — строками, как в Настройках iOS: подпись серым слева, ввод справа без рамки, строка 44. */
+  .fields:not(:where(.sheet *, .detail-card *)) {
+    grid-template-columns: fit-content(60%) minmax(0, 1fr); gap: 0; overflow: clip; border-radius: var(--radius-l); background: var(--color-surface-2);
+    .field { @apply hairline-after; --hair-start: 1rem; --hair-top: auto; --hair-bottom: calc(-1 * var(--hairline)); display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: .75rem; min-height: var(--hit); padding: 0 1rem; }
+    .field-label { @apply text-base text-ink-muted; grid-column: 1; overflow-wrap: break-word; hyphens: manual; text-wrap: balance; }
+    .field > .field-input, .field > .vin-box { grid-column: 2; }
+    .field .field-input { min-height: var(--hit); padding: 0; border-radius: 0; background-color: transparent; text-align: right; text-overflow: ellipsis; box-shadow: none; }
+    .field select.field-input { padding: 0 1.25rem 0 0; background-position: right 0 center; text-align-last: right; }
+    .field .date-input { padding-right: 1.75rem; background-position: right 0 center; }
+    .field input.field-input::-webkit-date-and-time-value { text-align: right; }
+    /* Поле с textarea — столбиком; flex колонкой, а не `:has(…) > *` — пересчёт стилей всей страницы. */
+    .field:has(> textarea) { display: flex; flex-direction: column; align-items: stretch; padding-block: .625rem; gap: .25rem; }
+    .field textarea.field-input { min-height: 3rem; text-align: left; }
+    &.fields-stack .field { display: flex; flex-direction: column; align-items: stretch; gap: .125rem; min-height: 0; padding-block: .5rem; }
+    &.fields-stack .field > .field-label { @apply text-sm; padding-block: 0; }
+    &.fields-stack .field .field-input { min-height: 1.5rem; text-align: left; justify-content: flex-start; }
+    &.fields-stack .field textarea.field-input { min-height: 1.5rem; resize: none; field-sizing: content; }
+    &.fields-stack .field input.field-input::-webkit-date-and-time-value { text-align: left; }
+    &.fields-stack .field-error { text-align: left; padding-bottom: 0; }
+    .field.field-text { display: flex; flex-direction: column; align-items: stretch; gap: .125rem; min-height: 0; padding-block: .5rem; }
+    .field.field-text > .field-label { @apply text-sm; padding-block: 0; }
+    .field.field-text .field-input { min-height: 1.5rem; text-align: left; text-overflow: clip; }
+    .field.field-text > .field-error { text-align: left; padding-bottom: 0; }
+    .field-error { grid-column: 1 / -1; padding-bottom: .5rem; text-align: right; }
+    .field-invalid .field-input { box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+    .field-invalid .field-label { @apply text-danger; }
+    .field:not(:has(> textarea)) > .field-label { padding-block: .625rem; }
+    .vin-box .field-input { padding-right: 2.25rem; }
+    label.field-input { justify-content: flex-end; }
+    .field:focus-within { background: color-mix(in oklab, var(--color-accent) 6%, transparent); }
+    .field.route-contact-field > .field-input { grid-column: 1 / -1; }
+    .close-field > .date-field { display: contents; }
+    .close-field > .date-field > .date-input { grid-column: 2; }
+    .close-field > .date-field > .date-quick--inline { grid-column: 1 / -1; justify-content: flex-end; margin: 0 0 .625rem; }
+    .people-value { justify-content: flex-end; }
+    .people-value > span { flex: initial; }
+    .field .phones { justify-content: flex-end; padding-block: .4375rem; }
+    .field .phones-input { text-align: right; }
+    .field .phone-chip { background: var(--color-surface-3); }
+    .combobox-list.is-inline { grid-column: 1 / -1; margin: 0 -1rem; padding: 0; border-radius: 0; background: transparent; }
+    .combobox-list.is-inline .combobox-option { @apply hairline; --hair-start: 1rem; position: relative; border-radius: 0; padding-inline: 1rem; }
+  }
+}

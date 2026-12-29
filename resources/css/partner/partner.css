@@ -1,0 +1,62 @@
+@layer components {
+  .partner-thumb { display: flex; align-items: center; justify-content: center; width: 3.5rem; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-s); background: var(--color-surface-2); color: var(--color-ink-muted); flex: none; }
+  .partner-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .partner-price { position: relative; align-items: center; justify-content: flex-end; }
+  .partner-price-input { width: 100%; height: 2rem; padding: 0 .75rem; border-radius: var(--radius-s); background: var(--color-surface-2); color: var(--color-ink); text-align: right; font-size: var(--text-base); outline: none; }
+  .partner-price-input::placeholder { color: var(--color-ink-muted); }
+  .partner-price-input:focus { box-shadow: var(--ring-pick); }
+  .partner-price-floor { color: var(--color-ink); font-size: var(--text-base); }
+  .partner-price-floor.is-error { color: var(--color-danger); font-size: var(--text-sm); white-space: normal; }
+  .partner-send { @apply pill-box pill-box-s surface-tint; display: none; font-weight: 600; }
+  .partner-send:disabled { opacity: .5; }
+  tr.is-priced:not(.is-dirty) .partner-send { display: inline-flex; align-items: center; }
+  tr.is-busy .partner-price-input { opacity: .5; }
+  .partner-price-fill { display: inline-flex; align-items: center; gap: .125rem; color: var(--color-ink-muted); }
+  .partner-edit { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "photos" "price" "fields"; gap: 1rem; }
+  .partner-edit-head { grid-area: head; }
+  .partner-edit-photos { grid-area: photos; min-width: 0; }
+  .partner-edit-price { grid-area: price; min-width: 0; }
+  .partner-edit-fields { grid-area: fields; display: grid; gap: 1.25rem; align-items: start; min-width: 0; }
+  .partner-edit-col { display: flex; min-width: 0; flex-direction: column; gap: 1.25rem; }
+  @media (min-width: 1024px) {
+    .partner-edit { grid-template-columns: minmax(0, 1fr) 22rem; grid-template-areas: "head price" "photos price" "fields price"; grid-template-rows: auto auto 1fr; column-gap: 1.5rem; }
+    .partner-edit-price { align-self: start; position: sticky; z-index: var(--z-over-glass); top: calc(var(--stick-top) + 1rem); }
+  }
+  @media (min-width: 1280px) { .partner-edit-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .partner-group-title { @apply group-head; justify-content: space-between; }
+  .partner-group-fold > summary { list-style: none; cursor: pointer; }
+  .partner-group-fold > summary::-webkit-details-marker { display: none; }
+  .partner-group-add { color: var(--color-accent-text); }
+  .partner-group-fold[open] .partner-group-add { display: none; }
+  .partner-group .box { padding: 1rem; }
+  .partner-queue { display: flex; align-items: center; gap: .25rem; }
+  .partner-queue > span:first-child { margin-right: .375rem; }
+  /* Фото: главный кадр крупно, лента миниатюр под ним. */
+  .partner-gallery { display: flex; flex-direction: column; gap: .5rem; }
+  .partner-gallery-main { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 30rem; overflow: hidden; border-radius: var(--radius-xl); background: var(--color-surface-2); cursor: zoom-in; }
+  .partner-gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+  .partner-gallery-count { @apply badge-box badge-scrim; --badge-h: 1.5rem; --badge-x: .625rem; position: absolute; left: .75rem; bottom: .75rem; font-size: var(--text-xs); font-weight: 400; }
+  .partner-gallery-empty { display: flex; width: 100%; aspect-ratio: 16 / 7; max-height: 18rem; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; border-radius: var(--radius-xl); background: var(--color-surface); color: var(--color-ink-muted); transition: background var(--dur-fast); }
+  .partner-gallery-empty:hover, .partner-gallery.is-dropping .partner-gallery-empty { background: var(--color-surface-2); }
+  .partner-gallery .photo-row { margin-inline: 0; padding-inline: 0; }
+  /* «Цена»: оценочная крупным полем, наценка строкой, закупочная итогом — главный показатель экрана (правило 6). */
+  .partner-price-panel { display: flex; flex-direction: column; gap: 1rem; }
+  .partner-price-panel .box-title { margin-bottom: -.25rem; }
+
+  .partner-floor { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: var(--hairline) solid var(--color-hairline); }
+  .partner-floor-sum { font-size: 28px; font-weight: 600; line-height: 1.1; /* как есть: главная сумма экрана */ }
+  .partner-floor-sum:empty::before { content: '—'; color: var(--color-ink-muted); font-weight: 400; }
+  .partner-terms { display: flex; flex-direction: column; }
+  .partner-terms-head { @apply text-sm text-ink-muted; margin-bottom: .25rem; }
+  .partner-term { display: flex; align-items: flex-start; gap: .625rem; padding: .625rem 0; cursor: pointer; border-top: var(--hairline) solid var(--color-hairline); }
+  .partner-term-check { flex: none; margin-top: .0625rem; color: var(--color-accent-text); visibility: hidden; }
+  .partner-term:has(> input:checked) .partner-term-check { visibility: visible; }
+  .partner-term:has(> input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-s); }
+  .partner-term-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .25rem; }
+  .partner-term-name { font-size: var(--text-base); }
+  .partner-term-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .partner-term-note { @apply text-sm text-ink-muted; }
+  .partner-term-sum { flex: none; font-size: var(--text-base); white-space: nowrap; }
+  .partner-term:has(> input:checked) .partner-term-sum { font-size: var(--text-lg); font-weight: 600; }
+  .partner-term-select { height: 2rem; max-width: 100%; padding: 0 .5rem; border-radius: var(--radius-s); background: var(--color-surface-2); font-size: var(--text-base); }
+}

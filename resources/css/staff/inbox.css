@@ -1,0 +1,38 @@
+@layer components {
+  /* Почта, как Gmail: письма строками слева, открытое справа. */
+
+  .inbox-list { --inbox-fs: 14px; --inbox-lh: 1.125rem; overflow: hidden; @apply surface-group; }
+  .inbox-row { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); column-gap: .5rem; position: relative; padding: .5rem 1rem .5625rem; color: var(--color-ink); @apply row-veil; }
+  .inbox-row > .inbox-l1, .inbox-row > .inbox-subj, .inbox-row > .inbox-l3 { grid-column: 2; }
+  .inbox-lead { grid-column: 1; display: flex; align-items: center; justify-content: center; height: var(--inbox-lh); }
+  .inbox-lead--car { margin-top: .125rem; }
+  .inbox-lead--car .cat-icon { width: 1.125rem; height: 1.125rem; margin: 0; }
+  .inbox-row + .inbox-row { @apply hairline-after; }
+  .inbox-row.is-unread, .inbox-row[aria-selected="true"] { @apply side-stripe; }
+  .inbox-row.is-unread { --side: var(--color-accent); }
+  .inbox-l1 { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: var(--inbox-fs); line-height: var(--inbox-lh); }
+  .inbox-who { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink); }
+  .inbox-row.is-unread .inbox-who { color: var(--color-ink); font-weight: 600; }
+  .inbox-to { color: var(--color-ink-muted); }
+  .inbox-clip { flex: none; color: var(--color-ink-muted); }
+  .inbox-unsent { flex: none; font-size: var(--text-sm); }
+
+  .inbox-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .inbox-subj { display: block; margin-top: .125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--inbox-fs); line-height: var(--inbox-lh); }
+  .inbox-row.is-unread .inbox-snip, .inbox-row.is-unread .inbox-when { color: var(--color-ink); }
+  .inbox-l3 { display: flex; align-items: center; gap: .5rem; min-width: 0; margin-top: .125rem; }
+  .inbox-car { display: flex; align-items: center; min-width: 0; }
+  .inbox-snip { flex: 1 1 auto; min-width: 0; font-size: var(--inbox-fs); line-height: var(--inbox-lh); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); }
+  .inbox-count { @apply badge-box badge-muted; --badge-h: var(--inbox-lh); --badge-x: .3125rem; font-size: var(--text-xs); font-weight: 400; }
+  .inbox-more { @apply empty-box empty-s; }
+  /* Пачки писем: цепочка карточкой, под ней листы стопкой, как уведомления iOS. */
+  .inbox-piles, .inbox-plates { --inbox-fs: 14px; --inbox-lh: 1.125rem; display: flex; flex-direction: column; gap: .5rem; }
+  .inbox-pile { display: flex; flex-direction: column; align-items: center; }
+  .inbox-pile > .inbox-row { width: 100%; border-radius: var(--radius-l); background: var(--color-surface); }
+  .inbox-sheet { width: calc(100% - 1.5rem); height: .3125rem; border-radius: 0 0 .625rem .625rem; background: var(--color-surface);
+    box-shadow: inset .5px 0 0 var(--color-line), inset -.5px 0 0 var(--color-line), inset 0 -.5px 0 var(--color-line); }
+  .inbox-sheet + .inbox-sheet { width: calc(100% - 3rem); opacity: .6; }
+  .inbox-pile:has(.inbox-sheet) > .inbox-row { border-bottom-left-radius: .875rem; border-bottom-right-radius: .875rem; }
+  .inbox-piles > .inbox-more, .inbox-plates > .inbox-more { padding-top: .5rem; }
+  .inbox-me { color: var(--color-ink-muted); }
+}

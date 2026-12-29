@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 /**
  * Собирает значки из словаря смыслов (`Icon`, 14.12.2026; с 20.12.2026 — SF Symbols): пути из `resources/icons/sf-symbols.json` — в `app/Support/IconGlyphs.php`, значки для CSS —
- * в `resources/css/icons.css` (только те `var(--i-…)`, что есть в стилях), словарь для JS — в `resources/js/lib/icon-map.js`, силуэты
+ * в `resources/css/base/icons.css` (только те `var(--i-…)`, что есть в стилях), словарь для JS — в `resources/js/lib/icon-map.js`, силуэты
  * типов ТС для заглушки кадра — в `resources/js/lib/blank-shapes.js`. Руками эти файлы не правят. `--check` ничего не пишет, а отвечает ошибкой, если файлы отстали от словаря (зовёт
  * `scripts/icons-lint.php`).
  */
@@ -22,7 +22,7 @@ final class IconsCommand extends Command
 
     private const GLYPHS = 'app/Support/IconGlyphs.php';
 
-    private const CSS = 'resources/css/icons.css';
+    private const CSS = 'resources/css/base/icons.css';
 
     private const JS = 'resources/js/lib/icon-map.js';
 
@@ -121,7 +121,7 @@ final class IconsCommand extends Command
     private function css(): string
     {
         $used = [];
-        foreach (glob(resource_path('css/*.css')) as $file) {
+        foreach (glob(resource_path('css/*/*.css')) as $file) {
             if (basename($file) === 'icons.css') {
                 continue;
             }

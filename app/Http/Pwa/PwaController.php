@@ -2,6 +2,7 @@
 
 namespace App\Http\Pwa;
 
+use App\Support\Bundle;
 use App\Support\Icons;
 use App\Support\Surface;
 use App\Users\Access\Lock;
@@ -132,7 +133,7 @@ class PwaController
             return response("self.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.map((n) => caches.delete(n)))).then(() => self.registration.unregister())));\n",
                 200, ['Content-Type' => 'text/javascript; charset=utf-8', 'Cache-Control' => 'no-cache']);
         }
-        $version = self::build();
+        $version = Bundle::hostBuild();
         // Тумблер замка менеджеров — в версии: включили, и воркер обновится сам, стерев экраны, накопленные до замка.
         $version .= Lock::enabled() ? 'L' : '';
         // Корень — экран (задачи CRM и XCAR Tasks), а не редирект: его можно показать из кэша при запуске с иконки.
@@ -154,15 +155,9 @@ class PwaController
     // 18.12.2026, владелец после выкладки облика iOS 26: телефон показал страницу без стилей, «ты походу форс апдейт pwa не сделал».
     public const RESET = '2026-12-18';
 
-    /**
-     * Метка сборки: хэш манифеста Vite. Ею помечен воркер и каждая страница (`X-Build`, `ResolveSurface`) — воркер
-     * выбрасывает экран прошлой сборки из кэша, не дожидаясь своей смены (иначе — петля перезагрузок, см. sw.js).
-     * Сборка меняется только с выкладкой (новый контейнер) — память процесса её не переживёт.
-     */
-    public static function build(): string
+    /** Файлы сборки, что воркер держит впрок (sw.js, install): у каждого человека — своего приложения. */
+    public function files()
     {
-        static $build;
-
-        return $build ??= is_file($manifest = public_path('build/manifest.json')) ? 'b'.substr(md5_file($manifest), 0, 8) : 'dev';
+        return response()->json(Bundle::ahead(), 200, ['Cache-Control' => 'no-store']);
     }
 }

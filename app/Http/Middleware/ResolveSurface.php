@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Pwa\PwaController;
+use App\Support\Bundle;
 use App\Support\Icons;
 use App\Support\Surface;
 use Closure;
@@ -93,6 +94,9 @@ class ResolveSurface
             if ($user && ! $allowed && ! in_array($first, self::ANYONE, true)) {
                 abort_if($request->expectsJson(), 403);
 
+                // Чужому вошедшему — гостевая сборка: стили и скрипты закрытого раздела ему ни к чему.
+                Bundle::use('guest');
+
                 return response()->view('auth.foreign', ['user' => $user, 'surface' => $surface], 403)
                     ->header('X-Robots-Tag', 'noindex, nofollow');
             }
@@ -105,7 +109,7 @@ class ResolveSurface
         }
         // Сборка страницы — воркеру: экран другой сборки из кэша он выбрасывает (sw.js, петля перезагрузок 10.10.2026).
         if (method_exists($response, 'header') && str_contains((string) $response->headers->get('Content-Type'), 'text/html')) {
-            $response->header('X-Build', PwaController::build());
+            $response->header('X-Build', Bundle::build());
             // Принудительный сброс (11.10.2026, владелец: «у начальника не отображаются изменения»): один раз на метку —
             // браузер выбрасывает свой HTTP-кэш; кэши воркера стирает он сам по той же метке. «storage» не шлём: он снял бы
             // подписку на пуши, черновики и память вида.

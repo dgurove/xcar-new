@@ -1,0 +1,83 @@
+@layer components {
+  .vin-magic {
+    @apply absolute inline-flex items-center justify-center rounded-full;
+    right: .375rem; top: calc(50% - 1rem); width: 2rem; height: 2rem;
+    background: var(--control-bg); color: var(--color-ink-muted); box-shadow: var(--control-edge), var(--lift-control);
+    transition: background-color var(--dur), color var(--dur), box-shadow var(--dur);
+  }
+  textarea ~ .vin-magic { top: .5rem; right: .5rem; }
+  .vin-magic:disabled { display: none; }
+  .vin-magic:not(:disabled) { @apply surface-tint; cursor: pointer; }
+  .vin-magic.is-busy { color: var(--color-accent); background: var(--color-pick); box-shadow: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .vin-magic.is-ready { animation: shake .5s var(--ease-out) 1; }
+    .vin-magic.is-busy .spark { animation: spark-glow 1.6s ease-in-out infinite; }
+    .vin-magic.is-shaking { animation: shake .4s ease-in-out 1; }
+  }
+  .car-links-btn { position: relative; z-index: 1; display: inline-flex; width: 1.1em; height: 1.1em; color: var(--color-accent-text); }
+  .car-links-btn::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; }
+  .car-links-btn > svg { width: 100%; height: 100%; }
+  .car-links-btn.is-idle { color: var(--color-ink-muted); }
+  @media (hover: hover) { .car-links-btn:hover { color: var(--color-ink); } }
+  .lot-mark { display: inline-block; height: .625rem; width: auto; flex: none; }
+  /* Мигторг в поле номера убытка (x-offer.migtorg-field): справа внутри поля, как кнопка у VIN. */
+  .lot-field { @apply absolute inset-y-0 right-2 flex items-center gap-1.5; }
+  .lot-field-btn { @apply icon-btn; background: color-mix(in oklab, var(--color-danger) 18%, transparent); }
+  .lot-field-btn .lot-mark { @apply h-3 w-4; }
+  .lot-field-state { @apply flex items-center gap-1.5 px-2; }
+  .lot-field-state.is-quiet .lot-mark { opacity: .45; }
+  .lot-ring { @apply inline-block size-3.5 flex-none spin-ring; --spin-track: color-mix(in oklab, var(--color-ink) 18%, transparent); }
+  /* «Ищем» — то же кольцо серым и медленнее: лайм только у того, что реально качается. */
+  .lot-ring.is-idle { --spin: color-mix(in oklab, var(--color-ink) 55%, transparent); animation-duration: 2.4s; }
+  .car-head span.pill:is(.pill-open, .pill-urgent, .pill-closed, .pill-danger, .pill-soft, .pill-plain) { font-weight: 400; }
+  .car-head span.pill-plain, .car-head a.pill-plain, .car-head .pill-tag,
+  .car-head .pill-open, .car-head .pill-urgent, .car-head .pill-closed, .car-head .pill-soft, .car-head .binding-chip {
+    @apply surface-control; color: var(--color-ink-muted);
+  }
+  .car-head .pill-tag::before { content: ''; @apply dot; --dot-bg: var(--tag-text, currentColor); margin-right: .375rem; }
+  .scan-lead-icon { @apply flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-tint; }
+  .scan-lead-icon--danger { @apply size-16 bg-danger text-on-tint; }
+  /* Номера строки (fitline_controller): госномер и логотип с номером убытка — одним неразрывным куском. */
+  .fit-core { display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap; }
+  .fit-core:empty { display: none; }
+  .plate-main { display: inline-block; width: 4.6em; text-align: center; }
+  .plate-reg { display: inline-block; width: 2.2em; text-align: center; margin-left: .2em; padding-left: .2em; border-left: var(--hairline) solid color-mix(in srgb, currentColor 20%, transparent); }
+  .vendor-logo-pick { @apply flex size-[52px] items-center justify-center overflow-hidden rounded-(--radius-m) bg-surface-3 text-ink-muted; }
+  .vendor-logo-pick img { @apply size-full object-contain; }
+
+  .variant-hint { @apply mt-0.5 inline-flex self-start max-w-full items-center gap-0.5 text-left text-sm; color: var(--color-urgent); }
+  span.variant-hint { @apply mt-0 inline; }
+  .source-values[hidden] { display: none; }
+  @media (max-width: 639px) { .source-values { min-width: min(20rem, calc(100vw - 2rem)); } }
+  .source-value { @apply max-w-[60%] shrink-0 truncate; }
+  .source-from { @apply min-w-0 flex-1 truncate text-right text-sm text-ink-muted; }
+  .source-check { @apply flex size-4 shrink-0 items-center justify-center; color: var(--color-accent-text); }
+  .variant-option { @apply items-center gap-3 py-3; }
+  .variant-value { @apply block; overflow-wrap: anywhere; }
+  .variant-sources { @apply mt-1 flex flex-wrap gap-x-3 gap-y-1; }
+  .variant-source { @apply min-w-0 max-w-full truncate text-sm text-ink-muted; }
+  a.variant-source { color: var(--color-accent-text); }
+  .variant-current { @apply shrink-0 text-sm text-ink-muted; }
+  .scan-bar { @apply progress-bar; margin-top: .75rem; }
+  @media (max-width: 639.98px) {
+    /* Ряд страницы машины шире на поля (--pack-bleed того, в чём лежит). */
+    .car-head { flex: 0 0 calc(100% + 2 * var(--pack-bleed, 1rem)) !important; }
+  }
+  .car-summary-head { @apply mt-3 mb-1.5 flex items-center justify-between gap-3; }
+  .car-summary-head--section { @apply mt-0; }
+  .car-summary.car-summary--section { @apply gap-y-2.5 text-base; }
+  .car-summary.car-summary--section dt { @apply text-sm; }
+  .car-summary.car-summary--section .car-summary-hint { @apply text-sm; }
+  /* Коды в окне (`.detail-body .vincode-text` — 13) здесь размером значений. */
+  .car-summary.car-summary--section .vincode-text { font-size: inherit; }
+  .car-summary { @apply grid grid-cols-2 gap-x-3 gap-y-2 text-sm leading-snug; }
+  .car-summary > div { @apply min-w-0; }
+  .car-summary > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .car-summary dt { @apply text-xs text-ink-muted; }
+  /* Слова («Автоматическая, передний», город) переносятся, коды — одной строкой и «…» только когда правда не влезают. */
+  .car-summary dd { @apply mt-px break-words; }
+  .car-summary .vincode { @apply max-w-full; }
+  .car-summary .vincode-text { @apply truncate; }
+  .car-summary dd > .ref-line { @apply flex min-w-0 items-center gap-1; }
+  .car-summary-hint { @apply block max-w-full truncate text-left text-xs; }
+}

@@ -1,0 +1,87 @@
+@layer components {
+  .step-details > summary { cursor: pointer; list-style: none; }
+  .step-details > summary::-webkit-details-marker { display: none; }
+  .step-details[open] .step-chevron { rotate: 180deg; }
+  .step-chevron { transition: rotate var(--dur-fast); }
+  /* Шеврон — у первой строки справа, а не отдельной строкой, когда дата и факты шага переносятся. */
+  .step-details > summary.step-head { position: relative; padding-inline-end: 1.5rem; }
+  .step-details > summary > .step-chevron { position: absolute; right: 0; top: .4375rem; }
+  .steps-fold-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+  .step-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .step-acts > form, .step-acts > div, .step-acts > a, .step-acts > button { flex: 1 1 0; min-width: -webkit-fit-content; min-width: fit-content; }
+  .step-acts > form > .btn, .step-acts > div > .btn { width: 100%; }
+  .step-acts > p { flex-basis: 100%; }
+  .route-mark { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; color: var(--color-ink-muted); }
+  .route-point { min-height: 3rem; padding-block: .25rem; }
+  .route-text { min-width: 0; display: flex; flex-direction: column; }
+  .route-name { overflow-wrap: anywhere; }
+  .route-sub { font-size: var(--text-sm); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+  .route-ring { width: 1rem; height: 1rem; border-radius: var(--radius-pill); border: 3px solid var(--color-ink-muted); background: var(--color-surface); }
+  .route-dot { width: .75rem; height: .75rem; border-radius: var(--radius-pill); background: var(--color-ink-muted); }
+  .route-point.is-passed .route-ring { border-color: var(--color-accent); }
+  .route-point.is-passed .route-dot { background: var(--color-accent); }
+  .route-point--goal .route-mark { color: var(--color-ink); }
+  .route-point--goal.is-passed .route-mark { color: var(--color-accent-text); }
+  .route-point--add .route-mark { color: var(--color-accent-text); }
+  .route-point--add .row { min-height: 0; padding: 0; background: none; }
+  /* Линия отрезка — в колонке значков: пройдено и едет — сплошная лаймовая, впереди — пунктир. */
+  .route-leg .route-mark::before { content: ''; position: absolute; top: -.25rem; bottom: -.25rem; left: 50%; width: 3px; translate: -50% 0; border-radius: var(--radius-pill); background: var(--color-accent); }
+  .route-leg--ahead .route-mark::before { width: 2px; background: repeating-linear-gradient(to bottom, var(--color-ink-dim) 0 4px, transparent 4px 9px); }
+  .route-leg-body { grid-column: 2 / -1; display: flex; align-items: center; gap: .75rem; width: 100%; margin-block: .25rem; padding: .5rem .75rem; border-radius: var(--radius-m); background: var(--color-surface-2); text-align: left; }
+  .route-leg--now .route-leg-body { @apply side-stripe; --side: var(--color-accent); }
+  .route-who { overflow-wrap: anywhere; }
+  .route-state { margin-left: auto; flex-shrink: 0; font-size: var(--text-sm); color: var(--color-ink-muted); text-align: right; }
+  .route-leg--now .route-state { color: var(--color-accent-text); }
+  .route-car { display: flex; color: var(--color-accent-text); }
+  .route-car--moving { position: relative; z-index: 1; padding: 2px; border-radius: var(--radius-pill); background: var(--color-surface); }
+  .route-tool { @apply icon-btn icon-btn-bare; }
+  .route-tool[data-handle] { cursor: grab; touch-action: none; }
+  .route-edit-only { display: none !important; }
+  .route-panel:has(.route-edit-toggle:checked) .route-edit-only { display: flex !important; }
+  .route-panel:has(.route-edit-toggle:checked) li.route-edit-only { display: grid !important; }
+  .route-panel:has(.route-edit-toggle:checked) .route-view-only { display: none; }
+  /* Свёрнутые письма — сеткой 0fr → 1fr (без замера высоты скриптом). */
+  .rail-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur) var(--ease-out); }
+  .rail-more-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--dur) var(--ease-out); }
+  .rail.is-open > .rail-more { grid-template-rows: 1fr; }
+  .rail.is-open > .rail-more > .rail-more-in { opacity: 1; }
+  .rail.is-open > .letter:not(:has(~ .letter))::before { display: block; }
+  .rail-more-btn { display: inline-flex; align-self: flex-start; align-items: center; gap: .25rem; margin: .125rem 0 0 2rem; padding: .25rem 0; color: var(--color-accent-text); font-size: var(--text-sm); cursor: pointer; }
+  .rail-more-open { display: none; }
+  .rail.is-open > .rail-more-btn .rail-more-shut { display: none; }
+  .rail.is-open > .rail-more-btn .rail-more-open { display: inline; }
+  .rail-more-chev { transition: transform var(--dur) var(--ease-out); }
+  .rail.is-open > .rail-more-btn .rail-more-chev { transform: rotate(180deg); }
+  .rail-more-dot { display: inline-block; width: .4375rem; height: .4375rem; margin-left: .375rem; border-radius: var(--radius-pill); background: var(--color-danger); vertical-align: .1em; }
+  @media (hover: hover) { .rail-more-btn:hover { color: var(--color-ink); } }
+  @media (prefers-reduced-motion: reduce) { .rail-more, .rail-more-in, .rail-more-chev { transition: none; } }
+  .chain-card { padding: .625rem .875rem .25rem; @apply surface-group; }
+  .chain-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .chain-head > :first-child { min-width: min(100%, 14rem); }
+  .chain-head-title { overflow-wrap: break-word; font-weight: 600; }
+  .chain-head-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .625rem; margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .chain-card > .chain-head { margin-bottom: .375rem; min-height: 1.875rem; }
+  @media (min-width: 768px) {
+    .chain-card > .chain-head > :first-child { display: flex; align-items: baseline; gap: .75rem; }
+    .chain-card > .chain-head .chain-head-title { min-width: 0; flex: 0 1 auto; }
+    .chain-card > .chain-head .chain-head-sub { margin-top: 0; flex-shrink: 0; }
+  }
+  .rail { container-type: inline-size; }
+  .assign-others { display: flex; flex-direction: column; gap: 1rem; }
+  .assign-form:has(.assign-self .switch:checked) .assign-others { display: none; }
+
+  /* «Город не определён» (x-park.city-pick): строка текста и кнопки справа, на телефоне кнопки под текстом. */
+  .city-pick { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-(--radius-l) bg-surface-2 px-3 py-2.5; }
+  .city-pick-text { @apply text-sm text-urgent; }
+  .city-pick-acts { @apply flex flex-wrap gap-2; }
+}
+
+/* «Кто вывозит» вне слоёв: обёртка — утилита `contents`, а утилиты сильнее слоя. */
+.assign-form:has(input[name="channel"][value="manager"]:checked) .assign-route,
+.assign-form:has(input[name="channel"][value="auction"]:checked) .assign-route, .assign-form:has(input[name="channel"][value="auction"]:checked) .assign-submit { display: none; }
+@layer components {
+  /* Без машины — подпись строкой, кнопки под ней поровну: рядом «ТС не привязано» резалось до «ТС не п…». */
+  .chain-head--window > .min-w-0 { flex-basis: 100% !important; /* утилита flex-1 разметки сильнее слоя компонентов */ }
+  .chain-head--window .case-do { flex: 1 1 0; }
+  .chain-head--window > form.contents > .case-do, .chain-head--window > a.case-do { flex: 1 1 0; }
+}

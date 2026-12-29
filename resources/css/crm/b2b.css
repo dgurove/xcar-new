@@ -1,0 +1,30 @@
+@layer components {
+  .b2b-block { min-width: 0; }
+  /* Каркас настроек раскладывает детей колонкой и растягивает; на ПК — шириной списка настроек. */
+  @media (min-width: 768px) { .b2b-block { width: 100%; max-width: 36rem; align-self: flex-start; } }
+  .b2b-head { @apply mb-3 flex items-center gap-2.5 px-1; }
+  .b2b-add { @apply text-sm text-accent-text; }
+  .b2b-drop { @apply text-sm text-danger; }
+  .b2b-order-row { @apply flex items-center gap-1.5; }
+  .b2b-order { --fade: 1.5rem; @apply relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-full bg-surface-3 p-1; scrollbar-width: none; }
+  .b2b-order-step { @apply icon-btn; background: var(--color-surface-3); color: var(--color-ink); }
+  .b2b-order-step:disabled { @apply text-ink-faint; }
+  .b2b-order::-webkit-scrollbar { display: none; }
+  .b2b-order.is-left { mask-image: linear-gradient(to right, transparent, #000 var(--fade)); }
+  .b2b-order.is-right { mask-image: linear-gradient(to left, transparent, #000 var(--fade)); }
+  .b2b-order.is-left.is-right { mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
+  .b2b-order-item { @apply flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-sm text-ink-muted; }
+  .b2b-order-item.is-current { @apply text-ink; background: color-mix(in oklab, var(--color-ink) 14%, var(--color-surface-3)); }
+  .b2b-name { display: inline-flex; align-items: center; }
+  .b2b-x-form { display: contents; }
+  .b2b-x { @apply -ml-1 px-1.5 text-base leading-none text-ink-dim; }
+  @media (hover: hover) { .b2b-x:hover { @apply text-danger; } }
+  .b2b-yes { @apply text-accent-text; }
+  .b2b-gh { @apply mt-4 mb-1.5 text-sm text-ink-muted; }
+  .b2b-variant > .b2b-gh:first-child { @apply mt-0; }
+  .b2b-prow .b2b-name { @apply min-w-0 shrink text-ink-muted; }
+  .b2b-prow .b2b-name > button, .b2b-prow .b2b-name > span { @apply truncate py-3 text-left; }
+  .b2b-prow .b2b-x { @apply ml-0 px-2 py-3; }
+  .b2b-pval { @apply ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch text-right; }
+  .b2b-pval > span { @apply min-w-0; }
+}

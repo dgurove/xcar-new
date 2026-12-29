@@ -1,0 +1,111 @@
+@layer components {
+  .task-step-mark { @apply flex size-[1.625rem] shrink-0 items-center justify-center rounded-full bg-surface-3 text-sm font-semibold text-ink; }
+  .task-step-mark.is-done { @apply bg-accent text-on-tint; }
+  .task-section + .task-section { margin-top: 1.5rem; }
+  .task-top { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
+  .task-who { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .task-back { display: inline-flex; flex: none; align-items: center; gap: .125rem; margin-left: -.375rem; color: var(--color-accent-text); }
+  .task-who-name { display: flex; align-items: center; gap: .5rem; margin-left: auto; min-width: 0; @apply text-sm; color: var(--color-ink); }
+  .task-who-name .avatar { flex: none; }
+  .task-board--flat .task-head .task-chev { transform: none; }
+  .task-head { width: 100%; text-align: left; }
+  /* Плоский список машин (XCAR Tasks менеджера): фото с поля строки, линия — от текста. */
+  .list.task-flat > .task-car { --car-pad: 1rem; }
+  .list.task-flat > * + *::after { left: calc(1rem + 3rem + .75rem); }
+  .task-rows > .row { @apply hairline-after; --hair-start: calc(var(--car-pad) + 3rem + .75rem); }
+  .task-head .row-icon { position: relative; }
+  .task-avatar { flex: none; display: flex; }
+  .task-dot { @apply dot; --dot: .5625rem; --dot-bg: var(--color-danger); position: absolute; top: 0; right: 0; outline: 2px solid var(--color-surface); }
+  .task-head-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-head.is-quiet .task-head-title { color: var(--color-ink-muted); }
+  .task-head-sub { display: flex; align-items: center; gap: .5rem; margin-top: .3125rem; @apply text-sm; color: var(--color-ink-muted); }
+  .task-thumbs { display: flex; }
+  .task-thumbs img { width: 1.625rem; height: 1.25rem; border-radius: var(--radius-xs); object-fit: cover; outline: 2px solid var(--color-surface); background: var(--color-surface-3); }
+  .task-thumbs img + img { margin-left: -.4375rem; }
+  .task-head-n { color: var(--color-ink-muted); }
+  .task-chev { color: var(--color-ink-dim); transition: transform var(--dur); }
+  .task-head.is-open .task-chev { transform: rotate(90deg); }
+  .task-head.is-open .task-thumbs { display: none; }
+  .task-thumb { width: 3rem; height: 2.25rem; flex: none; border-radius: var(--radius-s); object-fit: cover; background: var(--color-surface-3); }
+  .task-thumb-icon { display: flex; align-items: center; justify-content: center; color: var(--color-ink-muted); }
+  /* «Ещё 100, осталось N» в конце длинной пачки — кнопкой по центру. */
+  .row.task-more { justify-content: center; }
+  .task-car-name { display: flex; align-items: center; gap: .375rem; min-width: 0; white-space: nowrap; }
+  .task-car-name .vendor-logo { flex: none; }
+  .task-car-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .task-car-name .cell-year { flex: none; }
+  .task-car-sub { display: block; margin-top: 2px; @apply text-sm; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
+  .task-nav { display: none; }
+  @media (width >= 64rem) {
+    .task-board { display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem 1.5rem; align-items: start; }
+    .task-top { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+    /* Переключатель — ровно по колонке 17rem: варианты делят место, поля уже (иначе дорожка срезана справа). */
+    .task-board:not(.task-board--flat) .toolbar-pills { flex: 1 1 100%; }
+    .task-board:not(.task-board--flat) .segment-fit { min-width: 100%; }
+    .task-board:not(.task-board--flat) .segment-fit > a { flex: 1 0 auto; padding-inline: .5rem; }
+    /* Список сотрудников — одной колонкой, без пустой середины. */
+    .task-board--flat { display: block; }
+    .task-board--flat .task-top { margin-bottom: 1rem; }
+    .task-board > .task-nav { grid-column: 1; grid-row: 2; }
+    .task-board > .task-main { grid-column: 2; grid-row: 1 / span 2; }
+    .task-nav { display: flex; flex-direction: column; gap: .125rem; position: sticky; z-index: var(--z-over-glass); top: calc(var(--stick-top) + 1rem); }
+    .task-head.is-nav .task-chev { display: none; }
+    /* Посередине — только машины открытой стопки, своим листом. */
+    .task-main .task-section { margin: 0; }
+    .task-main .list-head, .task-main .task-stack > .task-head { display: none; }
+    .task-main .task-section:not(.is-open) { display: none; }
+    .task-main .list { background: transparent; overflow: visible; }
+    .task-main .list > .task-stack::after { content: none; }
+    .task-main .task-rows > .row:first-child::after { content: none; }
+    .task-main .task-stack:not(.is-open) { display: none; }
+    .task-rows { @apply surface-group; overflow: hidden; }
+  }
+  .task-owner { margin-left: auto; flex: none; display: flex; align-items: center; gap: .5rem; @apply text-sm; align-self: flex-end; }
+  .task-owner-faces { display: flex; }
+  .task-owner-faces .avatar + .avatar { margin-left: -.375rem; outline: 2px solid var(--color-surface); }
+  /* Счётчик задач вместо логотипа CRM — стеклом кнопок шапки. */
+  .task-glass { display: inline-flex; align-items: center; height: 2.5rem; padding-inline: .25rem; border-radius: var(--radius-pill); white-space: nowrap;
+    contain: layout paint; color: var(--color-ink); font-family: ui-rounded, var(--font-sans); font-size: var(--text-lg); font-weight: 600; line-height: 1;
+    -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast); @apply surface-glass; }
+  .task-glass:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .tg-group { display: flex; align-items: center; gap: .375rem; padding-inline: .625rem; max-width: 7.5rem; overflow: hidden;
+    transition: max-width .5s var(--ease-pop), padding .5s, opacity var(--dur-slow); }
+  .tg-icon { width: 1.25rem; height: 1.25rem; flex: none; }
+  .tg-late { color: var(--color-danger); }
+  .tg-today { color: var(--color-ink); }
+  .tg-sym { position: relative; display: grid; flex: none; }
+  .tg-sym > * { grid-area: 1 / 1; transition: opacity var(--dur), transform .45s var(--ease-pop), filter var(--dur); }
+  .tg-list { color: var(--color-ink-muted); }
+  .tg-ok { color: var(--color-accent); opacity: 0; transform: scale(.3); filter: blur(3px); }
+  .task-glass.is-clear .tg-list { opacity: 0; transform: scale(.3); filter: blur(3px); }
+  .task-glass.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
+  .task-glass.is-clear .tg-today .tg-num { display: none; }
+  .task-glass.is-clear .tg-today { padding-inline: .5rem; }
+  .tg-sep { width: .5px; height: 1.25rem; flex: none; background: var(--color-hairline); transition: opacity var(--dur-slow); }
+  .task-glass:not(.is-late) .tg-late { max-width: 0; padding-inline: 0; opacity: 0; }
+  .task-glass:not(.is-late) .tg-sep { width: 0; opacity: 0; }
+  .tg-num { display: inline-flex; }
+  .task-split { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 5.5rem; }
+  .task-split > data { display: none; }
+  .tg-pill { height: 1.875rem; align-self: start; justify-content: center; padding-inline: .875rem; font-size: var(--text-lg); }
+  .task-split .tg-pill .tg-group { max-width: none; padding-inline: 0; opacity: 1; }
+  .tg-pill .tg-icon { width: 1.125rem; height: 1.125rem; }
+  .tg-pill-late { transition: opacity var(--dur-slow), transform .45s var(--ease-pop), visibility 0s, background-color var(--dur-fast); }
+  .task-split:not(.is-late) .tg-pill-late { opacity: 0; transform: scale(.8); visibility: hidden; pointer-events: none;
+    transition: opacity var(--dur-slow), transform var(--dur-slow), visibility 0s var(--dur-slow); }
+  .task-split.is-clear .tg-list { opacity: 0; transform: scale(.3); filter: blur(3px); }
+  .task-split.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
+  .task-split.is-clear .tg-today .tg-num { display: none; }
+  .tg-ch { position: relative; display: inline-block; }
+  .tg-ch > i { display: inline-block; font-style: normal; }
+  .tg-ch > i.tg-out { position: absolute; left: 0; top: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tg-ch > i.tg-in { animation: tg-in .48s var(--ease-pop) both; }
+    .tg-ch > i.tg-out { animation: tg-out var(--dur-slow) ease-in both; }
+    .tg-group.tg-bump .tg-icon { --bump: 1.22; animation: bump .5s var(--ease-pop); }
+  }
+  @media (max-width: 399.98px) { .header .task-glass .tg-group { gap: .25rem; padding-inline: .375rem; } .header .task-glass { padding-inline: .125rem; } }
+  @keyframes tg-in { from { transform: translateY(calc(var(--tg-dir, 1) * 60%)) scale(.7); opacity: 0; filter: blur(4px); } }
+  @keyframes tg-out { to { transform: translateY(calc(var(--tg-dir, 1) * -60%)) scale(.7); opacity: 0; filter: blur(4px); } }
+}

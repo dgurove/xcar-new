@@ -17,7 +17,7 @@
  */
 
 $root = realpath(__DIR__.'/..');
-$files = glob($root.'/resources/css/*.css');
+$files = glob($root.'/resources/css/*/*.css');
 $files = array_filter($files, fn ($f) => basename($f) !== 'icons.css'); // собирается `icons:build`
 
 /** Блоки токенов: здесь сырые значения и живут. */

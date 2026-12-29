@@ -1,0 +1,110 @@
+@layer components {
+  .floor-scale { display: flex; flex-direction: column; gap: .375rem; }
+  .floor-scale-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .floor-scale-label { @apply text-sm text-ink-muted; }
+  .floor-scale-reset { @apply text-sm; color: var(--color-accent-text); }
+  .floor-scale-reset[hidden] { display: none; }
+  .floor-scale-track { position: relative; padding-top: .25rem; }
+  .floor-scale-track.has-pin { padding-top: 1.75rem; }
+  .floor-scale-bar { position: relative; height: 2.5rem; touch-action: pan-y; }
+  .floor-scale-edges { position: relative; height: 1.25rem; }
+  .floor-scale-edges > span { position: absolute; top: .25rem; translate: -50% 0; font-size: var(--text-xs); color: var(--color-ink-muted); white-space: nowrap; transition: left var(--dur) var(--ease-out); }
+  .floor-scale-pin { position: absolute; top: 0; z-index: 3; translate: -50% 0; pointer-events: none; transition: left var(--dur) var(--ease-out); }
+  .floor-scale-pin[hidden] { display: none; }
+  .floor-scale-pin[data-side="start"] { translate: -.75rem 0; }
+  .floor-scale-pin[data-side="end"] { translate: calc(-100% + .75rem) 0; }
+  .floor-scale-pin-text { display: block; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-surface); padding: .125rem .5rem; font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+  .floor-scale-pin::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: calc(2.5rem + .25rem); translate: -50% 0; background: var(--color-ink); }
+  .floor-scale-pin[data-side="start"]::after { left: .75rem; }
+  .floor-scale-pin[data-side="end"]::after { left: auto; right: .75rem; translate: 50% 0; }
+  .is-dragging .floor-scale-edges > span { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .floor-scale * { transition: none !important; } }
+  .floor-scale-edit { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) auto; gap: .375rem; align-items: center; }
+  .floor-scale-edit:has(> .floor-scale-cell[hidden]) { grid-template-columns: minmax(0, 1fr) auto; }
+  .floor-scale-cell { display: flex; height: 2.25rem; min-width: 0; align-items: center; gap: .375rem; border-radius: var(--radius-m); background: var(--color-surface-2); padding: 0 .625rem; cursor: text; }
+  .floor-scale-cell[hidden] { display: none; }
+  .floor-scale-cell > span { @apply shrink-0 text-sm text-ink-muted; }
+  .floor-scale-cell > input { min-width: 0; flex: 1; background: transparent; outline: none; text-align: right; color: var(--color-ink); }
+  @media (pointer: fine) { .floor-scale-cell > input { font-size: var(--text-base); } }
+  .floor-scale-cell:focus-within { box-shadow: var(--ring-pick); }
+  .floor-scale-unit { display: flex; height: 2.25rem; border-radius: var(--radius-m); background: var(--color-surface-2); padding: .1875rem; justify-self: start; }
+  .floor-scale-unit > button { min-width: 2.25rem; border-radius: calc(var(--radius-m) - 3px); color: var(--color-ink-muted); }
+  .floor-scale-unit > button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-ink); }
+  .floor-scale-acts { grid-column: 1 / -1; display: flex; gap: 1rem; padding: .125rem .25rem 0; }
+  .floor-scale-acts > button { @apply text-sm text-ink-muted; }
+  .floor-scale-acts > button:hover { color: var(--color-ink); }
+  .floor-scale-acts > button[hidden] { display: none; }
+  /* Список внутри карточки — без серой плашки (правила вне слоёв ниже). */
+  /* Строка «Продажи» (`x-deal.sale-row`): подпись серым слева, значение справа, красное — чего нет. */
+  .sale-row { width: 100%; text-align: left; }
+  .sale-row-label { min-width: 0; flex: 1 1 auto; color: var(--color-ink-muted); }
+  .sale-row-value { flex-shrink: 0; max-width: 65%; text-align: right; }
+
+  .sale-money { flex-direction: column; align-items: stretch; gap: .375rem; width: 100%; text-align: left; }
+  .sale-money .money-scale { margin-block: .25rem .375rem; flex-basis: auto; }
+  .sale-money-line { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .sale-money-line > :first-child { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .375rem; min-width: 0; }
+  .sale-money-line > :first-child > .share-dot { margin-right: .125rem; align-self: center; }
+  .sale-money-line > :last-child { flex-shrink: 0; text-align: right; }
+  .sale-money-chev { display: inline-block; vertical-align: middle; margin-left: .25rem; }
+  /* Деньги сделки менеджера: сумма с «К оплате», покупатель и договор, вознаграждение — каждое своей карточкой. */
+  .deal-money { display: flex; flex-direction: column; gap: 1rem; scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
+  .deal-money-line { padding-block: 1rem; }
+  .deal-sum { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .5rem; }
+  .deal-sum:last-child { margin-bottom: 0; }
+  .deal-sum ~ .list:last-child { margin-bottom: -.5rem; }
+  .deal-sum > div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .deal-money .profit-sum { font-size: var(--text-lg); }
+  #deal-buyer { scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
+  /* «Платит — Покупатель | Я» в «Оформлении» сделки менеджера: переключатель ниже, вровень с соседними строками. */
+  .deal-form .sale-row-label { color: var(--color-ink); }
+  .estimate .money-hero { @apply pt-2; }
+  .estimate-amount { font-size: 2.5rem; min-width: 1ch; }
+  .estimate-due { @apply mt-5 flex items-center gap-3 text-sm; }
+  .estimate-bar { @apply progress-bar; flex: 1; }
+  .estimate-due--accent { --bar: var(--color-accent); @apply text-ink-muted; }
+  .estimate-due--urgent { --bar: var(--color-urgent); color: var(--color-urgent); }
+  .estimate-due--danger { @apply justify-center; color: var(--color-danger); }
+  .estimate-diff:not(:empty) { @apply ml-1.5 text-ink-muted; }
+  .estimate-note { @apply block w-full rounded-(--radius-l) bg-surface-2 px-4 py-3 text-ink outline-none placeholder:text-ink-muted; resize: none; field-sizing: content; min-height: 2.875rem; max-height: 9rem; }
+  /* Отправили — галочка в круге рисуется, как в разборе «Из текста». */
+  .estimate-ok { color: var(--color-accent); }
+  /* Форма подтверждения: своя цена крупным полем, в фокусе без обводки и тона. */
+  .bid-field { display: flex; align-items: center; gap: .25rem; min-height: 3.5rem; padding-right: 1.125rem; border-radius: var(--radius-l); background-color: var(--color-surface-2); @apply text-xl; font-weight: 600; cursor: text; }
+  .bid-field > .field-input, .bid-field > .field-input.field-input:focus { flex: 0 1 auto; width: auto; field-sizing: content; min-width: 2ch; min-height: 3.5rem; padding-block: 0; padding-left: 1.125rem; padding-right: 0; background: transparent; font: inherit; }
+  .bid-field-cur { color: var(--color-ink-muted); }
+  .btn.bid-quick { min-height: var(--btn-s); height: var(--btn-s); padding-inline: 1rem; }
+  .field-input.bid-note { min-height: 3.25rem; border-radius: var(--radius-xl); background-color: var(--color-surface-2); resize: none; field-sizing: content; }
+  .field-input.bid-note.bid-note:focus { background-color: var(--color-surface-2); }
+  .btn.bid-quick[aria-pressed="true"] { background: var(--color-ink); color: var(--color-surface); box-shadow: none; font-weight: 600; }
+  .order-form { display: grid; gap: 1.5rem; max-width: 64rem; margin-inline: auto; }
+  .order-submit { display: none; }
+  @media (min-width: 1024px) {
+    .order-form { grid-template-columns: minmax(0, 1fr) 24rem; align-items: start; }
+    .order-side { position: sticky; z-index: var(--z-over-glass); top: calc(var(--stick-top) + 1.5rem); }
+    .order-submit { display: flex; }
+  }
+  .deal-ghost .skeleton { border-radius: var(--radius-s); }
+  .deal-ghost-title { width: 62%; height: 1.75rem; margin-top: .75rem; }
+  .deal-ghost-chips { display: flex; gap: .375rem; }
+  .deal-ghost-chip { width: 7rem; height: 1.5rem; border-radius: var(--radius-pill) !important; }
+  .deal-ghost-chip--wide { width: 9.5rem; }
+  .deal-ghost-plate { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; margin-top: .5rem; @apply surface-group; }
+  .deal-ghost-avatar { width: 44px; height: 44px; flex: none; border-radius: var(--radius-pill) !important; }
+  .deal-ghost-lines { display: flex; flex: 1; flex-direction: column; gap: .5rem; }
+  .deal-ghost-line { width: 55%; height: .875rem; }
+  .deal-ghost-line--short { width: 35%; }
+  .deal-ghost-block { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; @apply surface-group; }
+  .deal-ghost-cap { width: 5rem; height: .75rem; }
+  .deal-ghost-row { display: flex; justify-content: space-between; gap: 1rem; }
+  .deal-ghost-sum { width: 5.5rem; height: .875rem; }
+  @media (max-width: 639.98px) { .deal-ghost-plate, .deal-ghost-block { margin-inline: -1rem; border-radius: 0; } }
+  /* «с НДС» / «без НДС» после суммы (`x-offer.price-vat`) — от её кегля, но не мельче 11. */
+  .price-vat { font-size: max(var(--text-2xs), .68em); font-weight: 400; color: var(--color-ink-muted); white-space: nowrap; }
+  .price-vat--slot { display: inline-block; min-width: 3.25rem; text-align: left; }
+  /* Карточка чата на странице сделки — строка диалога плашкой. */
+  .deal-chat { @apply flex items-center gap-3 !py-3; }
+  /* Чат сделки в CRM: аватар менеджера, в углу — лаймовый пузырь, чтобы строка читалась как чат, а не как человек. */
+  .deal-chat-avatar { position: relative; flex-shrink: 0; display: flex; }
+  .deal-chat-bubble { position: absolute; right: -.3125rem; bottom: -.3125rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; color: var(--color-accent); --cut: var(--color-surface); filter: drop-shadow(1.5px 0 0 var(--cut)) drop-shadow(-1.5px 0 0 var(--cut)) drop-shadow(0 1.5px 0 var(--cut)) drop-shadow(0 -1.5px 0 var(--cut)); }
+}

@@ -15,7 +15,7 @@ const pdfjsAssets = {
     },
 };
 
-// iOS 16 (и всё до Safari 17) не знает popover: полифил (`@oddbird/popover-polyfill`, app.js) ставит открытому класс
+// iOS 16 (и всё до Safari 17) не знает popover: полифил (`@oddbird/popover-polyfill`, `resources/js/entries`) ставит открытому класс
 // `.\:popover-open`, а правило с `:popover-open` такой браузер выбрасывает целиком — даже в списке. Каждому такому правилу —
 // копия рядом с классом вместо псевдокласса (30.11.2026, iPhone на iOS 16.3: меню висели открытыми).
 const popoverClass = {
@@ -36,10 +36,14 @@ const popoverClass = {
     },
 };
 
-export default defineConfig({
+// По сборке на приложение (`App\Support\Bundle`): гость не качает кабинет, менеджер — CRM. Собирает их `scripts/build.mjs` по
+// одной; `npm run dev` видит все сразу.
+export const APPS = ['guest', 'site', 'crm', 'park', 'logistics', 'partner'];
+
+export default defineConfig(() => ({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: (process.env.XCAR_APP ? [process.env.XCAR_APP] : APPS).flatMap((app) => [`resources/css/entries/${app}.css`, `resources/js/entries/${app}.js`]),
             refresh: true,
         }),
         // CSS сжимает Tailwind, а не Vite: lightningcss Vite склеивал списки селекторов в `:is(…)`, а такое правило браузер
@@ -48,8 +52,12 @@ export default defineConfig({
         pdfjsAssets,
         popoverClass,
     ],
-    build: { cssMinify: false },
+    build: {
+        cssMinify: false,
+        // Библиотеки — отдельным куском: между выкладками он не меняется, и из кэша его не выбрасывает.
+        rollupOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules[\\/](@hotwired|@oddbird)[\\/]/ }] } } },
+    },
     server: {
         watch: { ignored: ['**/storage/framework/views/**'] },
     },
-});
+}));

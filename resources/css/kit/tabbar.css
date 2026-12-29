@@ -1,0 +1,58 @@
+@layer components {
+  /* Таб-бар — парящая капсула iOS 26. Не fixed, а absolute внутри `.app-shell`: прикреплённый к низу слой iOS 26–27 таскает за прокруткой (WebKit 297779). */
+  .tabbar {
+    position: absolute; inset-inline: var(--float-inset); bottom: var(--float-gap); z-index: var(--z-chrome);
+    /* Поле 6 — таблетка выбранного вложена в капсулу концентрично, как у App Store (≈76×49 при капсуле ≈59). */
+    display: flex; align-items: stretch; height: var(--spacing-tabbar); padding: 6px; border-radius: var(--radius-pill);
+    @apply surface-glass; --frost-bg: var(--frost-bg-dense);
+  }
+  .tabbar.is-few { inset-inline: auto; left: 50%; width: calc(1rem + 5.375rem * var(--tabs)); translate: -50% 0; }
+  @media (min-width: 768px) { .tabbar { display: none; } }
+  /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
+  @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
+  /* Табы — равными долями, но не уже подписи с полем 8. */
+  .tabbar.is-six .tab { flex: 1 1 auto; min-width: 44px; padding-inline: 2px; }
+  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; } }
+  /* Шесть табов на 320: у «Поиска» только значок. */
+  @media (max-width: 359px) { .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
+  /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое.
+     Размытие слабое и одним слоем: за капсулой оно складывается с её стеклом, 12 px шапки превращали строки в пятна. */
+  .bottom-glass {
+    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-dir: to bottom; --edge-blur: 3px; --edge-soft-show: none; --edge-tint: var(--edge-tint-low);
+    @apply edge-glass; position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); pointer-events: none;
+  }
+  @media (min-width: 768px) { .bottom-glass { display: none; } }
+  body.chat-open > .bottom-glass, html.kb-open .bottom-glass, html.is-embedded .bottom-glass { display: none; }
+
+  .tab {
+    position: relative; flex: 1 1 0; min-width: max-content; padding-inline: 8px; border-radius: var(--radius-pill);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    /* Невыбранный таб — цветом текста, выбранный — лаймом на серой таблетке. */
+    color: var(--control-ink);
+    font-size: 10px; font-weight: 600; line-height: 1; /* как есть: подпись таб-бара 10 */
+    -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-touch-callout: none;
+  }
+  .tab:active { opacity: .6; z-index: 1; }
+  .tab[aria-current="page"] { color: var(--color-accent-text); background: var(--tab-on); }
+  /* Место под капсулу — одной ширины у всех табов, иначе выбранная раздвигает соседей. */
+  .tab-mark { position: relative; display: flex; align-items: center; justify-content: center; height: 22px; min-width: 2.75rem; }
+  .tab-count {
+    @apply badge-box badge-ink; --badge-h: 1.25rem; --badge-x: .375rem; min-width: 22px;
+    transition: min-width var(--dur) var(--ease-spring), background-color var(--dur-fast), color var(--dur-fast);
+  }
+  .tab[aria-current="page"] .tab-count { min-width: 2.75rem; --badge-bg: var(--color-accent); }
+  /* Значок раздела цветом текста, текущий — лаймом. */
+  .tab-icon { display: block; margin-block: -3px; color: inherit; transition: color var(--dur-fast); }
+  .tab[aria-current="page"] .tab-icon { color: var(--color-accent); }
+  .tab-dot { width: 8px; height: 8px; border-radius: var(--radius-xs); background: currentColor; transition: width var(--dur) var(--ease-out), background-color var(--dur-fast); }
+  .tab[aria-current="page"] .tab-dot { width: 22px; background: var(--color-accent); }
+  .tab .avatar { width: 26px; height: 26px; margin-block: -2px; font-size: var(--text-2xs); transition: box-shadow var(--dur-fast); }
+  .tab[aria-current="page"] .avatar { box-shadow: 0 0 0 2px var(--color-accent); }
+  /* Счётчик заходит на соседний таб — поверх его таблетки; нажатие проходит к вибро-переключателю таба. */
+  /* Счётчик таба 18, цифра 12/600, на правом верхнем углу значка. */
+  .tab .badge { z-index: 1; pointer-events: none; position: absolute; top: -6px; left: calc(100% - 8px); transition: background-color var(--dur-fast), color var(--dur-fast); min-width: 18px; height: 18px; padding-inline: 5px; font-size: var(--text-xs); line-height: 18px; }
+  .tab-icon ~ [data-badge] > .badge, .tab-mark > .avatar ~ [data-badge] > .badge { top: -7px; left: 50%; }
+  .tab-icon ~ [data-badge] > .badge { top: -6px; left: calc(50% + 7px); min-width: 16px; height: 16px; padding-inline: 4px; font-size: var(--text-2xs); line-height: 16px; }
+}
+
+#tabbar { view-transition-name: tabbar; }

@@ -78,7 +78,9 @@ COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY resources ./resources
 COPY vite.config.js ./
-COPY scripts/precompress.mjs ./scripts/
+COPY scripts/build.mjs scripts/precompress.mjs ./scripts/
+# Классы собираются и в PHP (`@source "../../../app"` в resources/css/entries): без app терялись те, что названы только там.
+COPY app ./app
 RUN npm run build && test -s public/build/manifest.json && node scripts/precompress.mjs
 
 # Файлы прошлых сборок (`deploy.sh carry`, `--build-context prev=…`). Без него — пусто: сборка на проде и локальная

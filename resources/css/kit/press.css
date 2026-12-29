@@ -1,0 +1,63 @@
+@layer components {
+  .valuation-tick { @apply absolute inset-0 hidden size-full; color: var(--color-accent); }
+  @media (prefers-reduced-motion: reduce) { .valuation-tick, .sf-draw { animation: none !important; } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      /* Только у первых: с `both` анимация держит каждый блок отдельным слоем. */
+      .rise:nth-child(-n + 12) { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    }
+  }
+}
+
+/* Невидимый switch под пальцем — тактильный тик iPhone (Safari 17.4+, только настоящее касание, без appearance: none). */
+.haptic { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tab { position: relative; /* .card-star — position: var(--star-pos) в .cards: в строке relative, в плитке absolute */ }
+@layer components {
+  /* Долгое нажатие по хрому не выделяет текст и не открывает лист Safari; текст объекта, цены, VIN и чат — выделяемые. */
+  .header, .tabbar, .action-bar, .card, .row, .chat-row, .stat, .pills, .pill, .crumbs, .toolbar, .toast, .banner,
+  .sheet > div:first-child, .sheet::before, .photo-strip, .pack-strip, .photo-row, [data-gallery-target="strip"], main h1, .btn, .header-btn {
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  }
+  /* Реквизиты для копирования выделяются (этим слоем: правило выше его перебивает). */
+  .list-copy > div.row { -webkit-user-select: text; user-select: text; cursor: auto; }
+  /* Ссылки строк, меню и подсказок: долгое нажатие не открывает превью Safari. */
+  .table tbody tr, .list, .segment, .menu, .combobox-list, .car-field-hints, .search-link, .chat-row { -webkit-touch-callout: none; }
+  img, a { -webkit-user-drag: none; }
+  .card input, .card textarea, .row input, .sheet input, .sheet textarea, .field-input { -webkit-user-select: text; user-select: text; }
+  /* Номера — данные, не хром: выделяются и копируются. */
+  .tag.nums, .chip.nums, .fact.nums, .vincode { -webkit-user-select: text; user-select: text; }
+  .is-text { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; cursor: text; }
+
+  /* «Потянуть — обновить» (lib/pull.js): лучики iOS без подложки, список держится ниже, пока обновляется. */
+  .pull {
+    position: fixed; left: 50%; top: calc(var(--header-edge) + var(--pull, 0px) / 2 - 14px); z-index: var(--z-pull); width: 28px; height: 28px; margin-left: -14px;
+    color: var(--color-ink-muted); opacity: min(1, calc(var(--pull-p, 0) * 3)); pointer-events: none;
+  }
+  .pull-spokes { position: absolute; inset: 0; }
+  .pull-spokes > i { position: absolute; left: calc(50% - 1.5px); top: 1px; width: 3px; height: 8px; border-radius: var(--radius-pill); background: currentColor;
+    transform-origin: 50% 13px; rotate: calc(var(--k) * 45deg); opacity: clamp(0, calc(var(--pull-p, 0) * 8 - var(--k)), 1); }
+  .pull.is-loading .pull-spokes { animation: spin .8s steps(8) infinite; }
+  .pull.is-loading .pull-spokes > i { opacity: var(--o); }
+  .pull.is-leaving { opacity: 0; transition: opacity var(--dur); }
+  html.is-refreshing #scroller { translate: 0 3.5rem; }
+  #scroller { transition: translate var(--dur-slow) var(--ease-out); }
+
+  /* Под пальцем: отклик в тот же кадр, отпускание мягко; .is-pending держит нажатое до экрана. */
+
+  /* Чип выбора (`.choice`): нажимается подпись `label`, белая капсула — `span` внутри; вуаль — на капсуле. */
+  @media (hover: hover) { .choice:hover > span { --veil-on: var(--veil-hover); } }
+  .choice:active > span { --veil-on: var(--veil-press); }
+
+  .row, .stat { transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .row.is-pressed, a.stat:active, .row.is-pending, .stat.is-pending { background: var(--color-hover); transition: background-color 0s 60ms; }
+
+  .card { transition: scale var(--dur) var(--ease-out); }
+  .card.is-pressed, .card.is-pending { scale: .985; transition: scale 0s 60ms; }
+  .tab.is-pending { opacity: .6; z-index: 1; }
+
+  .segment label:active, .segment a:active { background: var(--veil-press); }
+  :where(a[href], button, [role="button"], summary):not(:where(a.stat, .tab, .card a, .tabbar *, .segment *, :disabled)):active {
+    opacity: var(--press-dim, .6); transition: opacity 0s 60ms;
+  }
+}

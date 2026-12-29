@@ -1,0 +1,153 @@
+@layer components {
+  .field-input + .btn-s { align-self: stretch; height: auto; min-height: var(--btn-s); }
+  .price-brand .field-input { background-color: var(--color-surface); }
+
+  /* ------------------------------------------------------------- поля */
+
+  .field { @apply flex flex-col gap-1.5; }
+  .field-label { @apply text-sm text-ink-muted; }
+  /* Звёздочка обязательного поля (x-ui.req) — вплотную к подписи. */
+  .field-req { @apply ml-0.5 text-danger; }
+  /* Текст про машину кучей (x-ui.paste): поле над полями формы, во всю ширину сетки. */
+  .paste-input { display: block; min-height: 5.5rem; resize: none; }
+  .field-input {
+    @apply w-full rounded-(--radius-m) bg-surface-3 px-4 text-ink placeholder:text-ink-muted outline-none disabled:opacity-60;
+    padding-block: .875rem;
+    min-height: 3.25rem;
+  }
+  /* Поле не шире своего места — и в сетке, и во флексе: без min-width: 0 содержимое распирает колонку. */
+  .field { min-width: 0; }
+  .field-input { min-width: 0; max-width: 100%; }
+  /* Дата и время в Safari: родной контрол не слушает width — без родного вида. */
+  input.field-input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"]) { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+  input.field-input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  /* Фокус поля — на ступень плотнее серого, без лайма. */
+  .field-input:focus { background-color: color-mix(in oklab, var(--color-ink) 5%, var(--color-surface-3)); }
+  /* Автозаполнение браузера: заливку перекрывает тень цвета поля. Отдельными селекторами, без :is списком. */
+  .field-input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--color-surface-3) inset; box-shadow: 0 0 0 100px var(--color-surface-3) inset; -webkit-text-fill-color: var(--color-ink); caret-color: var(--color-ink); transition: background-color 9999s 0s; }
+  .field-input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 100px color-mix(in oklab, var(--color-accent) 8%, var(--color-surface-3)) inset; box-shadow: 0 0 0 100px color-mix(in oklab, var(--color-accent) 8%, var(--color-surface-3)) inset; }
+  .field-input:autofill { box-shadow: 0 0 0 100px var(--color-surface-3) inset; -webkit-text-fill-color: var(--color-ink); }
+  .field-input.is-shaking { animation: shake .4s ease-in-out 1; }
+  .field-error { @apply text-sm text-danger; }
+  /* «+ Наличными мимо счёта» — лаймовым словом, нажатие раскрывает поле (`<details>`, раскрыт, когда сумма есть). */
+  .cash-part > summary { list-style: none; cursor: pointer; width: fit-content; font-size: var(--text-sm); }
+  .cash-part > summary::-webkit-details-marker { display: none; }
+  .cash-part[open] > summary { display: none; }
+  /* Голое поле без x-ui.field (вход, цена) помечает своя проверка формы (formCheck в app.js) — aria-invalid. */
+  .field-invalid .field-input, .field-input[aria-invalid="true"] { @apply ring-2 ring-danger/60; }
+  /* Подпись пальцем: холст того же тона, что поле; линия — цветом текста. */
+  select.field-input { @apply appearance-none bg-no-repeat pr-10; background-image: var(--i-unfold--bold--808080); background-position: right 14px center; background-size: 1rem; }
+  textarea.field-input { @apply min-h-28; field-sizing: content; }
+  /* Компактное поле: поиск в шторке чипа и формы в шторках. */
+  .field-input.field-s { @apply px-3 py-0 leading-none; min-height: var(--hit); }
+  @media (min-width: 640px) { .field-input.field-s { @apply text-sm; min-height: 2.5rem; } }
+
+  /* Галка выбора — круг iOS: пустой — кольцо, отмеченный — лаймовый круг с белой галкой. */
+  .check { @apply inline-flex items-center gap-3 select-none; }
+  .check input { @apply tick; appearance: none; -webkit-appearance: none; outline: none; background-color: transparent; background-position: center; background-repeat: no-repeat; }
+  .check input:checked { @apply tick-on; background-image: var(--i-done--bold--fff); background-size: 62%; }
+  .check input:focus-visible { box-shadow: var(--ring-focus); }
+
+  /* Галки в ряд под полями: текстом подписи поля (13), квадрат 18, шаг как у полей формы. */
+  .flags { @apply flex flex-wrap items-center gap-x-6 gap-y-3 pt-1; }
+  .flags .check { @apply gap-2 text-sm text-ink; }
+  .flags .check input { --tick: 18px; }
+
+  .pick-card { @apply relative flex cursor-pointer select-none flex-col overflow-hidden rounded-(--radius-m) bg-surface-2; }
+  .pick-card input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+  .pick-card-media { @apply relative block aspect-[4/3] w-full overflow-hidden bg-surface-3; }
+  .pick-card-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pick-card-body { @apply flex flex-col gap-0.5 p-2.5; }
+  .pick-card-check { @apply tick; --tick: 1.5rem; position: absolute; right: .5rem; top: .5rem; background: var(--on-scrim); box-shadow: none; }
+  .pick-card input:checked ~ .pick-card-check { @apply tick-on; }
+  .pick-card input:checked ~ .pick-card-media { box-shadow: var(--ring-pick); }
+  .pick-card--done { @apply opacity-60; }
+  .pick-card--done input { cursor: default; }
+  /* «Не снимать с продажи» (`x-offer.keep-selling`): часы — только при включённом тумблере. */
+  /* Выбор словом в строке: select прозрачным поверх (16 px — без приближения iOS). */
+  .select-text { position: relative; display: inline-flex; align-items: baseline; gap: .125rem; min-width: 0; }
+  .select-text:has(.select-text-label.is-unset) { color: var(--color-danger); }
+  .select-text-label { white-space: nowrap; text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .select-text-label.is-unset { color: var(--color-danger); }
+  .select-text-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; appearance: none; -webkit-appearance: none; }
+  .select-text:has(.select-text-input:focus-visible) .select-text-label { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-xs); }
+
+  /* ------------------------------------------------- плотность CRM и стоянки */
+
+  /* .form-dense — та же плотность для формы в кабинете сайта (профиль). */
+  .surface-crm .field, .surface-park .field, .form-dense .field { gap: .25rem; }
+  .surface-crm .field-input, .surface-park .field-input, .form-dense .field-input { padding-block: .5rem; padding-inline: .75rem; min-height: var(--hit); }
+  .surface-crm select.field-input, .surface-park select.field-input, .form-dense select.field-input { padding-right: 2rem; background-position: right 10px center; }
+  .surface-crm textarea.field-input, .surface-park textarea.field-input, .form-dense textarea.field-input { min-height: 5rem; }
+  @media (min-width: 640px) {
+    .surface-crm .field-input, .surface-park .field-input, .form-dense .field-input { font-size: var(--text-sm); min-height: 2.25rem; padding-block: .375rem; }
+  }
+
+  .vin-box { @apply relative; }
+  .vin-box .field-input { padding-right: 3rem; }
+  .vin-box.is-scanning .field-input {
+    background: linear-gradient(90deg, var(--color-surface-3) 0, var(--color-accent-soft) 50%, var(--color-surface-3) 100%) 0 0 / 200% 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .vin-box.is-scanning .field-input { animation: sheen 1s linear infinite; }
+    .field-filled .field-input, .field-filled.field-input { animation: field-glow 1.2s ease-out 1; }
+  }
+
+  /* «Показывать на сайте» — строкой с тумблером под полем. */
+  .site-toggle { display: flex; min-height: var(--hit); align-items: center; justify-content: space-between; gap: .75rem; margin-top: .25rem;
+    @apply text-base; color: var(--color-ink); cursor: pointer; }
+  .vin-box:has(.lot-field) .field-input { padding-right: 3rem; }
+  .edit-step { display: flex; gap: .75rem; align-items: flex-start; }
+  .edit-step-n { flex: none; width: 1.375rem; height: 1.375rem; margin-top: .0625rem; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-on-tint); font-size: var(--text-xs); display: inline-flex; align-items: center; justify-content: center; }
+  .pick-cell .row-check, .pick-all .row-check, .table-group .row-check { display: inline-flex; vertical-align: middle; }
+  .pick-all { @apply flex items-center gap-3 pb-2 text-sm text-ink-muted; padding-left: .75rem; }
+  [data-pick-mode]:not([data-selecting]) .pick-cell { visibility: hidden; padding: 0 !important; overflow: hidden; }
+  [data-pick-mode]:not([data-selecting]) .pick-all, [data-pick-mode]:not([data-selecting]) .pick-group { display: none; }
+  @media (max-width: 639.98px) { .pick-all { padding-left: 0; } }
+  .vin-box .field-input:placeholder-shown ~ .pay-mail-x { display: none; }
+  .req-type { display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap; color: var(--req); }
+  .req-type--intake { --req: var(--color-req-intake); }
+  .req-type--release { --req: var(--color-req-release); }
+  .req-type--inspect { --req: var(--color-req-inspect); }
+  .req-type-mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 1.25rem; height: 1.25rem; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--req) 16%, transparent); }
+  .req-type-mark > svg { width: .75rem; height: .75rem; }
+  .field:has(> .source-values) { position: relative; }
+  .combobox-option.source-option { @apply items-center gap-3; }
+  .combobox { @apply relative; }
+  .combobox-list { @apply surface-menu absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-auto p-1; border-radius: var(--radius-m); overscroll-behavior: contain; }
+  /* В top layer: геометрию под полем считает контроллер (place). */
+  .combobox-list:popover-open { position: fixed; inset: auto; margin: 0; border: 0; color: inherit; }
+  .combobox-option { @apply flex w-full items-baseline justify-between gap-3 rounded-(--radius-s) px-3 py-2 text-left row-veil; min-height: 44px; }
+  .combobox-option-stack { @apply flex-col items-start justify-center gap-0.5; }
+  .combobox-option-stack > span:last-child { @apply text-xs leading-snug; }
+  .combobox-create { @apply text-accent-text; }
+  .combobox-list.is-inline { position: static; inset: auto; max-height: none; overflow: visible; margin-top: .25rem; box-shadow: none; }
+  .phones { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; padding-block: .6875rem; cursor: text; position: relative; }
+  .phones-list { display: contents; }
+  .phones.has-phones > .phones-input:not(:focus):placeholder-shown { position: absolute; width: 1px; min-width: 0; opacity: 0; }
+  .phones-input { min-width: 9rem; flex: 1 1 9rem; height: 1.875rem; padding: 0; border: 0; background: transparent; color: var(--color-ink); font-size: var(--text-input); outline: none; }
+  .phones-input::placeholder { color: var(--color-ink-muted); }
+  .phone-chip { @apply pill-box; max-width: 100%; padding: 0; font-size: inherit; line-height: inherit; background: var(--color-surface); color: var(--color-ink); }
+  .phone-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: .75rem; }
+  .phone-chip-x { display: grid; height: 100%; place-items: center; padding-inline: .5rem .625rem; color: var(--color-ink-muted); }
+  @media (hover: hover) { .phone-chip-x:hover { color: var(--color-ink); } }
+  .phone-chip.is-bad { background: color-mix(in oklab, var(--color-danger) 15%, transparent); color: var(--color-danger); }
+  .extra-cities { @apply bg-surface-2 pl-4; }
+  .extra-city-input { @apply h-9 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted; }
+
+  .req-source { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; min-width: 0; @apply text-sm; margin-top: 2px;   }
+  .req-source-who { min-width: 0; color: var(--color-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req-source-when { flex: none; margin-left: auto; color: var(--color-ink-muted); white-space: nowrap; }
+  .req-source-yard { flex: 0 1 auto; min-width: 0; color: var(--color-ink-muted); white-space: nowrap; }
+  .req-place { position: relative; display: inline-flex; min-width: 0; max-width: 100%; font: inherit; text-align: left; cursor: pointer; }
+  /* Фокус после закрытия шторки — без рамки поверх строки: подчёркиванием, как наведение. */
+  .req-place:focus { outline: none; }
+  .req-place:focus-visible .place-text { text-decoration: underline; text-underline-offset: 3px; }
+  .req-place::after { content: ""; position: absolute; inset: -.5rem -.25rem; }
+  .req-place .place { min-width: 0; }
+  .req-place .place-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req-place.is-empty { color: var(--color-accent-text); }
+  @media (hover: hover) { .req-place:hover .place-text { text-decoration: underline dotted; text-underline-offset: 3px; } }
+  @media (max-width: 639.98px) { .req-source-who { display: none; } }
+  @keyframes field-glow { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 55%, transparent); background-color: var(--color-accent-soft); } 100% { box-shadow: 0 0 0 3px transparent; } }
+}

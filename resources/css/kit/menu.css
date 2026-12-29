@@ -1,0 +1,56 @@
+@layer components {
+  /* Выпадающее у кнопки — одно: меню `.menu`, «⋯» и фильтры (`.sheet` поповером), календарь. Место — --pop-* из `lib/pop.js`.
+     `[popover]`, а не `:popover-open`: где браузер его не знает, он сбросил бы правило целиком. */
+  .menu, .sheet[popover], .date-pop {
+    @apply surface-menu text-ink; position: fixed; inset: auto; top: var(--pop-top, auto); bottom: var(--pop-bottom, auto); left: var(--pop-left, 8px);
+    margin: 0; border: 0; max-width: calc(100vw - 1rem); max-height: var(--pop-max, calc(100dvh - 1rem)); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .menu, .sheet-actions[popover] { min-width: 11rem; padding: var(--menu-pad); }
+  /* Меню растёт из угла у кнопки, как в iOS 26. */
+  .menu:popover-open, .sheet-actions:popover-open { transform-origin: var(--pop-origin, left top); animation: menu-in var(--dur-pop) var(--ease-spring) both; }
+  @media (prefers-reduced-motion: reduce) { .menu:popover-open, .sheet-actions:popover-open { animation: fade var(--dur-fast) ease-out both; } }
+  /* В тёмной меню — ступенью выше; подсветка строк на второй ступени — третьей, иначе не видна. */
+  .dark .menu, .dark .combobox-list, .dark .sheet, .dark .box, .dark .detail-card { --color-hover: var(--color-surface-3); }
+  /* Пункт меню iOS 26: значок слева, без линий между пунктами, подсветка плашкой. */
+  .menu-item {
+    @apply flex w-full items-center gap-3 px-4 py-1 text-left text-base text-ink;
+    min-height: var(--hit);
+    transition: background-color var(--dur-fast);
+    /* Подсветка нажатия — скруглённой плашкой внутри меню, концентрично его краю (iOS 26). */
+    border-radius: calc(var(--menu-radius) - var(--menu-pad));
+    @apply row-veil;
+  }
+  .menu > .menu-item:first-child, .menu > :first-child > .menu-item { box-shadow: none; }
+  /* Группы меню действий — как в iOS: между группами полоса, у группы подпись мелким серым, первый пункт без линии. */
+  .menu-group + .menu-group { @apply hairline; --hair-start: 1rem; --hair-end: 1rem; margin-top: .375rem; padding-top: .375rem; }
+  /* Значки пунктов одного размера и цвета подписи; `!important` — перебить утилиты в разметке. */
+  .menu-item > svg { flex: none; width: 1.25rem !important; height: 1.25rem !important; color: inherit !important; }
+  /* Подписи одним столбцом: у пункта без значка — пустое место под него. */
+  :is(.menu, .sheet-actions-list):has(.menu-item > svg) .menu-item:not(:has(> svg)) { padding-left: calc(1rem + 1.25rem + .75rem); }
+  .menu-item > svg.menu-tint { color: var(--color-ice-deep) !important; }
+  .menu-item > svg.menu-fire { color: var(--color-fire) !important; }
+  /* Пункт открывает шторку или окно — «›» справа, без «…» в подписи (как подменю в iOS 26: «Due Date ›»). */
+  .menu-item.is-next::after {
+    content: ''; flex: none; width: 1rem; height: 1rem; margin-inline-start: auto; background: var(--color-ink-dim);
+    mask: var(--i-next--bold) center / contain no-repeat;
+  }
+  /* Пояснение пункта — второй строкой серым под названием («Что видит менеджер» / «ничего»), не значением справа. */
+  .menu-sub { display: block; margin-top: 1px; @apply text-sm; color: var(--color-ink-muted); }
+  .menu-group > :first-child > .menu-item, .menu-group > .menu-head + * > .menu-item { box-shadow: none; }
+  .menu-head { @apply group-head; padding-top: .625rem; padding-bottom: .25rem; }
+  /* Кольцо фокуса — внутри пункта: снаружи его срезал бы край меню. */
+  .menu-item:focus-visible { outline-offset: -2px; }
+  .menu-item[aria-current]::after {
+    content: ''; flex: none; width: 1.125rem; height: 1.125rem; margin-inline-start: auto; background: var(--color-accent);
+    mask: var(--i-selected--bold) center / contain no-repeat;
+  }
+  /* Тумблер в пункте меню документа («Показывать менеджеру») — вид `.switch` без своего поля: пункт сам кнопка формы. */
+  .menu-switch { @apply relative ml-auto shrink-0 rounded-full; width: 49px; height: 22px; background: var(--fill-track); transition: background-color var(--dur-fast); }
+  .menu-switch::before { content: ''; position: absolute; top: 2px; left: 2px; width: 29px; height: 18px; border-radius: var(--radius-pill); background: var(--color-on-tint); box-shadow: var(--lift-knob); transition: translate var(--dur) var(--ease-spring); }
+  .menu-switch.is-on { background: var(--color-accent); }
+  .menu-switch.is-on::before { translate: 16px 0; }
+  .binding-pop:popover-open { display: flex; }
+  .binding-pop { flex-direction: column; gap: .25rem; padding: .75rem 1rem; max-width: 18rem; text-align: left; font-size: var(--text-base); }
+  .menu-item:has(> .file-icon) { padding-block: .5rem; }
+  @keyframes menu-in { from { scale: .3; opacity: 0; } }
+}

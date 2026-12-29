@@ -1,0 +1,102 @@
+@layer components {
+  .trix-content blockquote { @apply border-l-2 border-line pl-3 text-ink-muted; }
+  .trix-content a { @apply text-accent-text; }
+  /* Подпись строки письма по своей ширине и 8 px до значения, как «Кому:» в Mail. */
+  .compose-row { @apply relative flex flex-wrap items-start gap-x-2 border-b border-line/60 px-4 py-1 text-base; }
+  .compose-row > .compose-label, .compose-row > .compose-cc-toggle { @apply flex h-9 items-center; }
+  .compose-row:first-child { @apply rounded-t-(--radius-l); }
+  .compose-label { @apply shrink-0 text-ink-muted; }
+
+  .compose-input, .compose-from { @apply h-9 min-w-0 flex-1 bg-transparent py-0 text-base text-ink outline-none; border: 0; }
+  .compose-from { @apply cursor-pointer appearance-none truncate pr-6; background: transparent var(--i-unfold--888) no-repeat right center / 1rem; }
+  .compose-cc-toggle { @apply shrink-0 text-accent-text; }
+  .compose-error { @apply basis-full pb-1; }
+  .recipients { @apply flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1; }
+  .recipients-input { @apply h-7 min-w-0 flex-1 basis-0 bg-transparent py-0 text-base text-ink outline-none; border: 0; }
+  .recipients-input:focus:not(:placeholder-shown) { @apply min-w-24; }
+  .recipients:has(.recipient) > .recipients-input:not(:focus):placeholder-shown { position: absolute; width: 1px; opacity: 0; }
+  .recipient { @apply inline-flex h-7 max-w-full items-center rounded-full bg-surface-3 text-ink; }
+  .recipient-label { @apply truncate pl-3; }
+  .recipient-x { @apply grid h-full place-items-center px-2 text-ink-muted hover:text-ink; }
+  .recipient.is-bad { @apply bg-danger/15 text-danger; }
+  .recipients-pop { @apply absolute top-full left-4 z-(--z-pop) mt-1 flex w-80 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-(--radius-m) bg-surface py-1; box-shadow: var(--control-edge), var(--shadow-drop); }
+  .recipients-option { @apply flex flex-col px-3 py-2 text-left; @apply row-veil; }
+  .compose-body { @apply px-4 pt-3 pb-2; }
+  .editor-bare trix-editor { @apply min-h-28 p-0; font-size: var(--text-input); }
+  .editor-bare trix-editor:focus, .editor-bare trix-editor:focus-visible { outline: none; }
+  @media (min-width: 640px) { .surface-crm .editor-bare trix-editor, .surface-park .editor-bare trix-editor { font-size: var(--text-base); } }
+  .editor-bare trix-toolbar { display: none !important; }
+  .compose[data-format] .editor-bare trix-toolbar { @apply mt-2; display: block !important; }
+  .editor-plain { @apply block w-full; }
+  .editor-bare .editor-plain { @apply min-h-28 resize-none border-0 bg-transparent p-0 text-ink outline-none placeholder:text-ink-muted; font-size: var(--text-input); field-sizing: content; }
+  @media (min-width: 640px) { .surface-crm .editor-bare .editor-plain, .surface-park .editor-bare .editor-plain { font-size: var(--text-base); } }
+  html.trix-ready .editor-wait .editor-plain { display: none; }
+  .editor-wait trix-editor { display: none !important; }
+  html.trix-ready .editor-wait trix-editor { display: block !important; }
+  /* Готовые ответы — лентой чипов над текстом, листаются вбок и гаснут у края. */
+  .compose-templates { @apply -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); }
+  .compose-templates::-webkit-scrollbar { display: none; }
+  .compose-template { @apply pill-box surface-soft; flex: none; --pill-h: 2rem; --pill-x: .75rem; }
+  .compose-template[aria-current] { @apply surface-tint font-semibold; }
+  .compose-write--extra { @apply relative; }
+  .compose-extra { @apply pill-box surface-tint; position: absolute; top: 0; right: 0; z-index: 2; --pill-h: 2rem; padding: 0 .5rem 0 .625rem; font-weight: 600; }
+  .compose-extra-n { @apply badge-box; --badge-h: 1.25rem; --badge-x: .375rem; --badge-bg: color-mix(in srgb, var(--color-on-tint) 30%, transparent); --badge-ink: inherit; font-size: var(--text-xs); }
+  .compose-write--extra trix-editor > :first-child::before { content: ''; float: right; width: 11.5rem; height: 2rem; }
+  .compose-note { @apply mb-2 text-sm text-ink-muted; }
+  .compose-title { @apply inline; }
+  .compose-title-from { @apply font-normal text-ink-muted; }
+  /* Ящиков несколько — системный выбор прозрачным поверх адреса: ширина — по адресу, а не по самому длинному варианту. */
+  .compose-title-pick { @apply relative inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap; }
+  .compose-title-pick > select { @apply absolute inset-0 cursor-pointer opacity-0; font-size: var(--text-input); }
+  .compose-sign { @apply mt-3 flex flex-col gap-2 border-t border-line pt-3; }
+  .compose-sign-check { @apply gap-2 text-sm text-ink-muted; }
+  .compose-sign-body { @apply min-w-0 transition-opacity; }
+  .compose-sign:has(.compose-sign-check input:not(:checked)) .compose-sign-body { opacity: .35; }
+  /* Исходное письмо — чипом под текстом; раскрытый встаёт во всю ширину, содержимое — под ним. */
+  .compose-extras { @apply mt-3 flex flex-wrap items-start gap-1.5; }
+  .compose-extras > details[open] { @apply basis-full; }
+  .compose-chip { @apply pill-box surface-soft; --pill-h: 2rem; padding: 0 .5rem 0 .75rem; cursor: pointer; list-style: none; }
+  .compose-chip::-webkit-details-marker { display: none; }
+  .compose-chip > .check { @apply -ml-1 gap-0; }
+  .compose-chip > .icon, .compose-chip > svg:first-child { @apply text-ink-muted; }
+  .compose-quote { @apply min-w-0; }
+  .compose-files { @apply mt-2 flex flex-wrap gap-2 empty:hidden; }
+  /* Галка на чипе того же тона не видна: пустой квадрат — цветом листа (пересылка). */
+  .compose-file input:not(:checked) { @apply bg-surface; }
+  .compose-foot { @apply sticky bottom-0 flex items-center gap-1 rounded-b-(--radius-l) bg-surface-2 px-4 pt-1 pb-3; }
+  .compose-foot > .btn { @apply mr-1; }
+  .compose--flat { background: none; border-radius: 0; }
+  .compose--flat .compose-row { @apply px-0; }
+  .compose--flat .compose-row:first-child { border-radius: 0; border-top: 1px solid color-mix(in oklab, var(--color-line) 60%, transparent); }
+  .compose--flat .compose-body { @apply px-0; }
+  .compose--flat .compose-foot { @apply rounded-none bg-surface px-0; }
+  .compose--flat .recipients-pop { @apply left-0; }
+  .compose-tool { @apply icon-btn icon-btn-bare; }
+  .compose-format { @apply text-sm; }
+  .compose-format.is-on { @apply bg-surface-3 text-ink; }
+  .compose-send { @apply relative justify-center gap-1.5; min-width: 9.25rem; transition: background-color var(--dur-slow) var(--ease-out), color var(--dur-slow) var(--ease-out); }
+  .btn.compose-send[aria-busy="true"] { color: inherit; }
+  .btn.compose-send[aria-busy="true"]::after { content: none; }
+  .compose-send-mark { @apply relative hidden size-[18px] shrink-0; }
+  .btn.compose-send[data-state] .compose-send-mark { display: block; visibility: visible; }
+  .compose-send-ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 57; stroke-dashoffset: 40; transform-origin: 50% 50%; animation: spin .8s linear infinite; transition: opacity var(--dur); }
+  .compose-send-tick { position: absolute; inset: 0; opacity: 0; }
+  .btn.compose-send:disabled { opacity: 1; }
+  .btn.compose-send[data-state="sent"] { background: var(--color-open); color: var(--color-on-tint); }
+  .compose-send[data-state="sent"] .compose-send-ring { animation: none; opacity: 0; }
+  .compose-send[data-state="sent"] .compose-send-mark { --bump: 1.3; --bump-back: .9; animation: bump .5s .2s var(--ease-spring); /* как есть: хореография отправки */ }
+  .compose-send[data-state="sent"] .compose-send-tick { opacity: 1; animation: sf-draw var(--dur-slow) .2s var(--ease-out) both; /* как есть: хореография отправки */ }
+  .compose-status { @apply px-4 pb-1 text-sm text-danger; }
+  .compose-status.is-quiet { @apply text-ink-muted; }
+  @media (prefers-reduced-motion: reduce) {
+    .compose-send-ring { animation-duration: 2.4s; }
+    .compose-send[data-state="sent"] .compose-send-mark { animation: none; }
+    .compose-send[data-state="sent"] .compose-send-tick { animation: none; }
+  }
+  .compose-quote > summary::-webkit-details-marker { display: none; }
+  .compose-quote-chev { @apply size-4 transition-transform; }
+  .compose-quote[open] .compose-quote-chev { @apply rotate-90; }
+  .compose-quote-body { @apply mt-2 max-h-72 overflow-y-auto text-sm text-ink-muted; }
+  .compose-quote-body > br:first-child { display: none; }
+  .compose-quote-body blockquote { border-color: var(--color-line) !important; }
+}

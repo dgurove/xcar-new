@@ -7,7 +7,7 @@
  *   `icon: '…'`, `->icon('…')`, `'icon' => '…'`, тело `function icon()` в PHP, `icon('…')` в JS;
  * - свой `<svg>` в шаблонах и скриптах мимо двери (кроме того, что не значок: логотипы, картинки, схемы — `ALLOWED`; анимация
  *   или узор — пометкой «не значок» в той же или прошлой строке);
- * - `data:image/svg` в стилях мимо `resources/css/icons.css` (форма, а не значок, — с пометкой «не значок» в той же или прошлой строке);
+ * - `data:image/svg` в стилях мимо `resources/css/base/icons.css` (форма, а не значок, — с пометкой «не значок» в той же или прошлой строке);
  * - значок символом текста (20.12.2026, владелец: «прям ВСЕ, даже стрелочки»): `×`, `✓`, `‹`, `›`, `⌄`, `▾`, `↗`, `⋯` одни внутри тега
  *   или кнопки в шаблоне, строкой в JS, `content:` в стилях — только символ SF через дверь; `→` между числами и `×` умножения — текст;
  * - отставшие `IconGlyphs`, `icons.css`, `icon-map.js` (`php artisan icons:build --check`).
@@ -186,9 +186,9 @@ foreach ($walk('resources/js', '.js') as $file) {
     }
 }
 
-foreach (glob("$root/resources/css/*.css") as $file) {
+foreach (glob("$root/resources/css/*/*.css") as $file) {
     $at = $rel($file);
-    if ($at === 'resources/css/icons.css') {
+    if ($at === 'resources/css/base/icons.css') {
         continue;
     }
     $glyphText(file_get_contents($file), $at, 'css');

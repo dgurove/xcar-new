@@ -1,0 +1,49 @@
+@layer components {
+  .arrive-bar { display: inline-block; height: .8em; vertical-align: middle; border-radius: var(--radius-pill); }
+  .arrive--ghost, .arrive--reading { cursor: default; }
+  /* Ход — строкой в первой ячейке; `.cell-sub` под ценой (закупочная на телефоне) — своим чередом, справа. */
+  .arrive--ghost > td.grow > .cell-sub, .arrive--reading > td.grow > .cell-sub { display: flex; align-items: center; gap: .5rem; }
+  .arrive-progress { display: inline-flex; align-items: center; gap: .3rem; color: var(--color-accent-text); white-space: nowrap; }
+  .card.arrive--ghost, .card.arrive--reading, tr.arrive--reading > td:first-child { position: relative; overflow: hidden; }
+  .card.arrive--reading::after, tr.arrive--reading > td:first-child::after {
+    content: ''; position: absolute; inset-block: 0; width: 40%; left: -40%; pointer-events: none;
+    background: linear-gradient(to right, transparent, color-mix(in oklab, var(--color-accent) 18%, transparent), transparent);
+  }
+  .arrive.is-holding > * { opacity: 0; }
+  .arrive.is-holding { background: linear-gradient(90deg, var(--color-surface-3), var(--color-hover), var(--color-surface-3)); background-size: 200% 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .card.arrive--reading::after, tr.arrive--reading > td:first-child::after { --sweep-x: 350%; animation: sweep-x 1.6s ease-in-out infinite; }
+    .arrive.is-holding { animation: sheen 1.4s ease-in-out infinite; }
+    .arrive.is-entering { --rise: -6px; animation: rise .7s var(--ease-out) both; }
+    .arrive.is-revealed > * { animation: fade .6s ease-out both; }
+    .arrive.is-revealed .cell-name, .arrive.is-revealed .card-title { animation: arrive-glow 1.2s ease-out 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .arrive.is-entering, .arrive.is-revealed > * { animation: fade .4s ease-out both; } }
+  .arrive-progress--wait { color: var(--color-ink-muted); }
+  .arrive-meter { @apply progress-bar; display: inline-block; flex: none; width: 2.75rem; --bar-h: .25rem; background: color-mix(in oklab, var(--color-accent) 22%, transparent); }
+  .arrive-meter > span { min-width: .25rem; transition-duration: .7s; }
+  tr.arrive--offer > td:first-child::after, .card.arrive--offer::after { content: none; }
+  .arrive-counting { color: var(--color-accent-text); }
+  [data-arrive-count] { transition: color .8s ease-out; }
+  @media (prefers-reduced-motion: no-preference) {
+    .arrive-progress--wait svg { animation: breathe 1.6s ease-in-out infinite; }
+    .arrive.is-entering .arrive-type, .is-flown .arrive-type { animation: arrive-type .6s steps(14, end) .15s both; /* как есть: хореография появления строки */ }
+    .arrive--offer.is-revealed .arrive-late { animation: arrive-late .55s var(--ease-out) both; }
+    .arrive--offer.is-revealed td.arrive-late { animation-delay: 120ms; /* как есть: лесенка появления */ }
+    .arrive--offer.is-revealed td.arrive-late ~ td.arrive-late { animation-delay: 240ms; /* как есть: лесенка появления */ }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    tr.arrive.is-entering > td, tr.is-flown > td, .card.arrive.is-entering, .card.is-flown { animation: arrive-wash 1.8s ease-out 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .arrive--offer.is-revealed > * { animation: none; }
+    .arrive--offer.is-revealed .cell-name.arrive-late, .arrive--offer.is-revealed .card-title { animation: arrive-late .55s var(--ease-out) both, arrive-glow 1.2s ease-out 1; }
+    .arrive--offer.is-revealed .pill-accent { animation: pill-bump .9s var(--ease-out) .4s 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .arrive--offer.is-revealed .arrive-late { animation: fade .4s ease-out both; } }
+  span.arrive-type:not(.fit-core) { display: inline-flex; }
+  @keyframes arrive-glow { 0% { background-color: var(--color-accent-soft); box-shadow: 0 0 0 3px var(--color-accent-soft); border-radius: var(--radius-s); } 100% { background-color: transparent; box-shadow: 0 0 0 3px transparent; } }
+  @keyframes arrive-wash { 0%, 25% { background-color: var(--color-accent-soft); } 100% { background-color: transparent; } }
+  @keyframes arrive-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes arrive-late { from { opacity: 0; translate: 0 3px; } }
+}

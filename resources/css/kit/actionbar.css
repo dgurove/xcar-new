@@ -1,0 +1,62 @@
+@layer components {
+  /* «Удалить черновик» в плашке модератора уступает место «Сохранить изменения»: втроём не влезают на телефоне. */
+  .action-bar:has([data-save-bar-button]:not([hidden])) .draft-delete { display: none !important; }
+  /* «Сохранить изменения» в карточке строки: липнет к низу карточки, пока есть несохранённое (save_bar_controller). */
+  .save-bar { @apply sticky bottom-0 z-10 -mx-4 bg-surface px-4 pb-3 pt-3; animation: sheet-up var(--dur) var(--ease-out) both; }
+  .save-bar--page { @apply mx-0 bg-transparent px-0 pb-0; bottom: calc(var(--bottom-edge) + .75rem); }
+  @media (min-width: 768px) { .save-bar--page { bottom: calc(var(--bottom-edge) + 1.5rem); } }
+  .bar-btn { @apply icon-btn icon-btn-bare; --b: 2rem; }
+  @media (pointer: coarse) { .bar-btn { --b: 2.5rem; } }
+  /* Стрелки ‹ › полосы — узкие: высота та же, ширина меньше (место счётчику и состоянию). */
+  .bar-btn.bar-btn-s { width: 1.75rem; }
+  @media (pointer: coarse) { .bar-btn.bar-btn-s { width: 2rem; } }
+  /* Кнопки полосы окна — плашками, как панель iOS 26: `.bar-group` капсулой, «×» отдельным кружком. Поля у капсулы нет: с одной
+     кнопкой она ровный круг, как «×». Значок — от роста кнопки, у узких стрелок он тот же, что у соседей. */
+  .bar-group { display: inline-flex; align-items: center; height: var(--btn-s); border-radius: var(--radius-pill); @apply surface-control; }
+  .bar-group--tools:not(:has(.bar-btn)) { display: none; }
+  .bar-group .bar-btn, .bar-solo { --b: var(--btn-s); --b-i: 58cqh; color: var(--control-ink); }
+  .bar-group .bar-btn.bar-btn-s { width: 2rem; }
+  .bar-solo { @apply surface-control; }
+  /* Кнопки снизу окна — парящей плашкой: письмо (`x-mail.dock`) и просмотр документа. Пальцу 52, мышью 44. */
+  .dock { @apply surface-glass; display: flex; padding-inline: .375rem; border-radius: var(--radius-pill); pointer-events: auto; }
+  .dock-btn { @apply icon-btn; --b: var(--dock-b, 3.25rem); color: var(--control-ink); }
+  .dock-btn[hidden], .dock:not(:has(> .dock-btn:not([hidden]))) { display: none; }
+  @media (pointer: fine) { .dock-btn { --b: var(--dock-b, var(--hit)); } }
+  /* Кнопка плашки со словом: «Это… ⌄» у документа из чата. */
+  .dock-btn.dock-word { display: inline-flex; gap: .25rem; width: auto; container-type: normal; --b-i: 1rem; padding-inline: .75rem .5rem !important; font-size: var(--text-base); white-space: nowrap; }
+  @media (pointer: coarse) { .bar-group .bar-btn.bar-btn-s { width: var(--btn-s); } }
+  .action-bar:not(:has(> .action-bar-inner > :not([hidden], [type="hidden"], template))) { display: none; }
+
+  /* Плашка действий — парящие кнопки у правого края без подложки; запас страницы — --spacing-action. */
+  .action-bar {
+    position: fixed; inset-inline: 0; z-index: var(--z-action);
+    bottom: var(--bottom-edge);
+  }
+  /* Плашка выбора на телефоне — липким последним куском списка, а не fixed: fixed внутри прокрутки iOS рисует как вздумается. */
+  @media (max-width: 767.98px) {
+    .action-bar.action-bar--pick { position: sticky; bottom: 0; margin-inline: -1rem; margin-top: 1.5rem; }
+  }
+  .action-bar-inner { @apply flex items-center; width: 100%; max-width: var(--container-site); margin-inline: auto; padding-inline: 1rem; }
+  /* От планшета — в правом нижнем углу, по правому краю контейнера. */
+  @media (min-width: 768px) {
+    .action-bar { inset-inline: auto; bottom: calc(var(--bottom-edge) + 1.5rem); right: max(1.5rem, calc((100% - var(--container-site)) / 2 + 1.5rem)); }
+    .action-bar-inner { width: auto; max-width: none; padding: 0; }
+  }
+  @media (min-width: 1280px) { .action-bar { right: max(2rem, calc((100% - var(--container-site)) / 2 + 2rem)); } }
+}
+
+/* Плашка действий — одна на все хосты: кнопки парят, пустое место нажатий не ловит. Вне слоёв: иначе flex-1 и btn-lg разметки сильнее. */
+.action-bar { background: none; border-top: 0; pointer-events: none; }
+.action-bar-inner { justify-content: flex-end; gap: .5rem; min-height: 0; padding-block: .625rem; }
+@media (min-width: 768px) { .action-bar-inner { padding-block: 0; } }
+.action-bar-inner > * { pointer-events: auto; }
+.action-bar .btn:not(:where(dialog *)) { flex: 0 1 auto; height: var(--hit); padding-inline: 1.25rem; border-radius: var(--radius-pill); font-size: var(--text-base); box-shadow: var(--control-edge), var(--lift-float); }
+.action-bar .btn-round:not(:where(dialog *)) { flex: none; width: 3.75rem; padding-inline: 0; }
+.action-bar .btn-quiet:not(:where(dialog *)), .action-bar .btn-ghost:not(:where(dialog *)) { @apply surface-glass; }
+/* `view-transition-name` у полосы — только на время перехода: такой элемент — корень подложки, и стекло кнопок размывало пустоту. */
+html:active-view-transition .action-bar { view-transition-name: actionbar; }
+html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-theme-switch]:active-view-transition .action-bar { view-transition-name: none; }
+@layer components {
+  .dock-btn .mail-dock-out, .dock-btn.is-archived .mail-dock-in { display: none; }
+  .dock-btn.is-archived .mail-dock-out { display: block; }
+}

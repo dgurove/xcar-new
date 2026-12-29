@@ -4,20 +4,14 @@
     // Тема: cookie на общий домен — одна на четыре приложения и известна серверу, поэтому
     // <html class="dark"> и цвет полосы приходят готовыми, без мигания и без подмены мета Turbo.
     $theme = in_array(request()->cookie('theme'), ['dark', 'light'], true) ? request()->cookie('theme') : null;
-    // Цвет строки состояния до первой отрисовки = --color-ground в app.css, тёмная с телефона (дальше его ставит resources/js/theme.js);
+    // Цвет строки состояния до первой отрисовки = --color-ground в base/tokens.css, тёмная с телефона (дальше его ставит resources/js/theme.js);
     // расхождение ловит scripts/blade-lint.php.
     $bar = ['light' => '#f7f7f7', 'dark' => '#000000'];
     // Замок менеджера: состояние и конец окна — свежие на каждой странице (узел замка постоянный и сам их не обновит).
     // Окно замка — только на хосте, открытом человеку: на чужом его встречает стена, а /lock там закрыт.
     // Вид приложения одного раздела — того, чьи экраны в нём (20.11.2026, владелец: «блоки во всю ширину»): XCAR Mail — CRM, XCAR Chat —
-    // CRM сотруднику и сайт остальным (`Chat::staffView`); правила `.surface-crm|site` (края, плотность) действуют и там.
-    $skin = match ($surface) {
-        \App\Support\Surface::Mail => ' surface-crm',
-        \App\Support\Surface::Chat => \App\Chats\Chat::staffView(auth()->user()) ? ' surface-crm' : ' surface-site',
-        \App\Support\Surface::Pay => \App\Billing\PayView::staff() ? ' surface-crm' : ' surface-site',
-        \App\Support\Surface::Tasks => \App\Notifications\TasksView::staff() ? ' surface-crm' : ' surface-site',
-        default => '',
-    };
+    // CRM сотруднику и сайт остальным (`Chat::staffView`); правила `.surface-crm|site` (края, плотность) действуют и там. Стили и скрипты — своей сборкой (`Support\Bundle`).
+    $skin = \App\Support\Bundle::skin() === $surface->value ? '' : ' surface-'.\App\Support\Bundle::skin();
     $lock = $surface->opensFor(auth()->user()) ? \App\Users\Access\Lock::state() : null;
     // Одно устройство без полной защиты: окна нет, панель только слушает «вошли с другого».
     $lock ??= \App\Users\Access\Lock::lite(auth()->user()) && \App\Users\Access\Lock::token(request()) ? 'single' : null;
@@ -39,7 +33,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="rendered-at" content="{{ now()->timestamp }}">
     @auth @if (config('xcar.net_probes'))<meta name="net-probes" content="{{ json_encode(config('xcar.net_probes')) }}">@endif @endauth
-    <meta name="build" content="{{ \App\Http\Pwa\PwaController::build() }}">
+    <meta name="build" content="{{ \App\Support\Bundle::build() }}">
     {{-- Спрайт значков для `lib/icon.js` (тот же адрес с версией, что у `x-ui.icon`). --}}
     <meta name="icons" content="{{ \App\Support\Icons::url() }}">
     @if (config('xcar.mercure.subscriber_key'))
@@ -50,7 +44,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     {{-- Строка состояния полностью прозрачная (23.12.2026, владелец: «без всяких заливок и блюров»): страница уходит под часы, своего там
          ничего не рисуем. Глухую `default` не ставить. Муть под часами на iOS 27.0–27.2 рисует система (WebKit 324438, исправлено в 27.3).
-         Документ с этой метой короче экрана, лечит высота в standalone (блок «каркас» в app.css). iOS читает мету только при
+         Документ с этой метой короче экрана, лечит высота в standalone (`kit/shell.css`). iOS читает мету только при
          добавлении на экран «Домой». --}}
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ $surface->short() }}">
@@ -192,7 +186,7 @@
             setTimeout(fail, 8000);
         })();
     </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(\App\Support\Bundle::entries())
 </head>
 <body data-controller="{{ trim('pwa '.$attributes->get('data-controller')) }}" data-nav-tab="{{ \App\Support\Nav::currentTab(auth()->user()) }}" {{ $attributes->except('data-controller')->merge(['class' => 'antialiased surface-'.$surface->value.$skin.(request()->attributes->get('chat-page') ? ' chat-open' : '').(request()->attributes->get('chat-car') ? ' chat-with-car' : '').(request()->attributes->get('chats-wide') ? ' chats-wide' : '')]) }}>
     {{ $slot }}

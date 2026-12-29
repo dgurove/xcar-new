@@ -35,6 +35,14 @@ final class ClientFailed extends Message
                 return;
             }
             $user = $request->user();
+            // Контроллера нет в сборке приложения (`resources/js/core/stimulus.js`, 29.12.2026): экран догрузил его сам, но папка не та.
+            if (($data['kind'] ?? null) === 'bundle') {
+                NotifyOwner::dispatch(new self(array_values(array_filter([
+                    'Контроллеры: '.($data['frame'] ?? '?'), $request->getHost().$data['url'], $user ? $user->name.' (#'.$user->id.')' : 'Гость',
+                ])), 'Скрипт не из этой сборки'));
+
+                return;
+            }
             NotifyOwner::dispatch(new self(array_values(array_filter([
                 ($data['kind'] ?? 'frame') === 'form' ? 'Отправка формы' : 'Фрейм '.($data['frame'] ?: 'без имени'),
                 'GET '.$data['url'].' → '.($data['status'] ?? 'без ответа'),

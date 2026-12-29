@@ -6,6 +6,8 @@
      один popover на ленту. --}}
 @props(['chat' => null, 'messages', 'user', 'tall' => false, 'screen' => false, 'open' => null, 'readonly' => false, 'firstUnread' => 0, 'more' => false, 'greet' => true])
 @php
+    // Гостю с перепиской («Контакты») чат приходит со сборкой сайта: в гостевой его нет.
+    \App\Support\Bundle::current() === 'guest' && \App\Support\Bundle::use('site');
     $readonly = $readonly || ($chat && $user && ! $chat->canPost($user));
     // Менеджер в чате своей идущей сделки (10.12.2026, `x-chat.doc-ask`): фото и файлы — сначала «Это точно не реквизиты?».
     $askHref = ! $readonly && $chat && $user && $chat->user_id === $user->id && ! $chat->isCounterpart($user) && \App\Chats\Actions\FileToDeal::dealOf($chat)

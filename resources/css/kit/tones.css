@@ -1,0 +1,43 @@
+@layer components {
+  /* Число тревоги — кружком в углу, как у остальных кнопок шапки: белый кружок с красной цифрой на красной кнопке. */
+  .alarm-btn .alarm-badge { background: var(--color-on-tint); color: var(--color-danger); }
+  .pill-count-danger .nums { color: var(--color-danger); opacity: 1; }
+  /* Бейдж нового в пилюле: на лаймовой текущей лаймовый пропадал — инверсия, как у текущего таба. */
+  .pill .badge { --badge-h: 1.125rem; }
+  .pill .badge:empty { display: none; }
+  .pill[aria-current="true"] .badge, .pill[aria-current="page"] .badge { background: var(--color-on-tint); color: var(--color-accent); }
+  /* Число у пилюли обновляется потоком (оценили — «Без цены» минус один); ноль — пусто. */
+  [data-pill-count]:empty { display: none; }
+  .segment .nums { color: var(--nums-ink, var(--color-ink-muted)); }
+  .segment .badge { --badge-h: 1.125rem; }
+  .segment .badge:empty { display: none; }
+  .segment a[data-alert] .nums { color: var(--color-urgent); }
+  /* Счётчик кнопки ряда — красной капсулой внутри кнопки, как у папки в Почте iOS. */
+  .header .header-row .header-btn .badge { height: 1.25rem; min-width: 1.25rem; padding-inline: .4375rem; background: var(--color-danger);
+    font-family: ui-rounded, var(--font-sans); font-size: var(--text-sm); line-height: 1; overflow: hidden; }
+  .header .header-row .header-btn:not(.header-btn-square) .badge { top: 50%; inset-inline-end: .5rem; transform: translateY(-50%); }
+  @media (max-width: 1099.98px) {
+    .header .header-row .header-btn:not(.header-btn-square) .badge { position: static; transform: none; margin-inline-start: .375rem; }
+    .header .header-row .header-btn:not(.header-btn-square):has(> [data-badge] > .badge) { padding-inline: .5rem; gap: 0; }
+  }
+  .header .header-row .header-btn-square:has(.badge) { width: auto; padding-inline: .5rem .3125rem; gap: .3125rem; }
+  .header .header-row .header-btn-square .badge { position: static; }
+  .header .header-row .alarm-btn .badge { background: var(--color-on-tint); color: var(--color-danger); }
+  .tab[aria-current="page"] .badge { background: var(--color-ink); color: var(--float-bg); }
+  /* Счётчики CRM — красные, и на текущем разделе. */
+  .surface-crm .tabbar .badge, .surface-crm .tabbar .tab[aria-current="page"] .badge,
+  .surface-crm .header .badge, .surface-crm .header [aria-current="page"] .badge { background: var(--color-danger); color: var(--color-on-tint); }
+  .surface-site .badge, .surface-site .tabbar .tab[aria-current="page"] .badge, .surface-site .header [aria-current="page"] .badge { background: var(--color-danger); color: var(--color-on-tint); }
+  .surface-site .pill[aria-current="true"] .badge, .surface-site .pill[aria-current="page"] .badge { background: var(--color-on-tint); color: var(--color-danger); }
+  /* «Горит» — сама красная кнопка: её счётчик белый с красным, как был. */
+  .surface-crm .header .alarm-btn .alarm-badge { background: var(--color-on-tint); color: var(--color-danger); }
+  .pill[data-tone="fresh"][aria-current="true"] { background: var(--color-fresh); color: var(--color-on-tint); }
+  .pill[data-tone="hot"][aria-current="true"] { background: var(--color-urgent); color: var(--color-on-tint); }
+  .pill[data-tone="urgent"][aria-current="true"] { background: var(--color-fire); color: var(--color-on-tint); }
+  .pill[data-tone="markdown"][aria-current="true"] { background: var(--color-yellow); color: var(--color-on-yellow); }
+  .pill[data-tone="loss"][aria-current="true"], .pill[data-tone="danger"][aria-current="true"] { background: var(--color-danger); color: var(--color-on-tint); }
+  .pill[data-tone="fresh"][aria-current="true"] .badge { color: var(--color-fresh); }
+  .pill[data-tone="hot"][aria-current="true"] .badge { color: var(--color-urgent); }
+  .pill[data-tone="urgent"][aria-current="true"] .badge { color: var(--color-fire); }
+  .pill[data-tone="loss"][aria-current="true"] .badge, .pill[data-tone="danger"][aria-current="true"] .badge { color: var(--color-danger); }
+}

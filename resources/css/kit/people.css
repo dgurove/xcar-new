@@ -1,0 +1,49 @@
+@layer components {
+  /* Множитель опоздавшего покупателя виден только там, где правило включено галкой. */
+  .buyer-rule:has(input[name="buyer_pays_late"]:not(:checked)) [data-late] { display: none !important; }
+  /* Ссылка админа: блок «для покупателя» виден только при роли «покупателю». */
+  .invite-form:has(select[name="role"] option:checked:not([value="buyer"])) [data-buyer] { display: none !important; }
+  .invite-form:has(input[name="mode"][value="link"]:checked) [data-person],
+  .invite-form:has(input[name="mode"][value="person"]:checked) [data-link] { display: none !important; }
+  .people-access:has(input[data-people-field="access"][value="none"]:checked) .people-access-open,
+  .people-access:has(input[data-people-field="access"][value="open"]:checked) .people-access-none { display: none; }
+  .invite-form:has(input[name="access"][value="none"]:checked) [data-access-open],
+  .invite-form:has(input[name="access"][value="open"]:checked) [data-access-none] { display: none !important; }
+  .invite-form:has(select[name="role"] option[value="buyer"]:checked) [data-once] { display: none !important; }
+  .invite-form:has(select[name="role"] option:checked:not([value="moderator"])) [data-crm] { display: none !important; }
+  .invite-form:has(select[name="role"] option:checked:not([value="manager"])) [data-managers] { display: none !important; }
+  .invite-form:has(select[name="role"] option:checked:not([value="supplier"])) [data-supplier] { display: none !important; }
+  .invite-form:has(select[name="role"] option[value="supplier"]:checked) [data-contact] { display: none !important; }
+  .user-form:has(input[name="roles[]"][value="moderator"]:not(:checked)) [data-crm] { display: none !important; }
+  .user-form:has(input[name="roles[]"][value="manager"]:not(:checked)) [data-managers] { display: none !important; }
+  .user-form:has(input[name="roles[]"][value="supplier"]:not(:checked)) [data-supplier] { display: none !important; }
+  .user-form:has(input[name="roles[]"][value="super_buyer"]:not(:checked)) [data-super] { display: none !important; }
+  /* «Кому передать покупателей» — только когда «Менеджер» сняли. */
+  .user-form:has(input[name="roles[]"][value="manager"]:checked) [data-transfer] { display: none !important; }
+  .row.buyer-row { position: relative; }
+  .buyer-pick::before { content: ''; position: absolute; inset: 0; }
+  .buyer-tels { position: relative; z-index: 1; }
+  /* Выбор человека: список и «+ Новый» — две панели одной шторки. */
+  .people-sheet[open] { overflow: hidden; }
+  .people-panes { display: grid; grid-template-columns: 100% 100%; flex: 1 1 auto; min-height: 0; overflow-x: clip; }
+  .people-panes > * { grid-row: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-bottom: 1rem;
+    transition: translate var(--dur-slow) var(--ease-sheet), visibility 0s linear var(--dur-slow); }
+  .people-list-pane { grid-column: 1; }
+  .people-option.is-off { opacity: .45; cursor: default; }
+  .people-new-pane { grid-column: 2; visibility: hidden; }
+  .people-panes.is-new > * { translate: -100% 0; }
+  .people-panes.is-new .people-new-pane, .people-panes:not(.is-new) .people-list-pane { visibility: visible; transition-delay: 0s; }
+  .people-panes.is-new .people-list-pane { visibility: hidden; }
+  .people-panes--only { grid-template-columns: 100%; }
+  .people-panes--only .people-new-pane { grid-column: 1; visibility: visible; }
+  .people-new[data-mode="link"] :is(.people-person, .people-person-label),
+  .people-new[data-mode="person"] .people-link-label { display: none; }
+  .people-done-mark { @apply flex size-14 items-center justify-center rounded-full bg-accent text-on-tint; }
+  .people-value { display: flex; align-items: center; justify-content: space-between; gap: .25rem; min-width: 0; cursor: pointer; text-align: left; }
+  .people-value > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .buyer-kinds { display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)); gap: .375rem; container: buyer-kinds / inline-size; }
+  .buyer-kind { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; width: 100%; height: 100%; padding: .625rem; border-radius: var(--radius-m); background: var(--color-surface-2); text-align: left; cursor: pointer; }
+  @media (max-width: 359px) { .buyer-kinds { grid-template-columns: minmax(0, 1fr); } .buyer-kind { flex-direction: row; align-items: center; } }
+  @container buyer-kinds (min-width: 38rem) { .buyer-kind { flex-direction: row; align-items: center; gap: .625rem; } }
+  .buyer-kind { @apply press-veil; }
+}

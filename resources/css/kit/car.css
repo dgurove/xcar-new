@@ -1,0 +1,108 @@
+@media (min-width: 640px) { html.is-embedded .car-pill-photo { width: 2.25rem; } }
+@layer components {
+  .scan-failed { color: var(--color-urgent); }
+  .tag.vincode { padding-right: 7px; }
+  .tag.vincode, .tag.ref-line { align-items: center; }
+  .vincode { cursor: pointer; position: relative; }
+  @media (hover: hover) { .vincode:hover > svg { color: var(--color-ink); } }
+  .car-links, .row-alert { display: inline-flex; flex-shrink: 0; margin-left: .3em; vertical-align: -.15em; }
+  span.pill.pill-plain:not(.car-head *) { font-weight: 400; }
+  .vendor-logo { @apply inline-flex shrink-0 items-center justify-center overflow-hidden select-none; width: 1.2em; height: 1.2em; border-radius: 23%; vertical-align: -.22em; container-type: size; }
+  .vendor-logo img { @apply size-full object-contain; }
+  .vendor-logo.is-letter { @apply bg-surface-3 font-semibold text-ink-muted; }
+  .vendor-logo.is-letter > span { font-size: 62cqh; line-height: 1; }
+  .vendor-name { @apply inline-flex min-w-0 max-w-full items-center; gap: .4em; vertical-align: bottom; }
+  .vendor-name-text { @apply truncate; }
+
+  .tag.vendor-name { padding-left: 4px; }
+  .vendor-ref { display: inline-flex; align-items: baseline; gap: .5em; min-width: 0; max-width: 100%; }
+  .vendor-ref > .row-signal, .ref-line > .row-signal { margin-left: -.25em; align-self: center; vertical-align: middle; }
+  /* У `.ref-line` в строке телефона зазора нет (gap 0) — таймеру свой отступ, иначе он прилипает к цифрам. */
+  .ref-line > .row-signal { margin-left: .25em; }
+  .vendor-ref:has(> .row-signal) .vincode-ico, .ref-line:has(> .row-signal) .vincode-ico { display: none; }
+  .vendor-ref > .row-signal { width: 0; overflow: visible; }
+  .vendor-ref:has(> .binding-fit) { display: flex; width: 100%; }
+  .vendor-ref > .binding-fit { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; height: 1lh; overflow: hidden; align-items: baseline; margin-left: calc(1rem - .5em); color: var(--color-danger); }
+  @media (width < 40rem) { .vendor-ref > .binding-fit { display: none; } }
+  .vendor-ref > .row-signal > svg { flex: none; }
+  /* Один логотип без номера — опорной линии текста нет, и коробка вставала выше строки: по середине. */
+  .vendor-ref:has(> .vendor-tip:only-child) { vertical-align: middle; }
+  .vendor-ref > .vendor-tip, .ref-line > .vendor-tip, .vincode > svg, .place > svg, .status-cell::before { align-self: center; }
+  .vendor-pick { align-self: center; color: var(--color-accent-text); white-space: nowrap; }
+  .vendor-tip { position: relative; display: inline-flex; line-height: 1; cursor: default; -webkit-tap-highlight-color: transparent; }
+  .vendor-tip::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + .375rem); top: 50%; z-index: 5; translate: 0 -50%;
+    padding: .25rem .5rem; border-radius: var(--radius-s); background: var(--color-ink); color: var(--color-surface);
+    font-size: var(--text-xs); line-height: 1.2; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity var(--dur-fast);
+  }
+  .vendor-tip:focus-visible::after, .vendor-tip:focus::after { opacity: 1; }
+  @media (hover: hover) { .vendor-tip:hover::after { opacity: 1; } }
+  .vendor-tip:focus { outline: none; }
+  /* Логотип страховой с номером убытка (x-park.ref): пробел между ними, вместе не разрываются. */
+  .ref-line { display: inline-flex; align-items: baseline; gap: .25em; white-space: nowrap; }
+  .ref-line .vendor-logo { vertical-align: 0; }
+  .cat-icon { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .3em; vertical-align: -.25em; --cat: oklch(0.70 0.07 var(--cat-h)); color: color-mix(in oklab, var(--cat) 75%, transparent); }
+  .dark .cat-icon { color: color-mix(in oklab, var(--cat) 80%, transparent); }
+  .cat-passenger { color: color-mix(in oklab, var(--color-accent) 45%, transparent) !important; }
+  .cat-unknown { color: var(--color-ink-muted) !important; opacity: .7; }
+  .cat-light { --cat-h: 190; }
+  .cat-truck { --cat-h: 225; }
+  .cat-long { --cat-h: 255; }
+  .cat-trailer { --cat-h: 285; }
+  .cat-special { --cat-h: 210; }
+  .cat-moto { --cat-h: 310; }
+  /* Госномер (x-ui.plate): шрифт и базовая линия текста; инлайн, а не flex — иначе плашка садится выше соседей. */
+  .plate { display: inline; white-space: nowrap; border-radius: .25em; background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-edge); padding: .1em .15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+  .scan { display: flex; flex-direction: column; min-height: calc(100dvh - 6.5rem - var(--safe-top) - var(--safe-bottom)); }
+  .scan > form { display: flex; flex-direction: column; flex: 1; }
+
+  @media (min-width: 640px) { .scan { min-height: min(32rem, calc(100dvh - 12rem)); } }
+
+  /* Кнопка с искрой — белая, при наведении лаймовая: глагол, но не главный на экране. */
+  .scan-spark { color: var(--color-ink); transition: color var(--dur-fast); }
+  @media (hover: hover) { .scan-spark:hover { color: var(--color-accent-text); } }
+  .scan-spark:focus-visible { color: var(--color-accent-text); }
+
+  .scan .list-head:first-child, .scan form > .list-head:first-of-type { @apply pt-1; }
+  .car-field-box { @apply flex items-center gap-1.5; padding-block: 0 !important; }
+  .car-field-text { @apply min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-muted; font-size: var(--text-input); min-height: var(--hit); }
+  .car-field-mark { @apply shrink-0 text-accent-text; }
+  .car-field-clear { @apply icon-btn icon-btn-s icon-btn-bare; margin-right: -.25rem; }
+  .car-field-mark[hidden], .car-field-clear[hidden], .car-field-hints[hidden] { display: none; }
+  .car-field-hints { display: flex; flex-direction: column; }
+  .car-field-hint { @apply relative flex min-w-0 flex-col justify-center px-4 py-2 text-left; min-height: 3.25rem; @apply hairline; --hair-start: 1rem; @apply row-veil; }
+  .stay { --stay-bg: var(--color-surface-2); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "where money" "term term"; align-items: baseline; gap: .5rem .75rem; border-radius: var(--radius-l); background: var(--stay-bg); padding: .75rem .875rem; }
+  .stay--light { --stay-bg: var(--color-surface); }
+  .stay--nomoney { grid-template-areas: "where where" "term term"; }
+  .stay-where { grid-area: where; min-width: 0; }
+  .stay-money { grid-area: money; display: flex; align-items: baseline; justify-content: flex-end; }
+  .stay-term { grid-area: term; display: flex; flex-direction: column; gap: .5rem; }
+  .stay-place { @apply min-w-0; }
+  .stay-sum { @apply inline-flex items-center gap-0.5 whitespace-nowrap font-semibold; }
+  .stay-sum:hover { @apply text-accent-text; }
+  .stay-track { @apply relative flex h-3.5 items-center; }
+  .stay-line { @apply absolute inset-x-[5px] h-[3px] rounded-full bg-accent; }
+  .stay-line.is-wait { background: repeating-linear-gradient(90deg, var(--color-ink-dim) 0 4px, transparent 4px 8px); }
+  .stay-dot { @apply absolute left-0 size-[11px] rounded-full bg-accent; box-shadow: 0 0 0 3px var(--stay-bg); }
+  .stay-dot + .stay-dot { left: auto; right: 0; }
+  .stay-dot.is-now { background: var(--stay-bg); box-shadow: var(--ring-pick), 0 0 0 3px var(--stay-bg); }
+  .stay-dot.is-hollow { background: var(--stay-bg); box-shadow: inset 0 0 0 2px var(--color-ink-dim), 0 0 0 3px var(--stay-bg); }
+  .stay-dates { @apply flex items-baseline justify-between gap-2 text-sm text-ink-muted; }
+  .stay-dates > * { @apply min-w-0 flex-1; }
+  .stay-dates > .stay-days { @apply flex-none text-center font-semibold text-ink; }
+  /* Дверь в слое компонентов, а не утилитой в разметке: правила мест ниже её поправляют. */
+  .car-pill-door { @apply car-pill; }
+  .car-pill-bar { flex: none; align-self: center; width: 2px; height: 2.25rem; border-radius: var(--radius-pill); background: var(--color-ink-muted); }
+  .car-pill-photo { flex-shrink: 0; width: 2.25rem; height: 2.25rem; overflow: hidden; border-radius: var(--radius-xs); background: var(--color-surface-3); }
+  .car-pill-photo img, .car-pill-photo svg { width: 100%; height: 100%; object-fit: cover; }
+  .car-pill-text { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+  .car-pill-line { display: flex; align-items: baseline; gap: .5rem; min-width: 0; }
+  .car-pill-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .car-pill-end { flex: none; margin-left: auto; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .car-pill-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--color-ink); line-height: 1.25rem; }
+  .car-pill-sub + .car-pill-line { line-height: 1.25rem; }
+  .car-pill--compact .car-pill-bar { height: 1.75rem; }
+  .car-pill--compact .car-pill-photo { width: 1.75rem; height: 1.75rem; border-radius: var(--radius-xs); }
+}

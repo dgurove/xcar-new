@@ -1,0 +1,9 @@
+@layer components {
+  /* Схема парковки (x-park.yard-plan): единицы SVG — метры, размеры шрифта в px — метры схемы. */
+  .plan { display: block; width: 100%; height: auto; font-family: var(--font-ui); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .plan text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .spot { transition: opacity var(--dur-fast); }
+  .spot.is-picked, .plan.is-lifting .spot.is-picked { opacity: 1; }
+  .spot.is-picked text, .spot.is-over text { fill: var(--color-on-tint); }
+  .plan.is-dragging, .plan.is-dragging .spot { cursor: grabbing; }
+}

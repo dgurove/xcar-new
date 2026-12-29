@@ -1,0 +1,43 @@
+/* Гость: вход, оплата по ссылке, анкеты и QR, контакты, документы. Общего кита здесь нет — только названные файлы.
+   Порядок строк — порядок правил: у равных по силе выигрывает нижнее. */
+@import "tailwindcss" source(none);
+@import "../base/tokens.css";
+@import "../base/doors.css";
+@import "../base/reset.css";
+@import "../base/icons.css";
+
+@import "../kit/shell.css";
+@import "../kit/buttons.css";
+@import "../kit/fields.css";
+@import "../kit/menu.css";
+@import "../kit/list.css";
+@import "../kit/blank.css";
+@import "../kit/avatar.css";
+@import "../kit/pay.css";
+@import "../kit/date.css";
+@import "../kit/pickup.css";
+@import "../kit/sheet.css";
+@import "../kit/status.css";
+@import "../kit/fieldset.css";
+@import "../kit/header.css";
+@import "../kit/tabbar.css";
+@import "../kit/telegram.css";
+@import "../kit/lock.css";
+@import "../kit/auth.css";
+@import "../kit/press.css";
+
+@import "../guest/pay.css";
+@import "../guest/pickup.css";
+
+@source "../../views/auth";
+@source "../../views/errors";
+@source "../../views/site/pages";
+@source "../../views/site/pickup";
+@source "../../views/site/pay";
+@source "../../views/site/offline.blade.php";
+@source "../../views/components/ui";
+@source "../../views/components/errors";
+@source "../../views/components/legal";
+@source "../../views/components/pickup";
+@source "../../views/components/telegram";
+@custom-variant dark (&:where(.dark, .dark *));

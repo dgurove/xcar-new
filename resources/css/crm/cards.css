@@ -1,0 +1,35 @@
+@layer components {
+  /* CRM, «Оцененные» и «Публикация» плитками и строками: галочка выбора пачкой видна всегда. */
+  .card-check--on { display: block; }
+  .card:has(.card-check--on input:checked) { box-shadow: var(--ring-pick); }
+  [data-pick-mode]:not([data-selecting]) .card-check--on { display: none; }
+}
+
+.surface-crm .cards .card-marks, .surface-park .cards .card-marks { flex-wrap: nowrap; overflow: hidden; }
+.surface-crm .cards .card-marks:empty, .surface-park .cards .card-marks:empty { display: none; }
+.surface-crm .cards--list .garage-money { margin: 0 0 0 auto; text-align: right; }
+/* Строки CRM и стоянки — сгруппированным списком. */
+.surface-crm .cards--list, .surface-park .cards--list { gap: 0; overflow: clip; @apply surface-group; }
+.surface-crm .cards--list > .card, .surface-park .cards--list > .card { border-radius: 0; }
+.surface-crm .cards--list > .card + .card, .surface-park .cards--list > .card + .card { @apply hairline; --hair-start: var(--sep-l); --hair-end: var(--sep-r); }
+.surface-crm .cards--grid > .card:has(> .card-action), .surface-park .cards--grid > .card:has(> .card-action) {
+  --card-areas: "media media" "body body" "extra extra" "aside aside" "place action"; --card-rows: auto auto auto 1fr auto;
+  --aside-self: start; --aside-align: start; --aside-pad: .375rem .75rem 0;
+}
+@media (min-width: 640px) {
+  .surface-crm .cards:not(.cards--list) > .card:has(> .card-action), .surface-park .cards:not(.cards--list) > .card:has(> .card-action) {
+    --card-areas: "media media" "body body" "extra extra" "aside aside" "place action"; --card-rows: auto auto auto 1fr auto;
+    --aside-self: start; --aside-align: start; --aside-pad: .375rem .75rem 0;
+  }
+}
+.card-city { min-width: 0; max-width: 10rem; order: 2; }
+.card-city .place-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Цена плитки CRM — слева, город всегда своей строкой под ней (26.12.2026, владелец: «давай везде слева»): рядом он вставал то справа, то ниже. */
+.surface-crm .cards--grid .card-aside { justify-self: stretch; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: .125rem .5rem; text-align: left; }
+.surface-crm .cards--grid .card-city { flex: 0 0 100%; max-width: 100%; }
+@media (min-width: 640px) {
+  .surface-crm .cards:not(.cards--list) .card-aside { justify-self: stretch; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: .125rem .5rem; text-align: left; }
+  .surface-crm .cards:not(.cards--list) .card-city { flex: 0 0 100%; max-width: 100%; }
+}
+.surface-crm .card-marks, .surface-park .card-marks { top: .5rem; left: .5rem; gap: .25rem; }
+.surface-crm .card-marks .mark, .surface-park .card-marks .mark { font-size: var(--text-2xs); padding-block: 2px; padding-inline: .375rem; }

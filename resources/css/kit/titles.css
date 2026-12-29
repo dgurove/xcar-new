@@ -1,0 +1,55 @@
+html.is-embedded .header, html.is-embedded #tabbar, html.is-embedded .footer, html.is-embedded .impersonation, html.is-embedded .back-title { display: none !important; }
+@layer components {
+  /* Строка заголовка и тулбар: чипы и «⋯» — ростом с кнопками, 36. */
+  .head-actions .pill, .title-actions .pill, .head-title .pill { --pill-h: var(--btn-s); }
+  .head-actions .btn-s, .title-actions .btn-s { padding-inline: .75rem; }
+  @media (max-width: 767.98px) {
+    .has-back:has(.toolbar[data-searching]) > .head-title { display: none; }
+    .has-back:has(.toolbar[data-searching]) > div:has(> .toolbar) { flex: 1 1 0; width: auto !important; margin-left: 0; }
+  }
+
+  .title-row { @apply mb-4 flex flex-wrap items-start gap-x-3 gap-y-2; }
+  .title-actions { @apply ml-auto flex shrink-0 items-center gap-2; }
+  .has-back.has-tools > .head-title { flex: 1 1 auto; min-width: 0; }
+  /* Зелёное число у названия вкладки — частью названия: растёт и тает вместе с ним. */
+  .big-tabs { display: flex; align-items: baseline; gap: 1rem; white-space: nowrap; font-size: var(--text-xl); font-weight: 600; line-height: 1.27; }
+  .title-row--app { flex-wrap: nowrap; align-items: center; }
+  .title-row--app .big-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .title-row--app .big-tabs::-webkit-scrollbar { display: none; }
+  @media (max-width: 639px) { .title-row--app .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
+  .title-row:has(> .big-tabs) { flex-wrap: nowrap; align-items: center; }
+  .title-row:has(> .big-tabs) > .big-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .title-row:has(> .big-tabs) > .big-tabs::-webkit-scrollbar { display: none; }
+  .title-row:has(> .big-tabs) > .title-actions { flex-shrink: 0; }
+  @media (max-width: 639px) { .title-row:has(> .big-tabs) > .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
+  .big-tab { color: var(--color-ink-muted); transition: color var(--dur-fast); -webkit-tap-highlight-color: transparent; }
+  .big-tab[aria-current] { color: var(--color-ink); }
+  /* Нажали — сразу цветом, вес меняет уже новая страница: иначе ряд дёргался до перехода (600 шире 400). */
+  .big-tab.is-picked { color: var(--color-ink); }
+  .big-tabs.is-picking .big-tab[aria-current]:not(.is-picked) { color: var(--color-ink-muted); }
+  .big-tab:not([aria-current]) { font-weight: 400; }
+  @media (hover: hover) { .big-tab:hover { color: var(--color-ink); } }
+  @media (min-width: 640px) { .big-tabs { gap: 1.5rem; font-size: var(--text-2xl); } }
+  .big-tab .tab-wheel-badge { --badge-bg: color-mix(in srgb, var(--color-ink-muted) 22%, transparent); --badge-ink: var(--color-ink-muted); }
+  .big-tab .tab-wheel-badge.big-tab-todo { @apply badge-danger; }
+  .big-tab > [data-badge] > .badge { @apply badge-danger; margin-inline-start: .35em; font-size: .5em; line-height: 1.5; padding-inline: .45em; min-width: 1.5em; vertical-align: .35em; letter-spacing: 0; }
+  .head-actions .more-pill:not(.more-pill--word), .title-actions .more-pill:not(.more-pill--word) { width: var(--btn-s); height: var(--btn-s); }
+  .title-marks { display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; vertical-align: .1em; }
+  .title-marks > .plate, .title-marks > .keys-alert, .title-marks > .car-links { margin: 0; vertical-align: baseline; }
+  .title-marks .car-links-btn { width: 1.05em; height: 1.05em; }
+  /* Значок связи, переехавший за название (группа ушла на вторую строку), — размером как в группе. */
+  .head-title > .car-links { font-size: .7em; margin-left: .45em; vertical-align: -.02em; /* низом на базовой линии — по высоте заглавных */ }
+  .title-marks .keys-alert { font-size: 1em; }
+  .head-title .title-marks { font-size: .7em; }
+  /* Значок типа ТС перед названием в шапке (как в списках, `x-ui.cat-icon`). */
+  .head-title > .cat-icon { width: 1em; height: 1em; margin-right: 0; vertical-align: -.12em; /* промежуток — пробел за ним */ }
+  .has-back > .head-title:has(> .title-marks) { flex: 1 1 0%; min-width: 0; }
+  .has-back:has(> .head-title > .title-marks) > .head-actions { align-self: flex-start; }
+
+  @media (min-width: 1400px) {
+    .has-back { position: relative; }
+    .back-title { position: absolute; right: 100%; top: 50%; translate: -.75rem -50%; }
+    /* Со строкой под названием (`sub`) — «‹» вровень с названием, а не посередине двух строк. */
+    .has-sub > .back-title { top: 1.25rem; }
+  }
+}

@@ -1,0 +1,25 @@
+@layer components {
+  /* Аватар: фото или инициалы. */
+  .avatar { @apply relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-3 text-ink-muted font-semibold select-none; }
+  .avatar img { @apply absolute inset-0 size-full object-cover; }
+  /* Система вместо человека (x-ui.system-avatar): лайм, белый значок. */
+  .avatar-system { background: var(--color-accent); color: var(--color-on-tint); }
+  .avatar.avatar-vendor { background: var(--color-surface-3); }
+  .avatar.avatar-vendor img { inset: 12%; width: 76%; height: 76%; object-fit: contain; }
+  .avatar-system > svg { flex-shrink: 0; }
+  .avatar-xcar { background: var(--color-chrome); }
+  .avatar.is-online { position: relative; overflow: visible; }
+  .avatar.is-online img { border-radius: 50%; }
+  .avatar.is-online::after { content: ''; position: absolute; right: 0; bottom: 0; @apply dot; --dot: 10px; --dot-bg: var(--color-accent); box-shadow: 0 0 0 2px var(--color-bar); }
+  .avatar-hue-1 { --hue: 25; }
+  .avatar-hue-2 { --hue: 70; }
+  .avatar-hue-3 { --hue: 130; }
+  .avatar-hue-4 { --hue: 190; }
+  .avatar-hue-5 { --hue: 240; }
+  .avatar-hue-6 { --hue: 290; }
+  .avatar-hue-7 { --hue: 330; }
+  .avatar-hue-8 { --hue: 100; }
+  .avatar-hue-1, .avatar-hue-2, .avatar-hue-3, .avatar-hue-4, .avatar-hue-5, .avatar-hue-6, .avatar-hue-7, .avatar-hue-8 {
+    background: oklch(var(--avatar-bg) var(--hue)); color: oklch(var(--avatar-ink) var(--hue));
+  }
+}

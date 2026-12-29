@@ -1,0 +1,102 @@
+@layer components {
+  .valuation-body { @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto; overscroll-behavior: contain; }
+  .valuation-sources .row { @apply w-full cursor-pointer; }
+  .valuation-mode { margin-bottom: .75rem; }
+  .valuation-scroll.is-busy { opacity: .45; pointer-events: none; transition: opacity var(--dur-fast); }
+  .valuation-sources[hidden] ~ .valuation-history-frame { display: none; }
+  .valuation-history-head { margin-top: 1.5rem; }
+  .valuation-run > summary { list-style: none; cursor: pointer; }
+  .valuation-run > summary::-webkit-details-marker { display: none; }
+  .valuation-run-logos { display: flex; flex: none; gap: .25rem; font-size: 1.5rem; }
+  .valuation-run-mode { color: var(--color-ink-muted); }
+  .valuation-run-mode.is-floor { color: var(--color-accent-text); }
+  .valuation-run-when { flex: none; text-align: right; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .valuation-run-items { display: grid; padding: 0 1rem .75rem 3.25rem; }
+  .valuation-run-item { display: flex; align-items: center; gap: .75rem; min-height: 2rem; font-size: var(--text-sm); }
+  @media (hover: hover) { .valuation-run-item:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; } }
+  /* Перетащили файл в окно — источник загорается лаймом. */
+  .valuation.is-dragging .valuation-sources, .valuation.is-dragging .valuation-text { background: var(--color-accent-soft); }
+  .valuation-key { @apply hidden rounded-(--radius-s) bg-surface-3 px-1.5 py-0.5 font-sans text-xs text-ink-muted; }
+  @media (hover: hover) and (pointer: fine) { .valuation-key { @apply inline-block; } }
+  .valuation-file-icon { @apply flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-(--radius-s) bg-surface-3; }
+  .valuation-file-icon img { @apply size-full object-cover; }
+  .valuation-file-sheet { @apply text-xs; color: oklch(0.55 0.13 150); }
+  .valuation-file .valuation-mark { @apply size-6; }
+  .valuation-file[data-state="read"] .valuation-ring { @apply spin-ring; --spin-track: color-mix(in oklab, var(--color-ink) 14%, transparent); }
+  .valuation-file:not([data-state="read"]) .valuation-ring { @apply hidden; }
+  .valuation-file[data-state="done"] .valuation-tick { @apply block; animation: sf-draw var(--dur-slow) ease-out both; }
+  .valuation-file[data-state="fail"] .row-sub { color: var(--color-danger); }
+  .valuation-file[data-state="read"] .valuation-file-x, .valuation-file[data-state="done"] .valuation-file-x { @apply hidden; }
+  .valuation-file:not([data-state="done"]) .valuation-tick { @apply hidden; }
+  .valuation-note { @apply text-sm; color: var(--color-urgent); }
+  .valuation-text { @apply resize-none leading-snug; font-size: var(--text-input); min-height: 6rem; max-height: 40dvh; }
+  .valuation-steps { @apply flex flex-col gap-2.5; }
+  .valuation-step { @apply flex items-center gap-3 text-ink-muted transition-colors; }
+  .valuation-step:not([data-state="wait"]) { @apply text-ink; }
+  .valuation-step[data-state="fail"] { color: var(--color-danger); }
+  .valuation-mark { @apply relative flex size-5 flex-none items-center justify-center; }
+  .valuation-ring { @apply size-4 rounded-full; border: 2px solid color-mix(in oklab, var(--color-ink) 14%, transparent); }
+  .valuation-step[data-state="run"] .valuation-ring { @apply spin-ring; --spin-track: color-mix(in oklab, var(--color-ink) 14%, transparent); }
+  .valuation-step[data-state="done"] .valuation-ring { @apply hidden; }
+  .valuation-step[data-state="done"] .valuation-tick { @apply block; animation: sf-draw var(--dur-slow) ease-out both; }
+  .valuation-lines { @apply mt-4 max-h-[40dvh] overflow-hidden text-sm; mask-image: linear-gradient(to bottom, #000 80%, transparent); }
+  .valuation-line { @apply truncate rounded-(--radius-s) px-2 py-0.5 text-ink-muted transition-colors duration-(--dur-slow); }
+  .valuation-line.is-kept { @apply text-ink side-stripe; --side: var(--color-accent); --side-w: 3px; }
+  .valuation-ok { @apply flex-none; color: var(--color-accent); }
+  .valuation-done-body { @apply flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center; }
+
+  .valuation-done-body h3 { @apply mt-2 text-lg; }
+  .valuation-done:has(.valuation-created:not([hidden])) .valuation-done-body { @apply flex-none py-6; }
+  .valuation-created { @apply mx-4 mb-4 min-h-0 overflow-y-auto; }
+  .valuation-row .valuation-floor { @apply text-ink-muted; }
+  .valuation-row.is-pending:not(.show-floor) .valuation-floor { opacity: 0; }
+  .valuation-row.show-floor .valuation-floor { transition: opacity var(--dur-slow); }
+  /* Пока выбирают источник — шторка по содержимому; во весь рост — с началом разбора (`is-working`). */
+  .sheet-valuation:not(:has(.valuation.is-working)) { height: fit-content; }
+  @media (max-width: 639.98px) {
+    .sheet-valuation.sheet-tall:not(:has(.valuation.is-working)) { height: fit-content; max-height: 85dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-top: 1.25rem; }
+  }
+  /* Safari на iPhone считает ребёнка `flex: 1 1 0%` в шторке fit-content нулём — шторка складывалась. */
+  .sheet-valuation:not(:has(.valuation.is-working)) > .valuation,
+  .sheet-valuation:not(:has(.valuation.is-working)) .valuation-pane,
+  .sheet-valuation:not(:has(.valuation.is-working)) .valuation-body { flex: none; }
+  .valuation-pane { @apply flex min-h-0 flex-1 flex-col; }
+  .valuation-pane[hidden], .valuation-work[hidden], .valuation [hidden] { display: none; }
+  /* Этапы — по высоте содержимого; пока итога нет, строки текста под ними занимают остаток. */
+  .valuation-work { @apply flex min-h-0 flex-none flex-col overflow-y-auto pb-3; }
+  .valuation-scroll { @apply -mx-1 min-h-0 flex-1 overflow-y-auto px-1; overscroll-behavior: contain; }
+  .valuation-tabs > .segment { background: var(--float-bg); /* строки едут под ним — сплошной */ }
+  .valuation-all { @apply mb-2 ml-auto block text-sm text-accent-text; }
+  .valuation-what { @apply flex-none pt-3 text-center text-sm text-ink-muted; }
+  .valuation-what:empty { display: none; }
+  .valuation-bar { @apply flex flex-none gap-2 pt-3; }
+  .valuation-card { @apply px-4 py-2.5 transition-opacity; }
+  .valuation-card.is-off .valuation-facts, .valuation-card.is-off .valuation-gaps { opacity: .45; }
+  .valuation-card-head { @apply flex items-start gap-3 leading-snug; }
+  .valuation-card-head .row-sub { @apply mt-0.5; }
+  /* Тип ТС — своей колонкой: номер убытка встаёт ровно под название. */
+  .valuation-cat { @apply mt-0.5 flex-none; }
+  .valuation-row.row { @apply items-start; }
+  .valuation-facts { @apply mt-1.5 text-sm leading-snug text-ink-muted; }
+  /* Подозрительная сумма — своей строкой вне фактов: снятая галка их бледнит, а причина должна быть видна. */
+  .valuation-alarm { @apply mt-1 text-sm leading-snug text-danger; }
+  .valuation-facts:not(:has(span)) { display: none; }
+  .valuation-facts > span { @apply inline; }
+  .valuation-facts > span:not(:last-child)::after { content: ", "; color: var(--color-ink-muted); }
+  .valuation-facts::first-letter { text-transform: uppercase; }
+  .valuation-old { @apply text-ink-faint line-through; }
+  .valuation-new { @apply text-accent-text; }
+  .valuation-card.is-keep [data-disputed] .valuation-old { @apply text-ink no-underline; }
+  .valuation-card.is-keep [data-disputed] .valuation-new { @apply text-ink-faint line-through; }
+  .valuation-gaps { @apply mt-2 flex flex-wrap gap-2; }
+  .valuation-gaps > * { @apply min-w-0 flex-1 basis-56; }
+  .valuation-input input, input.valuation-input { @apply w-full; }
+  .valuation-input .field { @apply m-0; }
+  .valuation-input::placeholder, .valuation-input input::placeholder { text-transform: none; color: var(--color-danger); }
+  @media (max-width: 639.98px) {
+    /* Телефон: переключатель спора — узкой строкой под номером, название не съедает. */
+    .valuation-card-head { @apply flex-wrap gap-y-1.5; }
+    .valuation-card-head .valuation-choice { @apply w-full; }
+    .valuation-bar .btn { @apply whitespace-normal text-center leading-tight; }
+  }
+}
