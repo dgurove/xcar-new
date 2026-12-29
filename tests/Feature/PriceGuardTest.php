@@ -95,6 +95,25 @@ class PriceGuardTest extends TestCase
         $this->assertSame('ok', $offer->fresh()->bidZone(3800000));
     }
 
+    /** Чипы цены в CRM (29.12.2026, Андрей по Zeekr: «−10 %» уводила ниже закупочной): процент от разницы, вниз до 10 000. */
+    public function test_price_hints_cut_the_spread_not_the_price(): void
+    {
+        $hints = \App\Offers\Actions\ReturnToSale::hints(...);
+        $this->assertSame(['−5 %' => 3520000, '−10 %' => 3510000, '−50 000' => 3490000, 'Как было' => 3540000], $hints(3540000, 3240000));
+        $this->assertSame(['−10 %' => 1080000, 'Как было' => 1090000], $hints(1090000, 1050000), 'две одинаковые — одна, −50 000 ниже закупочной');
+        $this->assertSame(['−50 000' => 950000, 'Как было' => 1000000], $hints(1000000, 0), 'без закупочной разницы нет');
+        $this->assertSame([], $hints(1990000, 2166402), 'прежняя цена уже ниже закупочной');
+        foreach ([[290000, 281500], [614000, 555200], [3360000, 3240000], [12345678, 11111111]] as [$asking, $floor]) {
+            foreach ($hints($asking, $floor) as $label => $price) {
+                $this->assertGreaterThanOrEqual($floor, $price, $label);
+            }
+        }
+        // Подтверждение менеджера — той же долей, до 100 ₽: заявленная 90 000, продажи 100 000, «−5%» — 500 ₽ (10.10.2026).
+        $this->assertSame(500.0, (float) \App\Offers\Pricing::spreadOff(100000, 90000, 5));
+        $this->offer->forceFill(['asking_price' => 4000000, 'publish_price' => 3400000])->save();
+        $this->assertSame([2 => 3988000, 5 => 3970000], $this->offer->fresh()->bidDiscounts());
+    }
+
     /** «Уценка» (28.12.2026, Андрей; `Offers\Markdown`): снизили цену продажи — вопрос, ответ решает; закупочная ни при чём. */
     public function test_markdown_follows_sale_price_only(): void
     {

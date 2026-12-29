@@ -7,7 +7,7 @@
      от сделки»: письмо поставщику «не актуально» или без письма, `RefuseDeal::drop`). --}}
 @props(['offer', 'part' => 'rows'])
 @php
-    use App\Offers\{BidState, Margin, Reprice};
+    use App\Offers\{BidState, Margin, Pricing, Reprice};
     use App\Support\Money;
     $n = $offer->number;
     $floor = (int) $offer->floor_price;
@@ -36,10 +36,11 @@
         $deal = \App\Offers\Actions\RefuseDeal::lastRefused($offer);
         $paid = $deal && \App\Offers\Actions\RefuseDeal::supplierPaid($deal);
         $letter = '/work/mail/new?offer='.$n.'&template='.\App\Mail\Template::notActual()->id.'&refuse=1';
-        // Подсказки цены — от закупочной вверх: до ровных 10 000 выше неё, +5 %, +10 %, +15 % (до тысячи вверх).
-        $round = fn (float $v, int $step) => (int) (ceil($v / $step) * $step);
-        $first = $round($floor + 1, 10000);
-        $hints = [Money::nums($first) => $first] + collect([5, 10, 15])->mapWithKeys(fn ($p) => ['+'.$p.' %' => $round($floor * (100 + $p) / 100, 1000)])->all();
+        // Подсказки цены — от закупочной вверх: до ровных 10 000 выше неё, +5 %, +10 %, +15 % (вверх до 10 000, как чипы
+        // `ReturnToSale::hints`; разницы тут нет: прежняя цена ниже закупочной). Одна цена у двух — остаётся первая.
+        $round = fn (float $v) => (int) (ceil(round($v, 2) / Pricing::HINT_STEP) * Pricing::HINT_STEP);
+        $first = $round($floor + 1);
+        $hints = array_unique([Money::nums($first) => $first] + collect([5, 10, 15])->mapWithKeys(fn ($p) => ['+'.$p.' %' => $round($floor * (100 + $p) / 100)])->all());
         $value = old('asking_price', Money::nums($first));
     @endphp
     <div class="step-main" data-controller="sheet">

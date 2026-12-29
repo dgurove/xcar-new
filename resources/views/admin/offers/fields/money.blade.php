@@ -61,7 +61,7 @@
              пониже»; «в самом поле полупрозрачно старую цену, чтобы точно заметили»): прежняя цена — бледно в пустом поле, она и
              подсказки ниже — чипами под ценами, в поле «Цена продажи». --}}
         @if ($was)
-            @include('admin.offers.price-hints', ['asking' => $was, 'name' => 'asking_price'])
+            @include('admin.offers.price-hints', ['asking' => $was, 'floor' => $offer->floor_price])
         @endif
         {{-- Условие B2B, по которому страховая отдала цену (01.12.2026). --}}
         <x-offer.b2b-term :offer="$offer"/>

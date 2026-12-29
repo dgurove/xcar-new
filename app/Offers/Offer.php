@@ -1668,7 +1668,7 @@ class Offer extends Model
         }
         $out = [];
         foreach ($percents as $p) {
-            $off = (int) round($spread * $p / 100, -2);
+            $off = (int) round(Pricing::spreadOff($asking, (int) $this->declaredPrice(), $p), -2);
             // Только сумма без «Вы уверены?» (`bidZone`): кнопка не предлагает цену, что сама уйдёт в согласование.
             if ($off > 0 && $this->bidZone($asking - $off) === 'ok') {
                 $out[$p] = $asking - $off;

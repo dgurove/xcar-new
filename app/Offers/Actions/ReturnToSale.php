@@ -10,6 +10,7 @@ use App\Offers\AudienceRules;
 use App\Offers\Binding;
 use App\Offers\CarPlace;
 use App\Offers\DealState;
+use App\Offers\Margin;
 use App\Offers\Offer;
 use App\Offers\Pricing;
 use App\Offers\OfferEventType;
@@ -46,19 +47,22 @@ final class ReturnToSale
      * снова публиковать, для кого и на какой срок, или архивировать»): плашка окошка и пачка вкладки возвращают его сюда же.
      */
     /**
-     * Подсказки новой цены продажи от прежней (подтверждений не было — чаще всего дорого): «−5 %», «−10 %», «−50 000», не ниже
-     * `Pricing::MIN`; «Как было» — сама прежняя. Плашка «Без подтверждений» и «Цены» машины, что вернулась (`ReviveClosed`).
+     * Подсказки новой цены продажи от прежней (подтверждений не было — чаще всего дорого): «−5 %» и «−10 %» — доля разницы прежней цены и
+     * закупочной (`Pricing::spreadOff`), вниз до 10 000; «−50 000»; «Как было» — сама прежняя. Ниже закупочной и `Pricing::MIN` подсказки
+     * нет; две дали одну цену — остаётся последняя. Без закупочной разницы нет — и процентов тоже. Плашка «Без подтверждений» и «Цены»
+     * машины, что вернулась (`ReviveClosed`).
      *
      * @return array<string, int>
      */
-    public static function hints(int $asking): array
+    public static function hints(int $asking, int $floor): array
     {
         if ($asking <= 0) {
             return [];
         }
-        $cut = fn (float $k) => (int) (floor($asking * $k / 1000) * 1000);
+        $cut = fn (int $percent) => (int) (floor(($asking - Pricing::spreadOff($asking, $floor, $percent)) / Pricing::HINT_STEP) * Pricing::HINT_STEP);
+        $hints = ($floor > 0 && $asking > $floor ? ['−5 %' => $cut(5), '−10 %' => $cut(10)] : []) + ['−50 000' => $asking - 50000, 'Как было' => $asking];
 
-        return array_filter(['−5 %' => $cut(.95), '−10 %' => $cut(.9), '−50 000' => $asking - 50000], fn ($v) => $v >= Pricing::MIN) + ['Как было' => $asking];
+        return array_flip(array_flip(array_filter($hints, fn ($v) => $v >= Pricing::MIN && ! Margin::below($v, $floor))));
     }
 
     public static function unsold(Offer $offer): bool

@@ -117,7 +117,7 @@
                     </div>
                     @error('asking_price')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
-                @include('admin.offers.price-hints', ['asking' => $asking])
+                @include('admin.offers.price-hints', ['asking' => $asking, 'floor' => $offer->floor_price])
                 @if ($offer->floor_price)
                     <p class="flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted"><span class="nums">закупочная {{ \App\Support\Money::rub($offer->floor_price) }}</span><x-offer.margin :m="$offer->marginMark()"/></p>
                 @endif
