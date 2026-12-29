@@ -167,9 +167,8 @@
   }
   /* Колесо и просмотр фото — под часами их цвет; колесо живёт в <html>, поэтому и фон html. */
   html.wheel-open { background: var(--color-wheel); }
-  html.wheel-open .top-glass::before, html.wheel-open .top-glass::after, body.viewer-open > .top-glass::before, body.viewer-open > .top-glass::after { display: none; }
+  html.wheel-open .top-glass::before, html.wheel-open .top-glass::after { display: none; }
   html.wheel-open .top-glass { background: var(--color-wheel); }
-  .compose-title-chev { @apply text-ink-dim; }
   @keyframes title-bump { 25% { color: var(--color-accent-text); } }
   @keyframes wheel-focus {
     0%, 100% { transform: scale(var(--wheel-small)); color: var(--color-ink-muted); }

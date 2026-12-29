@@ -66,6 +66,15 @@ const GUEST = /^(auth\.(?!lock|waiting|rejected|impersonate)|errors\.|site\.(pag
 // Обёртки рисуют гостю малую часть себя (шапка без разделов, без поиска и замка) — дальше них замыкание не идёт.
 const GUEST_STOP = /^components\.(ui\.(header|tabbar|me-menu|me-sheet|docs|row-card|toolbar|more|deal-sheet|share-link|share-link-buttons)$|users\.|park\.|chat\.box|lock\.panel|search\.|push\.|purchase\.|migtorg\.|ice\.|task\.|alarm\.|telegram\.connect|deal\.|offer\.|reach\.)/;
 
+// Общая оболочка называет их всем, а рисует не каждому: условие стоит внутри (`Surface::current()`, роль), графу его не видно.
+const SITE_ONLY = 'purchase\\.intro|ice\\.dialog|deal\\.ask-sheet';
+const NEVER = {
+    crm: /^components\.(purchase\.intro|ice\.dialog)$/,
+    park: new RegExp(`^components\\.(${SITE_ONLY}|task\\.capsule|ui\\.deal-sheet)$`),
+    logistics: new RegExp(`^components\\.(${SITE_ONLY}|task\\.capsule|ui\\.deal-sheet)$`),
+    partner: new RegExp(`^components\\.((${SITE_ONLY}|task\\.capsule|ui\\.(deal-sheet|tabbar)|users\\.credentials)$|(telegram|offers-feed|whatsapp|push|migtorg|alarm|lock|search)\\.)`),
+};
+
 export function graph() {
     const V = `${ROOT}resources/views/`;
     const views = new Map(files(V, /\.blade\.php$/).map((f) => [f.slice(V.length).replace('.blade.php', '').replaceAll('/', '.'), noBlade(read(f))]));
@@ -86,18 +95,18 @@ export function graph() {
     }
     for (const [f, s] of php) if (f.startsWith('Http/')) named(s).forEach((v) => (http(f) ?? []).filter((a) => a !== 'guest').forEach((a) => seeds[a].add(v)));
 
-    const close = (from) => {
+    const close = (from, never) => {
         const seen = new Set();
         const queue = [...from];
         while (queue.length) {
             const n = queue.pop();
-            if (seen.has(n)) continue;
+            if (seen.has(n) || never?.test(n)) continue;
             seen.add(n);
             queue.push(...(deps.get(n) ?? []));
         }
         return seen;
     };
-    const uses = Object.fromEntries(APPS.map((a) => [a, close(seeds[a])]));
+    const uses = Object.fromEntries(APPS.map((a) => [a, close(seeds[a], NEVER[a])]));
     return { views, php, uses, http, deps };
 }
 

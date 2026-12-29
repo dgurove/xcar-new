@@ -1,5 +1,4 @@
 @layer components {
-  .pickup-choice:not(:has(input[name="where"][value="arrived"]:checked, input[name="pickup"][value="taken"]:checked)) .give-when { display: none; }
 
   /* Страницы покупателя (x-pickup.layout): колонка до 28rem на фоне страницы, знак сверху. */
   .pickup-main { @apply mx-auto flex min-h-dvh w-full max-w-md flex-col px-4; padding-top: calc(var(--safe-top) + .5rem); padding-bottom: calc(var(--safe-bottom) + 2rem); }
@@ -39,6 +38,4 @@
     .pickup-hero { margin-top: calc(var(--safe-top) + 3.75rem); border-radius: var(--menu-radius) var(--menu-radius) 0 0; overflow: hidden; height: 15rem; }
   }
   .pickup-name { font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; padding: 0 .25rem 1rem; }
-
-  .release-list .row { min-height: 3.25rem; }
 }

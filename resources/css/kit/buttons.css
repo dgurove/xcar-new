@@ -51,60 +51,12 @@
     .btn[aria-busy="true"]::after { animation: none; border-top-color: var(--spin); opacity: .5; }
   }
   .btn.is-busy { opacity: .6; pointer-events: none; }
-  .segment label.vat-sug { box-shadow: var(--ring-pick); }
   .is-vat-wait .btn:disabled { @apply bg-surface-3 text-ink-muted; opacity: 1; font-weight: 400; }
   .copy-field { @apply flex w-full items-start gap-2 rounded-(--radius-m) bg-surface-3 px-4 py-2.5 text-left text-ink; }
   @media (hover: hover) { .copy-field:hover { @apply text-accent-text; } }
-
-  /* Тумблер iOS 26: дорожка 63×28, бегунок-капсула 37×24. */
-  .switch {
-    appearance: none; width: 63px; height: 28px; border-radius: var(--radius-pill); position: relative; flex-shrink: 0;
-    background: var(--fill-track); transition: background-color var(--dur-fast); cursor: pointer; outline: none;
-  }
-  .switch::before {
-    content: ''; position: absolute; top: 2px; left: 2px; width: 37px; height: 24px; border-radius: var(--radius-pill); background: var(--color-on-tint);
-    box-shadow: var(--lift-knob); transition: translate var(--dur) var(--ease-spring);
-  }
-  .switch:checked { background: var(--color-accent); }
-  .switch:checked::before { translate: 22px 0; }
-  .switch:focus-visible { box-shadow: var(--ring-focus); }
-  .switch:disabled { cursor: default; }
-  /* Малый тумблер у подписи поля (`x-deal.reward-side`): 36×22, кружок 18. */
-  .switch.switch-s { width: 49px; height: 22px; }
-  .switch.switch-s::before { width: 29px; height: 18px; }
-  .switch.switch-s:checked::before { translate: 16px 0; }
-
-  /* Чип-переключатель: невидимый switch поверх капсулы даёт тактильный тик iOS (Safari 17.4+). */
-  .choice { @apply relative inline-flex cursor-pointer select-none; }
-  /* Настоящий input поверх всей плитки, невидимый (выбор, галка карточки, слот, время). */
-  .choice input, .card-check input, .slot-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .choice > span { @apply pill-box surface-control; transition: background-color var(--dur-fast), color var(--dur-fast); }
-  .choice input:checked + span { @apply surface-pick; }
-  .choice input:checked + span .on-light { display: none; }
-  .choice input:checked + span .on-dark { display: block; }
-  .dark .choice input:checked + span .on-light { display: block; }
-  .dark .choice input:checked + span .on-dark { display: none; }
   .choice input:focus-visible + span,
   .choice-input:focus,
   .copy-text:focus-visible { @apply focus-inside; }
-  .choice-danger input:checked + span { @apply bg-danger-soft text-danger; }
-  .choice-tag > span::before { content: ''; @apply dot; --dot-bg: var(--tag-text); margin-right: .4rem; }
-  .choice-tag input:checked + span { background: var(--tag-bg); color: var(--tag-text); }
-  .is-recolor .choice-tag input { pointer-events: none; }
-  .is-recolor .choice-tag span { outline: 1.5px dashed color-mix(in oklab, var(--color-ink) 30%, transparent); outline-offset: -1.5px; }
-  .choice-tag.is-painting span { outline: 2px solid var(--color-ink); outline-offset: 1px; }
-  .tag-dot { @apply size-7 shrink-0 rounded-full; background: var(--tag-bg); box-shadow: inset 0 0 0 7px var(--tag-bg), inset 0 0 0 20px var(--tag-text); }
-  .tag-dot[aria-pressed="true"] { outline: 2px solid var(--color-ink); outline-offset: 2px; }
-  /* Своя метка: «+» в ряду чипов, по нажатию — поле ввода того же размера. */
-  .choice-add { @apply pill-box surface-control; min-width: var(--pill-h, 2rem); }
-  .choice-add[aria-pressed="true"] { @apply surface-pick; }
-  .choice-input { @apply w-40 rounded-full bg-surface-3 px-3.5 sm:text-sm text-ink outline-none; min-height: var(--pill-h, 2rem); }
-  .row-switch:has(.switch:disabled) { @apply cursor-default opacity-60; }
-  .pill.pill-fire { gap: .25rem; background: var(--color-fire-soft); color: var(--color-fire-text); }
-  .surface-crm .choice > span, .surface-park .choice > span, .surface-crm .choice-add, .surface-crm .choice-input { --pill-x: .75rem; }
-  @media (prefers-reduced-motion: no-preference) {
-    .spark-busy .spark { animation: spark-glow 1.6s ease-in-out infinite; }
-  }
 
   .people-passport-files { display: flex; flex-wrap: wrap; gap: .5rem; }
   .people-passport-file { max-width: 100%; gap: .375rem; }
@@ -115,128 +67,16 @@
   .chip { @apply inline-flex items-center gap-1 rounded-(--radius-s) px-2 py-1 text-sm leading-none; background: var(--fill-faint); }
   /* Человек чипом: аватар слева, имя. */
   .chip.person { @apply max-w-full items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-0.5; }
-  /* Пилюля с аватаром (оценка менеджера): узкое поле со стороны аватара. */
-  .pill.face { padding-left: .25rem; padding-right: .75rem; }
   .chip.person-current { @apply bg-accent-soft text-accent-text; }
-
-  .burst {
-    position: absolute; top: -.875rem; right: -.375rem; z-index: 1; width: 2.875rem; height: 2.875rem;
-    display: grid; place-items: center; background: var(--color-danger); color: var(--color-on-tint);
-    font-size: var(--text-2xs); font-weight: 600; line-height: 1; rotate: 14deg; pointer-events: none;
-    clip-path: polygon(50.0% 0.0%, 58.7% 12.0%, 71.7% 5.0%, 74.3% 19.5%, 89.1% 18.8%, 85.1% 33.1%, 98.7% 38.9%, 89.0% 50.0%, 98.7% 61.1%, 85.1% 66.9%, 89.1% 81.2%, 74.3% 80.5%, 71.7% 95.0%, 58.7% 88.0%, 50.0% 100.0%, 41.3% 88.0%, 28.3% 95.0%, 25.7% 80.5%, 10.9% 81.2%, 14.9% 66.9%, 1.3% 61.1%, 11.0% 50.0%, 1.3% 38.9%, 14.9% 33.1%, 10.9% 18.8%, 25.7% 19.5%, 28.3% 5.0%, 41.3% 12.0%);
-  }
-
-  /* Тег-пилюля: цвет через переменные, нейтральный — заливкой кнопок (`--fill-faint`), без обводки и тени. */
-  /* Метка — одно слово-факт: не ломается посередине, переносится целиком. */
-  .tag { @apply pill-box pill-box-xs; justify-content: flex-start; background: var(--tag-bg, var(--fill-faint)); color: var(--tag-text, var(--color-ink-muted)); }
-  /* Тона тега: смысл письма (заявка, продано, ждёт ответа), ошибка данных, служебное. */
-  .tag-accent { --tag-bg: var(--color-accent-soft); --tag-text: var(--color-accent-text); }
-  .tag-urgent { --tag-bg: var(--color-urgent-soft); --tag-text: var(--color-urgent); }
-  .tag-danger { --tag-bg: var(--color-danger-soft); --tag-text: var(--color-danger); }
-  .tag-dim { --tag-text: var(--color-ink-muted); }
-  .place, .vincode { @apply inline-flex min-w-0 max-w-full items-baseline gap-1; }
-  .pill:has(> .vincode) { position: relative; }
-  .pill > .vincode { position: static; }
-  .pill > .vincode::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-  .pill > .vendor-tip { z-index: 1; }
-  .pill > .vendor-tip::before { content: none; }
   /* Название, что копируется нажатием (`x-ui.copy-text`): текст остаётся текстом, курсор и подсветка — что нажимается. */
   .copy-text { cursor: pointer; border-radius: var(--radius-xs); transition: color var(--dur) var(--ease-out); }
   @media (hover: hover) { .copy-text:hover { color: var(--color-accent-text); } }
-  /* Тег-ссылка (телефон, почта, группа) — нажимается: курсор и тон темнее при наведении, как у пилюли. */
-  a.tag, button.tag { @apply press-veil; }
-  .tag-urgent-fire { --tag-bg: var(--color-fire-soft); --tag-text: var(--color-fire-text); }
-  .text-fire { color: var(--color-fire); }
-  .tag-amber { --tag-text: var(--color-urgent); }
-  /* «Уценка» (28.12.2026): серая метка с жёлтой точкой и в плитке, где у названия точек нет. */
-  .tag-markdown { --tone-dot: inline-block; --tag-text: var(--color-ink); }
-  .tag-markdown .card-tone { margin-right: .3125rem; }
-  .tag-recommended { --tag-bg: var(--color-fresh-soft); --tag-text: var(--color-fresh-text); }
-
-  /* Пилюля: пресет, раздел, состояние. Активная — лайм с белым. */
-  /* scroll-padding: иначе snap прижимает первую пилюлю к краю экрана, съедая поле. */
-  .pills { --row-bleed: 1rem; @apply scroll-row flex snap-x gap-2; }
-  @media (min-width: 768px) { .pills { @apply mx-0 flex-wrap px-0 pb-0; } }
   /* Так же у кнопок в строке заголовка («Написать» почты, «+ Закупка»): кружок своей высоты. */
   @media (max-width: 639.98px) { .btn-s:has(> .hidden.sm\:inline):not(.toolbar .btn) { aspect-ratio: 1; padding: 0; } }
-  .pill { @apply pill-box surface-control; flex: none; scroll-snap-align: start; transition: background-color var(--dur-fast), color var(--dur-fast); }
-  .pill-lg { @apply px-4; }
-  .pill[aria-current="true"], .pill[aria-current="page"], .pill-accent { @apply surface-tint font-semibold; }
-  .pill[aria-pressed="true"] { @apply surface-pick; }
-  /* Метка предложения пилюлей (шапка редактора) — того же роста, что состояние рядом, своим цветом. */
-  .pill-tag { background: var(--tag-bg); color: var(--tag-text); }
-  .pill-open  { @apply bg-open-soft text-open; }
-  .pill-urgent { @apply bg-urgent-soft text-urgent; }
-  .pill-todo::before { content: ''; @apply dot; --dot: .375rem; --dot-bg: var(--color-danger); }
-  .pill-closed { @apply bg-closed-soft text-closed; }
-  .pill-danger { @apply bg-danger-soft text-danger; }
-  .pill-soft   { @apply bg-accent-soft text-accent-text; }
-  .pill-plain  { @apply text-ink-muted; }
-  /* Сегмент групп (`.segment-fit` в `.segment-row`, листается вбок сам): липнет сверху списка. */
-  .segment-row.valuation-tabs { @apply sticky z-[2]; top: -.75rem; margin-bottom: -.25rem; --row-bleed: .25rem; /* 4 — поле `.valuation-scroll`: шире — список ездит вбок */ }
   .sf-draw { animation: sf-draw .5s ease-out both; }
-  span.pill:is(.pill-open, .pill-urgent, .pill-closed, .pill-danger, .pill-soft, .pill-plain):not(.car-head *),
-  span.tag:is(.tag-urgent, .tag-danger) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; min-height: 0; }
-  span.pill.pill-accent { background: none; box-shadow: none; padding-inline: 0; min-height: 0; color: var(--color-accent-text); }
-
-  .badge { @apply badge-box; }
-  /* Контрпредложение — карточка менеджера и строка админа: заливка акцента, без обводок. */
-  .counter-card { @apply surface-group p-4; }
-  /* Переключатель «один из N» — одна дверь: весь блок — кнопка (`surface-control`), выбранное внутри — плоская серая капсула, как раздел таб-бара. */
-  .segment { @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1 surface-control; }
-  .segment-fit { display: inline-flex; flex: none; width: max-content; gap: 0; padding: 3px; }
-  .segment-row { --row-bleed: 1rem; @apply scroll-row flex; }
-  /* Телефон: помещается — от поля до поля, лишнее место поровну сверх длины слов; не помещается — от левого поля и листается. */
-  @media (max-width: 639.98px) {
-    .segment-fit { min-width: 100%; }
-    .segment-fit > * { flex: 1 0 auto; }
-  }
-  @media (min-width: 768px) { .segment-row { --row-bleed: .5rem; /* запас под обводку и тень */ } }
-  .segment label, .segment a, .segment button { @apply relative flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm;
-    color: var(--color-ink); transition: background-color var(--dur-fast); }
-  .segment-fit > a { min-height: 1.875rem; padding-inline: 1rem; }
-  .segment-s { padding: .125rem; gap: .125rem; }
-  .segment-s > label, .segment-s > a, .segment-s > button { min-height: 1.75rem; padding-inline: .625rem; gap: .25rem; font-size: var(--text-xs); }
-  .segment-s svg { flex-shrink: 0; width: .875rem; height: .875rem; }
-  /* Пальцем — 34, как пилюли (Apple HIG, `ba5cfdc9f`): дорожка тогда 40. */
-  @media (pointer: coarse) { .segment-fit > a { min-height: 2.125rem; } }
-  .segment label { cursor: pointer; }
-  .segment input { @apply absolute inset-0 opacity-0; }
-  @media (hover: hover) {
-    .segment a:hover, .segment label:hover, .segment button:hover { background: var(--veil-hover); }
-  }
-  .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"], .segment button[aria-current] { font-weight: 600;
-    --nums-ink: var(--seg-num); background: var(--fill-track); }
-  .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
-  .segment a[data-tone="hot"][aria-current] { color: var(--color-urgent); }
-  /* Жёлтым — только точка: жёлтое слово на белом не читается (28.12.2026, «Уценка»). */
-  .segment a[data-tone="markdown"][aria-current] .card-tone { background: var(--color-yellow); }
-  .segment a[data-tone="urgent"][aria-current] { color: var(--color-fire); }
-  .segment a[data-tone="loss"][aria-current], .segment a[data-tone="danger"][aria-current] { color: var(--color-danger); }
-  .segment a[aria-current]:not([data-tone="markdown"]) .card-tone { background: currentColor; }
-  .tag .vendor-logo.is-letter { background: var(--color-surface); }
   .chip[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
-  .more-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 1.75rem; border-radius: var(--radius-pill); @apply surface-control; transition: background-color var(--dur-fast), color var(--dur-fast); }
-  .more-pill::before { content: ''; position: absolute; inset: -.5rem -.25rem; }
-  .more-pill.more-pill--word { @apply pill-box; width: auto; height: auto; --pill-h: var(--btn-s); --pill-x: .75rem; color: var(--color-ink); }
-  .more-pill.more-pill--bare { background: transparent; box-shadow: none; }
-  .keys-alert { display: inline-flex; align-items: center; gap: .3em; margin-inline-start: .4em; vertical-align: .1em; color: var(--color-danger); font-size: var(--text-sm); font-weight: 600; line-height: 1; white-space: nowrap; }
-  .keys-alert-text { font-weight: 400; }
-  .swipe.search-swipe { border-radius: 0; }
-  .pill[aria-current="true"] .card-tone { background: currentColor; }
-  /* Строка едет влево за пальцем, под ней кнопки; snap держит открытой или закрытой. */
-  .swipe { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--radius-l); }
-  .swipe::-webkit-scrollbar { display: none; }
-  .swipe-body { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
-  .swipe-actions { display: flex; flex: 0 0 auto; margin-left: .25rem; scroll-snap-align: end; }
-  .swipe-actions form { display: contents; }
-  .swipe-btn { display: flex; width: 4.5rem; align-items: center; justify-content: center; border-radius: var(--radius-l); background: var(--color-surface-3); color: var(--color-ink); }
-  .swipe-btn-accent { background: var(--color-accent); color: var(--color-on-tint); }
-  .swipe-btn-danger { background: var(--color-danger); color: var(--color-on-tint); }
-  @media (hover: hover) and (pointer: fine) { .swipe { overflow: visible; } .swipe-actions { display: none; } }
   /* Кнопка ответа под строкой «Ваш ход» (`cabinet/deals/row`): под текстом, после кадра, без своей линии. */
   @media (max-width: 639.98px) { .btn.todo-btn { width: 5.75rem; height: 2rem; min-height: 0; padding-inline: .5rem; font-size: var(--text-sm); justify-content: center; } }
-  .tag-await { gap: .25rem; --tag-text: var(--color-ink-muted); }
 }
 
 /* «Скопировать» в поле (x-ui.copy-button): белый кружок 32 внутри поля. Вне слоёв: перебивает цвет surface-control. */
@@ -256,4 +96,3 @@
   :where(.btn-s:has(> .hidden.sm\:inline)) > .i { --i: calc(var(--btn-s) * .58); width: var(--i); height: var(--i); --i-wt: .35; --i-wt2: .6; }
 }
 :where(.btn-accent, .pill-accent) > .i { --i-sk: currentColor; --i-wt: .45; --i-wt2: .7; }
-:where(.swipe-btn) > .i { width: 26px; height: 26px; }

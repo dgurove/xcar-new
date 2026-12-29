@@ -5,8 +5,6 @@
   [data-selecting] .card-check { display: block; }
   [data-selecting] .card:has(.card-check input:checked) { box-shadow: var(--ring-pick); }
   [data-selecting] .card-action, [data-selecting] .card-star { pointer-events: none; opacity: .5; }
-  .card-files > .passport-reread { margin-top: 0; }
-  .card-differs { margin-top: .25rem; font-size: var(--text-sm); color: var(--color-urgent); }
   /* Плитка и строка, чья карточка открыта рядом, — как выбранная строка таблицы. */
   .card[aria-selected="true"] { box-shadow: var(--ring-pick); }
 
@@ -124,14 +122,6 @@
   .card-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--name-lines, 2); overflow: hidden; }
   /* Срок приёма строкой под названием: оранжевым у горящего (меньше 12 ч), тихим у остальных. */
   .card-when { display: inline-flex; align-self: flex-start; align-items: center; gap: .25rem; font-size: var(--text-sm); }
-  /* Новое и горящее: у плитки — полоса слева, у строки — во всю высоту, в таблице — точка. */
-  .card-tone { @apply dot; display: var(--tone-dot, inline-block); margin-right: .4375rem; vertical-align: .1em; }
-  .card-tone--fresh { background: var(--color-fresh); }
-  .card-tone--urgent { background: var(--color-fire); }
-  .card-tone--hot { background: var(--color-urgent); }
-  .card-tone--markdown { background: var(--color-yellow); }
-  .card-tone--reply { background: var(--color-accent); }
-  .card-tone--only, .card-tone--loss, .card-tone--danger, .card-tone--binding { background: var(--color-danger); }
   .card--fresh::before, .card--markdown::before, .card--hot::before, .card--only::before, .card--loss::before, .card--urgent::before, .card--binding::before { content: ''; display: var(--tone-stripe, none); position: absolute; z-index: 1; left: 0; top: var(--stripe-top); bottom: 0; width: 3px; pointer-events: none; }
   .card--fresh::before { background: var(--color-fresh); }
   .card--markdown::before { background: var(--color-yellow); }

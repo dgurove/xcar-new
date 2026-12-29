@@ -34,13 +34,15 @@ const snap = () => {
     }
     return out;
 };
+const free = () => +(/MemAvailable:\s+(\d+)/.exec(readFileSync('/proc/meminfo', 'utf8'))?.[1] ?? 9e6) / 1024;
+const room = async () => { for (let n = 0; n < 60 && free() < 700; n++) await new Promise((r) => setTimeout(r, 2000)); };
 const launch = () => chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--js-flags=--max-old-space-size=512'] });
 let browser = await launch();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { report(); process.exit(1); });
 const found = new Map(); let elements = 0, failed = 0; const noted = [];
 for (const phone of [false, true]) {
     let now = 'crm', ctx, page, user = null, opened = 0;
-    // Браузер — новый каждые 12 экранов: страницы тяжёлые, а память сервера общая.
+    // Браузер — новый каждые 6 экранов и только когда есть место: страницы тяжёлые, а память сервера общая.
     const fresh = async () => {
         await browser.close().catch(() => {}); browser = await launch(); user = null; opened = 0;
         ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
@@ -51,7 +53,8 @@ for (const phone of [false, true]) {
     };
     await fresh();
     for (const s of list) {
-        if (opened++ >= 12) await fresh();
+        if (opened++ >= 6) await fresh();
+        await room();
         now = s.app;
         const began = Date.now(); let loaded = began;
         try {
@@ -66,7 +69,7 @@ for (const phone of [false, true]) {
             if (s.act) await s.act(page).catch(() => noted.push(`${s.name}: действие не вышло`));
         } catch (e) { failed++; noted.push(`${s.name}: ${e.message.split('\n')[0]}`); await fresh(); continue; }
         for (const width of phone ? [390] : [1440, 820]) {
-        if (width === 820) { await page.setViewportSize({ width, height: 1100 }); await page.waitForTimeout(250); }
+        if (width === 820) { await page.setViewportSize({ width, height: 1100 }).catch(() => {}); await new Promise((r) => setTimeout(r, 250)); }
         const res = await page.evaluate(async ({ snapSrc }) => {
             const PM = /^(transition|animation)/; const t0 = performance.now();
             const els = (0, eval)(`(${snapSrc})`)();
@@ -113,11 +116,12 @@ for (const phone of [false, true]) {
             if (diffs.length) { await use('__old.css'); const C = await round(new Set(diffs.map((d) => d.i))); again = diffs.filter((d) => C[d.m][d.i][d.p] === A[d.m][d.i][d.p]); }
             return { n: els.length, diffs: again ?? [], ms: Math.round(performance.now() - t0) };
         }, { snapSrc: snap.toString() }).catch((e) => { failed++; noted.push(`${s.name}: ${e.message.split('\n')[0]}`); return null; });
-        if (!res) break;
+        if (!res) { opened = 99; break; }
         elements += res.n;
         for (const d of res.diffs) {
             const own = d.ch.filter(([n]) => !/^(width|height|block-size|inline-size|perspective-origin|transform-origin|inset|top|left|right|bottom|x|y|d)/.test(n));
             const key = d.el + ' | ' + (own.length ? own : d.ch).slice(0, 6).map(([n, a, b]) => `${n}: ${String(a).slice(0, 60)} → ${String(b).slice(0, 60)}`).join('; ');
+            if (!found.has(key) && process.env.V) console.error('  ≠', key.slice(0, 260));
             const f = found.get(key) ?? found.set(key, { own: own.length > 0, on: new Set() }).get(key); f.on.add(`${s.name}-${width}`);
         }
         if (process.env.V) console.error(s.name, width, res.n, res.diffs.length, `загрузка ${loaded - began} сверка ${res.ms}`);

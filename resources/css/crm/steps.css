@@ -53,4 +53,5 @@
   .signing-day-act { color: var(--color-accent-text); }
   .step-head--plain { align-items: center; }
   .step-head--plain > .task-owner { align-self: center; }
+  .pickup-choice:not(:has(input[name="where"][value="arrived"]:checked, input[name="pickup"][value="taken"]:checked)) .give-when { display: none; }
 }

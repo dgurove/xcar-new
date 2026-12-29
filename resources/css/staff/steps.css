@@ -78,6 +78,9 @@
   .chain-head--window > .min-w-0 { flex-basis: 100% !important; /* утилита flex-1 разметки сильнее слоя компонентов */ }
   .chain-head--window .case-do { flex: 1 1 0; }
   .chain-head--window > form.contents > .case-do, .chain-head--window > a.case-do { flex: 1 1 0; }
+  .task-owner { margin-left: auto; flex: none; display: flex; align-items: center; gap: .5rem; @apply text-sm; align-self: flex-end; }
+  .task-owner-faces { display: flex; }
+  .task-owner-faces .avatar + .avatar { margin-left: -.375rem; outline: 2px solid var(--color-surface); }
 }
 
 /* «Кто вывозит» вне слоёв: обёртка — утилита `contents`, а утилиты сильнее слоя. */

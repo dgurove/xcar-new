@@ -1,4 +1,5 @@
 @layer components {
+  body.viewer-open > .top-glass::before, body.viewer-open > .top-glass::after { display: none; }
   .container-site { width: 100%; max-width: var(--container-site); margin-inline: auto; padding-inline: 1rem; }
   @media (min-width: 768px)  { .container-site { padding-inline: 1.5rem; } }
   @media (min-width: 1280px) { .container-site { padding-inline: 2rem; } }
@@ -111,6 +112,14 @@
   }
   turbo-frame { display: block; transition: opacity var(--dur-fast); }
   turbo-frame[busy]:not(#detail) { opacity: .6; }
+  /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое.
+     Размытие слабое и одним слоем: за капсулой оно складывается с её стеклом, 12 px шапки превращали строки в пятна. */
+  .bottom-glass {
+    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-dir: to bottom; --edge-blur: 3px; --edge-soft-show: none; --edge-tint: var(--edge-tint-low);
+    @apply edge-glass; position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); pointer-events: none;
+  }
+  @media (min-width: 768px) { .bottom-glass { display: none; } }
+  body.chat-open > .bottom-glass, html.kb-open .bottom-glass, html.is-embedded .bottom-glass { display: none; }
 }
 
 /* Плашку действий на экране отмечает lib/action-room.js, а не `:root:has(…)` — тот пересчитывал стили корня на каждую вставку узла. */
@@ -134,3 +143,5 @@ html::view-transition-group(header), html::view-transition-group(tabbar), html::
 html[data-theme-switch]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 html[data-theme-switch]::view-transition-new(root) { animation: theme-circle .4s ease-in both; mix-blend-mode: normal; }
 html[data-theme-switch]::view-transition-group(root) { animation-duration: .4s; }
+
+#tabbar { view-transition-name: tabbar; }

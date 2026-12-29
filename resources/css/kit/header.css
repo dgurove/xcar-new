@@ -97,6 +97,15 @@
   @media (max-width: 1023.98px) {
     html.kb-open .chat-screen { --home-gap: 0px; }
   }
+  .tg-ch { position: relative; display: inline-block; }
+  .tg-ch > i { display: inline-block; font-style: normal; }
+  .tg-ch > i.tg-out { position: absolute; left: 0; top: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tg-ch > i.tg-in { animation: tg-in .48s var(--ease-pop) both; }
+    .tg-ch > i.tg-out { animation: tg-out var(--dur-slow) ease-in both; }
+  }
+  @keyframes tg-in { from { transform: translateY(calc(var(--tg-dir, 1) * 60%)) scale(.7); opacity: 0; filter: blur(4px); } }
+  @keyframes tg-out { to { transform: translateY(calc(var(--tg-dir, 1) * -60%)) scale(.7); opacity: 0; filter: blur(4px); } }
 }
 
 /* Клавиатура (keyboard.js): под ней полосы «Домой» нет, таб-бар и плашки под ней не рисуются. */

@@ -30,4 +30,13 @@
   .photo-pack-bar { @apply -mt-3 mb-3 flex min-h-8 items-center justify-between gap-4 text-sm text-ink-muted; }
   /* Заглушка кадра, который ещё качается: кадра нет, место — под 4:3, как у большинства фото машин. */
   .photo-cell.photo-pending { aspect-ratio: 4 / 3; }
+  .stack-card {
+    position: absolute; top: 0; width: var(--w); height: var(--h); z-index: calc(var(--n) - var(--i));
+    left: calc(var(--i) * min((100% - var(--w)) / max(1, var(--n) - 1), var(--w) * .8));
+    overflow: hidden; border-radius: var(--radius-m); background: var(--color-surface-3);
+    filter: brightness(calc(1 - var(--i) * .12));
+    box-shadow: 4px 0 10px -2px rgb(0 0 0 / .45); /* как есть: тень между кадрами стопки */
+  }
+  .stack-card:last-child { box-shadow: none; }
+  .stack-card img { pointer-events: none; -webkit-user-select: none; user-select: none; }
 }

@@ -1,0 +1,65 @@
+/* Деньги вошедшему: шкала, строки сумм, оплаченное. */
+@layer components {
+  .pay-cell { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  .pay-word { min-width: 0; @apply truncate; }
+  .pay-cell > .row-acts { flex-shrink: 0; margin-left: auto; }
+  /* Кнопки дела в строке таблицы человека в «Оплатах» — в ряд у правого края. */
+  .money-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; white-space: nowrap; @apply flex basis-full flex-wrap items-center gap-2; }
+  .card-row .scan-spark, .card-row .scan-failed { display: none; }
+  .card-row[data-state="reading"] .scan-spark { display: block; }
+  .card-row[data-state="failed"] .scan-failed { display: inline; margin-right: .25rem; color: var(--color-urgent); }
+  .card-row[data-state="reading"] .card-rotate { display: none; }
+  .money-scale { display: flex; gap: 2px; flex-basis: 100%; height: .75rem; border-radius: var(--radius-s); overflow: hidden; }
+  .money-scale-seg { flex: 0 1 0; min-width: 3px; }
+  .money-scale-seg--cost { flex: 0 0 30%; background: var(--color-share-cost); }
+  .money-scale-seg--cost.is-whole { flex-grow: 1; }
+  .money-scale-seg--car, .share-dot--car { background: var(--color-share-car); }
+  .money-scale-seg--link, .share-dot--link { background: var(--color-accent); }
+  .money-scale-seg--mgr, .share-dot--mgr { background: var(--color-share-mgr); }
+  .money-scale-seg--cash, .share-dot--cash { background: var(--color-share-cash); }
+  .money-scale-seg--rest { background: var(--color-surface-3); }
+  .money-ends { display: flex; justify-content: space-between; gap: .75rem; }
+  .money-ends b { font-weight: 600; }
+  .money-ends + .money-scale { flex-basis: auto; }
+  .pay-line-title, .pay-line-sum { font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
+  .pay-line-sum { flex-shrink: 0; font-weight: 600; white-space: nowrap; }
+  .pay-line-sum.is-calm { font-weight: 400; color: var(--color-ink-muted); }
+  /* Способы, содержимое выбранного, прежние оплаты, кнопка: форма способа раскрыта в ту же колонку, кнопка — последней. */
+  .pay-body { display: flex; flex-direction: column; gap: .875rem; }
+  .pay-body > [data-reveal-target~="pane"]:not([hidden]), .pay-body > [data-reveal-target~="pane"] > form { display: contents; }
+  .pay-body .sheet-foot { order: 1; }
+  .pay-body .pay-history { order: 2; margin-top: .5rem; }
+  /* Сколько уже отдали: в строке — полосой под ней, в шторке — под кнопкой, и оплаты строками, как операции в банке. */
+  .pay-bar { @apply progress-bar; flex-basis: 100%; }
+  .pay-line:has(> .pay-bar) { flex-wrap: wrap; row-gap: .5rem; padding-bottom: .75rem; }
+  .pay-got { display: flex; justify-content: space-between; gap: .75rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
+  .pay-got > :first-child { color: var(--color-ink-muted); }
+  .pay-got + .pay-bar { margin-top: .5rem; }
+  .pay-history > .list { margin-top: .875rem; }
+  .pay-history .money-line { min-height: 3.75rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
+  .pay-history .row-icon-open { color: var(--color-ink-muted); }
+  .money-row { align-items: center; flex-wrap: wrap; }
+  .money-row-main { @apply flex min-w-[min(100%,15rem)] flex-1 flex-col; color: inherit; }
+  .money-row-line { @apply flex items-baseline gap-3; }
+  .money-row-line > :first-child { @apply min-w-0 flex-1 truncate; }
+  .money-row-line > :last-child { @apply shrink-0 whitespace-nowrap; }
+  .money-row-sub { @apply mt-0.5 text-sm text-ink-muted; }
+  .money-row-line > .money-row-title { white-space: normal; overflow: visible; overflow-wrap: break-word; }
+  /* Своя фраза («Менеджер пишет, что оплатил») не режется — переносится, сумма остаётся на первой линии. */
+  .money-row-wrap > :first-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .money-hero { @apply flex flex-col items-center px-2 pb-1 pt-3 text-center; @apply flex flex-col items-center gap-0.5 pb-2 text-center; }
+  .money-hero-cap { @apply t-footnote; }
+  .money-hero-sum { @apply font-semibold leading-none tracking-tight; font-size: 2.5rem; }
+  .money-hero-sum small { @apply text-2xl text-ink-muted; }
+  .money-hero-state { @apply mt-2 text-sm; }
+  .money-hero-who { @apply mt-3 max-w-full text-base; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; }
+  .money-hero-car { @apply max-w-full truncate text-sm text-ink-muted; }
+  .money-line { flex-wrap: wrap; }
+  .pay-amount { @apply bg-transparent text-center font-semibold outline-none; font-size: 30px; line-height: 1.15; field-sizing: content; min-width: 2ch; max-width: 100%; /* как есть: крупная сумма оплаты */ }
+  .pay-amount::placeholder { color: var(--color-ink-muted); }
+}
+
+/* Шторка оплаты — один левый край: заголовок, рисунок значка, листок файла, поля, кнопка, «Оплачено» и шкала. Колонка значка — в листок файла. */
+.pay-body .row > .row-icon { width: 1.875rem; margin-inline: 0; justify-content: flex-start; }
+.pay-body .row > .row-icon > svg { margin-left: -.0625rem; }
+.pay-body .row .file-icon { margin-inline: 0; }

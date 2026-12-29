@@ -13,4 +13,5 @@
   .req-place.is-empty { color: var(--color-accent-text); }
   @media (hover: hover) { .req-place:hover .place-text { text-decoration: underline dotted; text-underline-offset: 3px; } }
   @media (max-width: 639.98px) { .req-source-who { display: none; } }
+  .release-list .row { min-height: 3.25rem; }
 }

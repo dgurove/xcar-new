@@ -1,15 +1,3 @@
-@layer components {
-  .stack-card {
-    position: absolute; top: 0; width: var(--w); height: var(--h); z-index: calc(var(--n) - var(--i));
-    left: calc(var(--i) * min((100% - var(--w)) / max(1, var(--n) - 1), var(--w) * .8));
-    overflow: hidden; border-radius: var(--radius-m); background: var(--color-surface-3);
-    filter: brightness(calc(1 - var(--i) * .12));
-    box-shadow: 4px 0 10px -2px rgb(0 0 0 / .45); /* как есть: тень между кадрами стопки */
-  }
-  .stack-card:last-child { box-shadow: none; }
-  .stack-card img { pointer-events: none; -webkit-user-select: none; user-select: none; }
-}
-
 /* CRM и стоянка — плотнее. Вне слоёв: переменные перебивают .cards и утилиты разметки. */
 .surface-crm .cards, .surface-park .cards {
   gap: .375rem;

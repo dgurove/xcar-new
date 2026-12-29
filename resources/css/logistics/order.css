@@ -1,0 +1,10 @@
+/* Заявка логиста: форма и колонка с ценой. */
+@layer components {
+  .order-form { display: grid; gap: 1.5rem; max-width: 64rem; margin-inline: auto; }
+  .order-submit { display: none; }
+  @media (min-width: 1024px) {
+    .order-form { grid-template-columns: minmax(0, 1fr) 24rem; align-items: start; }
+    .order-side { position: sticky; z-index: var(--z-over-glass); top: calc(var(--stick-top) + 1.5rem); }
+    .order-submit { display: flex; }
+  }
+}

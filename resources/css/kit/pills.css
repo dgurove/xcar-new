@@ -1,0 +1,77 @@
+@layer components {
+  /* Пилюли, метки, чипы, счётчики: то, чем подписывают и фильтруют. */
+  .tag-dot { @apply size-7 shrink-0 rounded-full; background: var(--tag-bg); box-shadow: inset 0 0 0 7px var(--tag-bg), inset 0 0 0 20px var(--tag-text); }
+  .tag-dot[aria-pressed="true"] { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .pill.pill-fire { gap: .25rem; background: var(--color-fire-soft); color: var(--color-fire-text); }
+  /* Пилюля с аватаром (оценка менеджера): узкое поле со стороны аватара. */
+  .pill.face { padding-left: .25rem; padding-right: .75rem; }
+  .burst {
+    position: absolute; top: -.875rem; right: -.375rem; z-index: 1; width: 2.875rem; height: 2.875rem;
+    display: grid; place-items: center; background: var(--color-danger); color: var(--color-on-tint);
+    font-size: var(--text-2xs); font-weight: 600; line-height: 1; rotate: 14deg; pointer-events: none;
+    clip-path: polygon(50.0% 0.0%, 58.7% 12.0%, 71.7% 5.0%, 74.3% 19.5%, 89.1% 18.8%, 85.1% 33.1%, 98.7% 38.9%, 89.0% 50.0%, 98.7% 61.1%, 85.1% 66.9%, 89.1% 81.2%, 74.3% 80.5%, 71.7% 95.0%, 58.7% 88.0%, 50.0% 100.0%, 41.3% 88.0%, 28.3% 95.0%, 25.7% 80.5%, 10.9% 81.2%, 14.9% 66.9%, 1.3% 61.1%, 11.0% 50.0%, 1.3% 38.9%, 14.9% 33.1%, 10.9% 18.8%, 25.7% 19.5%, 28.3% 5.0%, 41.3% 12.0%);
+  }
+  /* Тег-пилюля: цвет через переменные, нейтральный — заливкой кнопок (`--fill-faint`), без обводки и тени. */
+  /* Метка — одно слово-факт: не ломается посередине, переносится целиком. */
+  .tag { @apply pill-box pill-box-xs; justify-content: flex-start; background: var(--tag-bg, var(--fill-faint)); color: var(--tag-text, var(--color-ink-muted)); }
+  /* Тона тега: смысл письма (заявка, продано, ждёт ответа), ошибка данных, служебное. */
+  .tag-accent { --tag-bg: var(--color-accent-soft); --tag-text: var(--color-accent-text); }
+  .tag-urgent { --tag-bg: var(--color-urgent-soft); --tag-text: var(--color-urgent); }
+  .tag-danger { --tag-bg: var(--color-danger-soft); --tag-text: var(--color-danger); }
+  .tag-dim { --tag-text: var(--color-ink-muted); }
+  .place, .vincode { @apply inline-flex min-w-0 max-w-full items-baseline gap-1; }
+  .pill:has(> .vincode) { position: relative; }
+  .pill > .vincode { position: static; }
+  .pill > .vincode::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .pill > .vendor-tip { z-index: 1; }
+  .pill > .vendor-tip::before { content: none; }
+  /* Тег-ссылка (телефон, почта, группа) — нажимается: курсор и тон темнее при наведении, как у пилюли. */
+  a.tag, button.tag { @apply press-veil; }
+  .tag-urgent-fire { --tag-bg: var(--color-fire-soft); --tag-text: var(--color-fire-text); }
+  .text-fire { color: var(--color-fire); }
+  .tag-amber { --tag-text: var(--color-urgent); }
+  /* «Уценка» (28.12.2026): серая метка с жёлтой точкой и в плитке, где у названия точек нет. */
+  .tag-markdown { --tone-dot: inline-block; --tag-text: var(--color-ink); }
+  .tag-markdown .card-tone { margin-right: .3125rem; }
+  .tag-recommended { --tag-bg: var(--color-fresh-soft); --tag-text: var(--color-fresh-text); }
+  /* Пилюля: пресет, раздел, состояние. Активная — лайм с белым. */
+  /* scroll-padding: иначе snap прижимает первую пилюлю к краю экрана, съедая поле. */
+  .pills { --row-bleed: 1rem; @apply scroll-row flex snap-x gap-2; }
+  @media (min-width: 768px) { .pills { @apply mx-0 flex-wrap px-0 pb-0; } }
+  .pill { @apply pill-box surface-control; flex: none; scroll-snap-align: start; transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .pill-lg { @apply px-4; }
+  .pill[aria-current="true"], .pill[aria-current="page"], .pill-accent { @apply surface-tint font-semibold; }
+  .pill[aria-pressed="true"] { @apply surface-pick; }
+  /* Метка предложения пилюлей (шапка редактора) — того же роста, что состояние рядом, своим цветом. */
+  .pill-tag { background: var(--tag-bg); color: var(--tag-text); }
+  .pill-open  { @apply bg-open-soft text-open; }
+  .pill-urgent { @apply bg-urgent-soft text-urgent; }
+  .pill-todo::before { content: ''; @apply dot; --dot: .375rem; --dot-bg: var(--color-danger); }
+  .pill-closed { @apply bg-closed-soft text-closed; }
+  .pill-danger { @apply bg-danger-soft text-danger; }
+  .pill-soft   { @apply bg-accent-soft text-accent-text; }
+  .pill-plain  { @apply text-ink-muted; }
+  span.pill:is(.pill-open, .pill-urgent, .pill-closed, .pill-danger, .pill-soft, .pill-plain):not(.car-head *),
+  span.tag:is(.tag-urgent, .tag-danger) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; min-height: 0; }
+  span.pill.pill-accent { background: none; box-shadow: none; padding-inline: 0; min-height: 0; color: var(--color-accent-text); }
+  .badge { @apply badge-box; }
+  /* Контрпредложение — карточка менеджера и строка админа: заливка акцента, без обводок. */
+  .counter-card { @apply surface-group p-4; }
+  .tag .vendor-logo.is-letter { background: var(--color-surface); }
+  .more-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 1.75rem; border-radius: var(--radius-pill); @apply surface-control; transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .more-pill::before { content: ''; position: absolute; inset: -.5rem -.25rem; }
+  .more-pill.more-pill--word { @apply pill-box; width: auto; height: auto; --pill-h: var(--btn-s); --pill-x: .75rem; color: var(--color-ink); }
+  .more-pill.more-pill--bare { background: transparent; box-shadow: none; }
+  .keys-alert { display: inline-flex; align-items: center; gap: .3em; margin-inline-start: .4em; vertical-align: .1em; color: var(--color-danger); font-size: var(--text-sm); font-weight: 600; line-height: 1; white-space: nowrap; }
+  .keys-alert-text { font-weight: 400; }
+  .pill[aria-current="true"] .card-tone { background: currentColor; }
+  .tag-await { gap: .25rem; --tag-text: var(--color-ink-muted); }
+  /* Новое и горящее: у плитки — полоса слева, у строки — во всю высоту, в таблице — точка. */
+  .card-tone { @apply dot; display: var(--tone-dot, inline-block); margin-right: .4375rem; vertical-align: .1em; }
+  .card-tone--fresh { background: var(--color-fresh); }
+  .card-tone--urgent { background: var(--color-fire); }
+  .card-tone--hot { background: var(--color-urgent); }
+  .card-tone--markdown { background: var(--color-yellow); }
+  .card-tone--reply { background: var(--color-accent); }
+  .card-tone--only, .card-tone--loss, .card-tone--danger, .card-tone--binding { background: var(--color-danger); }
+}

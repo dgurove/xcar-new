@@ -33,6 +33,9 @@ final class Bundle
         $user = auth()->user();
 
         return match ($surface = Surface::current()) {
+            // Чаты, сделки и избранное сайта открыты на любом хосте (`ResolveSurface::SHARED`): ссылок туда у парковки и логистики нет,
+            // но по адресу страница откроется, а её стилей в их сборках нет.
+            Surface::Park, Surface::Logistics => request()->is('chats', 'chats/*', 'deals', 'deals/*', 'account/interests', 'account/favorites') ? 'site' : $surface->value,
             Surface::Mail => 'crm',
             Surface::Chat => Chat::staffView($user) ? 'crm' : 'site',
             Surface::Pay => PayView::staff() ? 'crm' : 'site',
