@@ -5,6 +5,7 @@
 // ещё один запрос; открытую загруженную шторку морф не трогает.
 import { request } from './http';
 import { onMorphElement } from './morph-guard';
+import { refreshPage } from '../live';
 
 const QUIET = 1000;
 const pending = new Map(); // адрес → обещание ответа
@@ -18,11 +19,11 @@ const holes = () => [...document.querySelectorAll('dialog[data-deferred]')];
 function load(from) {
     if (pending.has(from)) return pending.get(from);
     const list = holes().filter((d) => d.dataset.deferredFrom === from);
-    if (!list.length) return Promise.resolve();
+    if (!list.length) return Promise.resolve(true);
     const want = Object.fromEntries(list.map((d) => [d.id, JSON.parse(d.dataset.deferred)]));
     const url = `${from}${from.includes('?') ? '&' : '?'}q=${encodeURIComponent(JSON.stringify(want))}`;
     const done = request(url, { accept: 'text/html', quiet: true }).then(async (response) => {
-        if (!response) return;
+        if (!response) return false;
         const tpl = document.createElement('template');
         tpl.innerHTML = await response.text();
         // Шторка в ответе — сама или в своей обёртке (`x-car.edit-sheet`): берём верхние, вложенные едут с ними.
@@ -36,6 +37,7 @@ function load(from) {
         }
         // Stimulus подключает контроллеры шторок своим наблюдателем — до открытия пусть успеет.
         await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        return true;
     }).finally(() => pending.delete(from));
     pending.set(from, done);
     return done;
@@ -45,13 +47,14 @@ function loadAll() {
     return Promise.all([...new Set(holes().map((d) => d.dataset.deferredFrom))].map(load));
 }
 
-// Пустая шторка открыта нажатием: дождаться ответа и вернуть настоящую (или null — не пришла).
+// Пустая шторка открыта нажатием: дождаться ответа и вернуть настоящую. Ответ пришёл без неё — её больше нет (вывоз успели
+// закрыть): страница обновляется; null — и тогда, и при обрыве.
 export async function ready(dialog) {
     const { id } = dialog;
-    await load(dialog.dataset.deferredFrom);
+    const answered = await load(dialog.dataset.deferredFrom);
     const fresh = document.getElementById(id);
     if (fresh && !fresh.hasAttribute('data-deferred')) return fresh;
-    window.toast?.('Нет связи', 'danger');
+    if (answered) { window.toast?.('Данные уже изменились'); refreshPage(); } else window.toast?.('Нет связи', 'danger');
     return null;
 }
 

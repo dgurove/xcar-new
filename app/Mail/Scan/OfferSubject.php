@@ -15,6 +15,7 @@ use App\Mail\Thread;
 use App\Offers\Offer;
 use App\Users\User;
 use App\Vendors\Vendor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -91,10 +92,27 @@ final class OfferSubject implements Subject
 
     public function files(): Collection
     {
-        $threads = Thread::where('offer_id', $this->offer->id)->whereIn('account_id', Account::where('scope', Scope::Offers)->select('id'))->select('id');
-        $messages = $this->mail ? Message::whereIn('thread_id', $threads)->with(['attachments', 'account'])->get() : [];
+        return Files::of($this->mail ? $this->messages()->with(['attachments', 'account'])->get() : [], $this->papers());
+    }
 
-        return Files::of($messages, $this->papers());
+    /**
+     * Те же файлы, но только с именем по `$pattern`; `$like` — тот же отбор для базы, чтобы не поднимать все письма машины.
+     *
+     * @return Collection<int, ScanFile>
+     */
+    public function named(string $like, string $pattern): Collection
+    {
+        $match = fn ($q) => $q->where('filename', 'ilike', $like);
+        $messages = $this->mail ? $this->messages()->whereHas('attachments', $match)->with(['attachments' => $match, 'account'])->get() : [];
+
+        return Files::of($messages, $this->papers())->filter(fn (ScanFile $f) => preg_match($pattern, $f->scanName()) === 1)->values();
+    }
+
+    /** Письма веток машины в ящиках CRM. @return Builder<Message> */
+    private function messages(): Builder
+    {
+        return Message::whereIn('thread_id', Thread::where('offer_id', $this->offer->id)
+            ->whereIn('account_id', Account::where('scope', Scope::Offers)->select('id'))->select('id'));
     }
 
     /** Документы предложения, которые «✨» прочтёт: PDF и картинки. Без запроса к почте — для кнопки. @return Collection<int, Paper> */
