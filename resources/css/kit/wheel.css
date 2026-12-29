@@ -135,8 +135,11 @@
       column-gap: clamp(1.5rem, 4vw, 4rem); padding: var(--wheel-top) 2rem 3rem var(--wheel-left);
     }
     .tab-wheel-col { display: flex; flex-direction: column; min-width: 0; }
-    .tab-wheel.is-mine .tab-wheel-scroll { display: block; }
-    .tab-wheel.is-mine .tab-wheel-col { width: min(30rem, 100%); }
+    .tab-wheel.is-mine:not(.is-cols) .tab-wheel-scroll { display: block; }
+    .tab-wheel.is-mine:not(.is-cols) .tab-wheel-col { width: min(30rem, 100%); }
+    /* У модератора своих вкладок больше двадцати — столбцами (29.12.2026, владелец): одним списком «Гараж» уходил за край ноутбука. */
+    .tab-wheel.is-cols .tab-wheel-scroll { grid-auto-columns: minmax(max-content, 20rem); }
+    .tab-wheel.is-cols [data-mine-top] { display: none; }
     .tab-wheel:not(.is-mine) .tab-wheel-scroll { column-gap: calc(clamp(1rem, 2.5vw, 2.5rem) + 2.75rem); }
     .tab-wheel-wait { margin-inline-start: .4em; vertical-align: middle; }
     /* Столбцы ПК без своего поля слева: кружок — в промежутке перед столбцом. */

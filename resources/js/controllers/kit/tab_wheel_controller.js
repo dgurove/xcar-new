@@ -261,12 +261,13 @@ export default class extends Controller {
             this.items[Math.max(0, Math.min(this.items.length - 1, at < 0 ? from : from + step))]?.focus();
         } else if (side) {
             event.preventDefault();
-            const cols = [...this.wheel.querySelectorAll('.tab-wheel-col')];
+            // Только видимые: спрятанные «Только мои» в столбце места не имеют, и фокус на них терялся.
+            const cols = [...new Set(this.items.map((a) => a.closest('.tab-wheel-col')))];
             const item = this.items[from];
             const next = cols[cols.indexOf(item?.closest('.tab-wheel-col')) + side];
             if (!item || !next) return;
             const y = item.getBoundingClientRect().top;
-            const near = [...next.querySelectorAll('.tab-wheel-item')]
+            const near = this.items.filter((a) => next.contains(a))
                 .reduce((best, a) => (!best || Math.abs(a.getBoundingClientRect().top - y) < Math.abs(best.getBoundingClientRect().top - y) ? a : best), null);
             near?.focus();
         } else if (event.key === 'Enter' && at >= 0) {

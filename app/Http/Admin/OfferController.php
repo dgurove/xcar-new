@@ -250,6 +250,12 @@ class OfferController
      */
     public const WHEEL_COLUMNS = ['all' => 'Предложения', 'all_deals' => 'Сделки', 'pickup_mail' => 'Вывоз и архивы'];
 
+    /**
+     * У модератора в колесе всегда только свои вкладки (`tabMine`, `locked`), и их больше двадцати: одним столбцом «Гараж» уходил за
+     * край ноутбука, и Алина его не нашла (29.12.2026, владелец: «да, столбцами»). После сделок — свой столбец.
+     */
+    public const WHEEL_COLUMNS_MODERATOR = ['all' => 'Предложения', 'all_deals' => 'Сделки', 'finished' => 'Завершённые, гараж и вывоз'];
+
     /** Вкладки, машин которых во «Все» нет (17.11.2026, владелец): работа модератора и законченное. */
     public const ALL_HIDDEN = ['nofloor', 'finished'];
 
@@ -338,7 +344,7 @@ class OfferController
     /** Столбцы колеса человека на ПК — только те, где есть его вкладки. */
     public static function wheelColumns(User $user): array
     {
-        return self::starts(self::WHEEL_COLUMNS, $user);
+        return self::starts($user->canManageCrm() ? self::WHEEL_COLUMNS : self::WHEEL_COLUMNS_MODERATOR, $user);
     }
 
     /** Подписи частей колеса (разделов, столбцов) — у первой видимой человеку вкладки части. */

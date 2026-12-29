@@ -26,7 +26,8 @@
      (`DealTabs::WAITING`, 17.11.2026, владелец: «regular font полупрозрачный, чтобы показать, что там чисто ждать надо»). mine —
      «Только мои» (18.11.2026, владелец выбрал тумблер iOS макета): ['on', 'keys'] — включён ли и за какие вкладки человек отвечает
      (`OfferController::tabMine`); тумблер в правом нижнем углу колеса (модератору его нет — всегда свои), включён — не свои пункты
-     и пустые разделы прячутся (`is-mine`, `data-not-mine`), ˄ ˅ ходят только по своим; у вкладки — аватарки ответственных. --}}
+     и пустые разделы прячутся (`is-mine`, `data-not-mine`), ˄ ˅ ходят только по своим; у вкладки — аватарки ответственных. На ПК
+     свои вкладки — одним столбцом, у модератора (`locked`, их больше двадцати) — столбцами `columns` (`is-cols`, 29.12.2026). --}}
 @props(['pills' => [], 'pill' => '', 'pillParam' => 'view', 'pillHome' => null, 'counts' => [], 'badges' => [], 'bumps' => [], 'fallback' => '', 'id' => 'tab-menu', 'sections' => [], 'heads' => [], 'columns' => [], 'skipEmpty' => true, 'drop' => [], 'keep' => null, 'waits' => [], 'dots' => [], 'mine' => null])
 @php
     $action = '/'.ltrim(request()->path(), '/');
@@ -112,13 +113,14 @@
             @endforeach
         </div>
     @endif
-    <div id="{{ $id }}" @class(['tab-wheel', 'is-mine' => $mineOn]) data-wheel role="dialog" aria-label="Вкладки" @if ($mine['as'] ?? null) data-mine-as @endif hidden>
+    <div id="{{ $id }}" @class(['tab-wheel', 'is-mine' => $mineOn, 'is-cols' => $mine['locked'] ?? false]) data-wheel role="dialog" aria-label="Вкладки" @if ($mine['as'] ?? null) data-mine-as @endif hidden>
         <x-ui.icon name="next" bold class="tab-wheel-chev text-xl sm:text-2xl size-[.9em]"/>
         <nav class="tab-wheel-scroll">
             @php($seenAll = false)
             @foreach ($cols as $col)
                 @php($seenCol = false)
-                <div class="tab-wheel-col" role="group" style="--col: {{ $loop->index }}" @if ($col['name']) aria-label="{{ $col['name'] }}" @endif>
+                @php($colMine = collect($col['keys'])->contains(fn ($key) => ! $hide($key)))
+                <div class="tab-wheel-col" role="group" style="--col: {{ $loop->index }}" @if ($col['name']) aria-label="{{ $col['name'] }}" @endif @unless ($colMine) data-not-mine @endunless>
                     @foreach ($col['keys'] as $key)
                         @php($label = $pills[$key])
                         {{-- Раздел — линия с его именем справа; у сводной («Все черновики», `heads`) тоже, и в начале столбца ПК (24.11.2026, владелец: «подпиши
