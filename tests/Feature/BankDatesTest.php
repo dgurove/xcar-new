@@ -133,7 +133,11 @@ class BankDatesTest extends TestCase
         $this->assertEquals([600000, 600000, Transaction::MATCHED], [$deal->credited(), MoneyIn::received($deal), $in->fresh()->state]);
         $this->assertSame('2026-11-20', $deal->fresh()->paid_in_at?->toDateString());
 
-        $this->assertNotNull($back('ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ', 600000));
+        // Остаток двумя платежами одного дня — разом, без лишнего счёта на промежуточный остаток.
+        $invoices = \App\Billing\Invoice::count();
+        $this->payer('ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ', $this->tx('out', '2026-11-24', 'Возврат денежных средств за ТС VIN XTA21140064123456'), 500000);
+        $this->assertNotNull($back('ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ', 100000));
+        $this->assertSame($invoices, \App\Billing\Invoice::count());
         $this->assertEquals([0, 0, 'Вернули'], [$deal->credited(), MoneyIn::received($deal), $in->fresh()->stateLabel()]);
         $this->assertNull($deal->fresh()->paid_in_at);
         $this->assertSame(0, \App\Billing\Invoice::where('credit_deal_id', $deal->id)->where('state', '!=', \App\Billing\InvoiceState::Void)->count());

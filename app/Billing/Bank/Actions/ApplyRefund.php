@@ -63,7 +63,14 @@ final class ApplyRefund
         $by = Robot::user();
         $in = DB::transaction(function () use ($out, $in, $by) {
             $in = Transaction::whereKey($in->id)->lockForUpdate()->firstOrFail();
+            $was = $in->net();
             $out->update(['refund_of_id' => $in->id]);
+            // Вернули в тот же день несколькими платежами (1 000 000 + 437 000) — разом, без промежуточного зачёта остатка.
+            foreach (Transaction::where('direction', 'out')->whereNull('refund_of_id')->whereDate('booked_at', $out->booked_at)->orderBy('id')->get() as $more) {
+                if (self::of($more)?->is($in)) {
+                    $more->update(['refund_of_id' => $in->id]);
+                }
+            }
             $left = $in->net();
             $day = $out->booked_at->format('d.m.Y');
             $payment = $in->payment;
@@ -79,7 +86,7 @@ final class ApplyRefund
                 } elseif ($left > 0 && $invoice) {
                     $payment = ($this->record)($invoice, $by, $left, $in->booked_at, PaymentSource::Bank, $in->doc_number, 'из выписки, за вычетом возврата '.$day);
                 }
-                ($in->deal ?? $out->deal)?->offer->log(OfferEventType::Note, $by, ['text' => 'Покупателю вернули '.Money::rub($out->amount).' по выписке от '.$day]);
+                ($in->deal ?? $out->deal)?->offer->log(OfferEventType::Note, $by, ['text' => 'Покупателю вернули '.Money::rub($was - $left).' по выписке от '.$day]);
             }
             if ($left <= 0) {
                 $in->update(['state' => Transaction::IGNORED, 'note' => Transaction::REFUNDED, 'invoice_id' => null, 'payment_id' => null, 'decided_by' => null, 'decided_at' => now()]);
