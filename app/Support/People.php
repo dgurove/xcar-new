@@ -55,7 +55,7 @@ final class People
      */
     public static function buyersOf(User $manager): \Illuminate\Database\Eloquent\Collection
     {
-        return once(fn () => $manager->buyers()->with(['party', ...User::withAvatar()])->orderBy('name')->get());
+        return once(fn () => $manager->buyers()->with(['party.media', ...User::withAvatar()])->orderBy('name')->get());
     }
 
     /**

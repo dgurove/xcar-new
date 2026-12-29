@@ -3,6 +3,8 @@
 namespace App\Offers;
 
 use App\Support\Memo;
+use App\Support\OneCar;
+use App\Support\ShowMemo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -46,9 +48,19 @@ final class ParkHanded
     /** offer_id → когда выдали: выдана, а не оплачена. Одним запросом на список. @return Collection<int, Carbon> */
     public static function unpaid(): Collection
     {
-        $load = fn () => collect(DB::select('select d.offer_id, '.self::AT_SQL.' as at from deals d where '.self::UNPAID_SQL))
-            ->mapWithKeys(fn ($r) => [(int) $r->offer_id => Carbon::parse($r->at)]);
+        return Memo::fresh() ? self::rows() : once(fn () => self::rows());
+    }
 
-        return Memo::fresh() ? $load() : once($load);
+    /** Когда выдали эту машину, если она не оплачена: на её странице — запросом по ней, в списке — из общего. */
+    public static function unpaidAt(int $offerId): ?Carbon
+    {
+        return (OneCar::is($offerId) ? ShowMemo::get('park-handed:'.$offerId, fn () => self::rows($offerId)) : self::unpaid())->get($offerId);
+    }
+
+    /** @return Collection<int, Carbon> */
+    private static function rows(?int $offerId = null): Collection
+    {
+        return collect(DB::select('select d.offer_id, '.self::AT_SQL.' as at from deals d where '.self::UNPAID_SQL.($offerId ? ' and d.offer_id = '.$offerId : '')))
+            ->mapWithKeys(fn ($r) => [(int) $r->offer_id => Carbon::parse($r->at)]);
     }
 }

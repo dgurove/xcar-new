@@ -158,9 +158,12 @@
 </x-ui.card>
 @if ($open)
     <div data-controller="sheet" data-action="{{ $sheet }}:open@window->sheet#open" class="contents">
-        <x-ui.sheet :id="$sheet" :title="$t->channel ? 'Вывоз' : 'Назначить вывоз'" tall>
-            <x-logistics.assign-form :transport="$t" :offer="$offer" :action="'/offers/'.$offer->number.'/pickup'" :prefix="$sheet" context/>
-        </x-ui.sheet>
+        {{-- Самая тяжёлая шторка дорожки (все логисты, менеджеры и парковки) — на странице и в окне машины фоном (`DeferredSheets`). --}}
+        @if ($held = \App\Offers\DeferredSheets::hold($sheet, 'logistics.assign', []))
+            {{ $held }}
+        @else
+            <x-logistics.assign-sheet :offer="$offer" :id="$sheet"/>
+        @endif
     </div>
     @if ($backdate)
         <div data-controller="sheet" data-action="{{ $sheet }}-backdate:open@window->sheet#open" class="contents">

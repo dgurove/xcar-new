@@ -8,6 +8,7 @@ use App\Mail\Template;
 use App\Users\User;
 use App\Workflow\Actor;
 use App\Workflow\Outcome;
+use App\Workflow\Path;
 use App\Workflow\Position;
 use App\Workflow\Stage;
 use Illuminate\Support\Carbon;
@@ -113,7 +114,7 @@ final class Signing
             [self::$books, self::$booksFor] = [[], spl_object_id(request())];
         }
 
-        return self::$books[$stage->workflow_id] ??= Stage::where('workflow_id', $stage->workflow_id)->with('exits')->get()->contains(fn (Stage $s) => self::awaitsSlots($s));
+        return self::$books[$stage->workflow_id] ??= (Path::readStages($stage->workflow_id) ?? Stage::where('workflow_id', $stage->workflow_id)->with('exits')->get())->contains(fn (Stage $s) => self::awaitsSlots($s));
     }
 
     /** @var array<int, bool> */

@@ -175,8 +175,8 @@ class AlfaRequisitesTest extends TestCase
         $this->assertSame('Письмо с реквизитами', $offer->stage()->name);
         $this->assertSame(WaitsFor::Us, $offer->position(Track::Sale)->waits_for);
         $this->assertSame('ready', $deal->fresh()->requisitesState());
-        // Реквизиты внёс менеджер — сначала проверка (26.11.2026, `x-deal.buyer-check`): «Проверить и отправить реквизиты».
-        $crm('/offers/'.$offer->number)->assertSee('Проверить и отправить реквизиты')->assertSee('Всё верно, отправить реквизиты');
+        // Реквизиты внёс менеджер — «Отправить реквизиты» спрашивает чьи (12.12.2026, `ChooseRequisites`), у непроверенных сначала проверка.
+        $crm('/offers/'.$offer->number)->assertSee('Чьи реквизиты отправить')->assertSee('Сначала проверить реквизиты');
         $this->assertNull($deal->fresh()->contract->ready_at, 'договора у «страховой напрямую» нет — «ДКП готов» не шлём');
 
         // В письме — реквизиты покупателя, скан — у него же (вложение черновика).

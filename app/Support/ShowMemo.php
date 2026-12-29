@@ -17,6 +17,12 @@ final class ShowMemo
         return ! app()->runningInConsole() && request()->isMethodSafe();
     }
 
+    /** Уже прочитано в этом запросе? Тогда берут готовое, а не свою выборку того же. */
+    public static function has(string $key): bool
+    {
+        return self::on() && request()->attributes->has('show:'.$key);
+    }
+
     public static function get(string $key, Closure $compute): mixed
     {
         if (! self::on()) {

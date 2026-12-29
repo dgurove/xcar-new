@@ -35,7 +35,7 @@ final class Substeps
     {
         $stage = $position->stage;
         $block = $stage->block;
-        $stages = ShowMemo::get('block-stages:'.$block->id, fn () => $block->stages()->with('exits.to')->get());
+        $stages = ShowMemo::get('block-stages:'.$block->id, fn () => Path::readStages($block->workflow_id)?->where('block_id', $block->id)->values() ?? $block->stages()->with('exits.to')->get());
         $byId = $stages->keyBy('id');
 
         // Хвост журнала в этом блоке: с последнего входа в блок, без самого текущего этапа.

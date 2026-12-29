@@ -4,6 +4,7 @@ namespace App\Offers;
 
 use App\Mail\Direction;
 use App\Mail\Message;
+use App\Support\ShowMemo;
 
 /**
  * Зачем менеджеру контакт из письма — осмотр или получение (16.12.2026, владелец по Z691/046/06684/26: Альфа на доп. запрос ответила
@@ -52,9 +53,9 @@ final class ContactPurpose
     /** По машине просили согласовать осмотр: наше письмо с такой галкой доп. запроса. */
     private static function inspectionAsked(Deal $deal): bool
     {
-        return Message::where('direction', Direction::Out)->whereNotNull('requests')
+        return ShowMemo::get('inspection-asked:'.$deal->offer_id, fn () => Message::where('direction', Direction::Out)->whereNotNull('requests')
             ->whereHas('thread', fn ($q) => $q->where('offer_id', $deal->offer_id))
             ->get(['requests'])
-            ->contains(fn (Message $m) => preg_match('/осмотр/u', mb_strtolower(implode(' ', (array) ($m->requests['names'] ?? [])).' '.($m->requests['text'] ?? ''))) === 1);
+            ->contains(fn (Message $m) => preg_match('/осмотр/u', mb_strtolower(implode(' ', (array) ($m->requests['names'] ?? [])).' '.($m->requests['text'] ?? ''))) === 1));
     }
 }

@@ -25,9 +25,8 @@
         : ($p->inn ? 'ИНН '.$p->inn : 'нет ИНН'));
     $can = $editable && auth()->user()?->canEditDeals();
     $vendor = $can ? SetDealOwner::vendorParty($deal) : null;
-    // Распознанное из договора комиссии — разбор файлов не бесплатный: час на сделку, пока предложение не менялось.
-    $found = $can ? \Illuminate\Support\Facades\Cache::remember('deal-owner-found:'.$deal->id.':'.$deal->offer->updated_at?->timestamp, 3600,
-        fn () => app(FillCommissionOwner::class)($deal, apply: false, force: true)) : null;
+    // Распознанное из договора комиссии — разбор файлов не бесплатный: помним, пока у машины те же письма и документы.
+    $found = $can ? FillCommissionOwner::shown($deal) : null;
     $same = fn (array $f, $p) => $p && (($f['party']['inn'] ?? null) ? ($f['party']['inn'] === $p->inn) : (($f['party']['passport'] ?? null) === $p->passport));
     $showFound = $found && ! $same($found, $owner) && ! ($vendor && $same($found, $vendor));
     $isVendor = $owner && $vendor && $owner->id === $vendor->id;

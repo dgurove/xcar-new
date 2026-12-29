@@ -7,10 +7,13 @@ use App\Billing\PartyKind;
 use App\Billing\Seller;
 use App\Mail\Extraction\CommitentFields;
 use App\Mail\Extraction\DocumentText;
+use App\Mail\Message;
 use App\Mail\Scan\OfferSubject;
+use App\Mail\Thread;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\OfferEventType;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
@@ -74,6 +77,21 @@ final class FillCommissionOwner
         }
 
         return Party::create(['kind' => $found['kind']] + $found['party']);
+    }
+
+    /**
+     * Что распознано — для шторки «Собственник»: час на сделку, пока не сменились предложение, его письма и документы. «Не нашли»
+     * тоже запоминается (29.12.2026): `Cache::remember` пустой ответ не хранит, и такие машины разбирали все файлы при каждом открытии.
+     *
+     * @return array{number: ?string, kind: PartyKind, party: array<string, mixed>}|null
+     */
+    public static function shown(Deal $deal): ?array
+    {
+        $offer = $deal->offer;
+        $letter = Message::whereIn('thread_id', Thread::where('offer_id', $offer->id)->select('id'))->max('id');
+        $key = implode(':', ['deal-owner-scan', $deal->id, $offer->updated_at?->timestamp, $deal->updated_at?->timestamp, (int) $letter, (int) $offer->media->max('id')]);
+
+        return Cache::remember($key, 3600, fn () => ['found' => app(self::class)($deal, apply: false, force: true)])['found'];
     }
 
     /** @return array{number: ?string, kind: PartyKind, party: array<string, mixed>}|null */

@@ -144,6 +144,19 @@ final class Path
         return collect($journal);
     }
 
+    private const MAP = 'workflow-blocks:';
+
+    /**
+     * Этапы маршрута с выходами, если лестница их в этом запросе уже прочитала (29.12.2026: страница сделки читала один маршрут
+     * пятью выборками); нет — null, спрашивающий берёт своей выборкой. Порядок — блоки, в них этапы.
+     *
+     * @return Collection<int, Stage>|null
+     */
+    public static function readStages(int $workflowId): ?Collection
+    {
+        return ShowMemo::has(self::MAP.$workflowId) ? ShowMemo::get(self::MAP.$workflowId, fn () => null)->flatMap->stages->values() : null;
+    }
+
     /**
      * Лестница: позади — где предложение было по журналу, текущий блок, впереди — пока путь однозначен. Развилка её
      * обрывает: у маршрута с двумя ветками покупки была бы видна и та, от которой отказались. Тупики срыва и возвраты
@@ -157,7 +170,7 @@ final class Path
      */
     public static function ladder(Stage $stage, array $passedNames, ?Deal $deal = null, bool $guess = false): Collection
     {
-        $all = ShowMemo::get('workflow-blocks:'.$stage->workflow_id, fn () => $stage->workflow->blocks()->with('stages.exits.to.block')->get());
+        $all = ShowMemo::get(self::MAP.$stage->workflow_id, fn () => $stage->workflow->blocks()->with('stages.exits.to.block')->get());
         $current = $all->firstWhere('id', $stage->block_id);
         // Блоки впереди по маршруту — журнал их «пройденными» не делает: маршрут поменяли на ходу (Совкомбанк 10.10.2026:
         // сначала «Забрал», потом оплата), и вход в старый этап блока «Оплата» ставил его позади — путь кончался текущим.

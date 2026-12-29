@@ -10,6 +10,8 @@ use App\Notifications\Notify;
 use App\Offers\Deal;
 use App\Offers\Offer;
 use App\Support\Memo;
+use App\Support\OneCar;
+use App\Support\ShowMemo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -135,8 +137,21 @@ final class PickupLetters
      */
     public static function waiting(): Collection
     {
-        $load = fn () => Transport::query()->from('transports as pt')->join('offers as o', 'o.car_id', '=', 'pt.car_id')
+        return Memo::fresh() ? self::waitingRows() : once(fn () => self::waitingRows());
+    }
+
+    /** Письмо о вывозе этой машины: на её странице — запросом по ней, в списке — из общего. @return array{kind: string, since: Carbon}|null */
+    public static function waitingFor(int $offerId): ?array
+    {
+        return (OneCar::is($offerId) ? ShowMemo::get('pickup-letter:'.$offerId, fn () => self::waitingRows($offerId)) : self::waiting())->get($offerId);
+    }
+
+    /** @return Collection<int, array{kind: string, since: Carbon}> */
+    private static function waitingRows(?int $offerId = null): Collection
+    {
+        return Transport::query()->from('transports as pt')->join('offers as o', 'o.car_id', '=', 'pt.car_id')
             ->join('vendors as pv', 'pv.id', '=', 'o.vendor_id')->where('pv.pickup_letters', true)
+            ->when($offerId, fn ($q) => $q->where('o.id', $offerId))
             ->whereRaw('pt.id = ('.self::LATEST_SQL.')')
             ->whereExists(fn ($q) => $q->from('deals as d')->whereColumn('d.offer_id', 'o.id')->whereRaw(Deal::ACTIVE_D))
             ->where(fn ($q) => $q->where(fn ($a) => $a->whereNotNull('pt.picked_at')->whereNull('pt.supplier_act_at')->whereRaw(self::ACT_SQL.' is not null'))
@@ -145,8 +160,6 @@ final class PickupLetters
             ->selectRaw('o.id as offer_id, pt.*, '.self::ACT_SQL.' as act_at')->get()
             ->mapWithKeys(fn (Transport $t) => [(int) $t->offer_id => ['kind' => self::kindOf($t) ?? 'date',
                 'since' => ($t->picked_at ? self::actAt($t) : null) ?? $t->agreed_at ?? $t->updated_at]]);
-
-        return Memo::fresh() ? $load() : once($load);
     }
 
     /**

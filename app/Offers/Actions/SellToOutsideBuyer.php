@@ -16,6 +16,7 @@ use App\Offers\OfferEventType;
 use App\Offers\OfferState;
 use App\Support\Money;
 use App\Support\Phone;
+use App\Support\ShowMemo;
 use App\Users\Actions\AddPerson;
 use App\Users\Actions\IssueInvite;
 use App\Users\User;
@@ -148,7 +149,9 @@ final class SellToOutsideBuyer
     /** Шаг «Запрос покупателя у поставщика» маршрута вендора — тот, у кого выход «Поставщик назвал покупателя». */
     public static function askStage(Offer $offer): ?Stage
     {
-        return $offer->vendor?->workflow(Track::Sale)?->stages()->with('exits.to')->get()->first(fn ($s) => self::isAskStage($s));
+        // На показ — раз на вендора: меню действий и шторки спрашивали весь маршрут с выходами по разу каждый (29.12.2026).
+        return ! $offer->vendor ? null : ShowMemo::get('ask-stage:'.$offer->vendor->id,
+            fn () => $offer->vendor->workflow(Track::Sale)?->stages()->with('exits.to')->get()->first(fn ($s) => self::isAskStage($s)));
     }
 
     public static function isAskStage(Stage $stage): bool

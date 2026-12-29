@@ -29,6 +29,8 @@ final class DeferredSheets
         'offer.bid-for' => [],
         // «Кто заберёт» с парковки (`x-deal.park-release`) — своей сделки.
         'deal.receiver' => ['deal'],
+        // «Назначить вывоз» дорожки (`x-logistics.lane`).
+        'logistics.assign' => [],
         // «Задача сотруднику» (`admin/car/task-plate`).
         'task.new' => [],
     ];

@@ -2,6 +2,8 @@
 
 namespace App\Offers;
 
+use App\Support\OneCar;
+use App\Support\ShowMemo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -35,14 +37,17 @@ final class ContactDue
         where co.id = offer_positions.offer_id and ".self::CORE_SQL." and ".self::HANDS_SQL.')';
 
     /** Строки «машина ждёт показа контакта»: offer_id, deal_id, transport_id, с какого момента. */
-    private static function rows(): Collection
+    private static function rows(?int $offerId = null): Collection
     {
         $load = fn () => collect(DB::select("select co.id as offer_id, d.id as deal_id, pt.id as transport_id,
                 coalesce(p.block_entered_at, p.entered_at) as since
             from offers co join deals d on d.offer_id = co.id
             join transports pt on pt.car_id = co.car_id and pt.id = (".\App\Logistics\PickupLetters::LATEST_SQL.")
             join offer_positions p on p.offer_id = co.id and p.track = 'sale'
-            where co.is_demo is not true and ".self::CORE_SQL.' and '.self::HANDS_SQL));
+            where co.is_demo is not true and ".self::CORE_SQL.' and '.self::HANDS_SQL.($offerId ? ' and co.id = '.$offerId : '')));
+        if ($offerId) {
+            return ShowMemo::get('contact-due:'.$offerId, $load);
+        }
 
         return \App\Support\Memo::fresh() ? $load() : once($load);
     }
@@ -51,6 +56,14 @@ final class ContactDue
     public static function waiting(): Collection
     {
         return self::rows()->mapWithKeys(fn ($r) => [(int) $r->offer_id => Carbon::parse($r->since ?? now())]);
+    }
+
+    /** С какого момента ждёт эта машина: на её странице — запросом по ней, в списке — из общего. */
+    public static function waitingSince(int $offerId): ?Carbon
+    {
+        $row = self::rows(OneCar::is($offerId) ? $offerId : null)->last(fn ($r) => (int) $r->offer_id === $offerId);
+
+        return $row ? Carbon::parse($row->since ?? now()) : null;
     }
 
     /** Вывозы вкладки «Показать контакты». @return list<int> */
@@ -62,7 +75,7 @@ final class ContactDue
     /** Ждёт ли эта сделка показа контакта. */
     public static function due(Deal $deal): bool
     {
-        return self::rows()->contains(fn ($r) => (int) $r->deal_id === $deal->id);
+        return self::rows(OneCar::is($deal->offer_id) ? $deal->offer_id : null)->contains(fn ($r) => (int) $r->deal_id === $deal->id);
     }
 
     /**

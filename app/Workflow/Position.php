@@ -199,7 +199,7 @@ class Position extends Model
     /** ТС выдали с нашей парковки, а оплаты поставщику нет (28.12.2026, `Offers\ParkHanded`): когда выдали. */
     public function handedUnpaid(): ?Carbon
     {
-        return $this->track === Track::Sale ? ParkHanded::unpaid()->get($this->offer_id) : null;
+        return $this->track === Track::Sale ? ParkHanded::unpaidAt($this->offer_id) : null;
     }
 
     /**
@@ -217,7 +217,7 @@ class Position extends Model
      */
     public function contactDue(): ?Carbon
     {
-        return $this->track === Track::Sale ? ContactDue::waiting()->get($this->offer_id) : null;
+        return $this->track === Track::Sale ? ContactDue::waitingSince($this->offer_id) : null;
     }
 
     /**
@@ -226,7 +226,7 @@ class Position extends Model
      */
     public function pickupLetter(): ?array
     {
-        return $this->track === Track::Sale ? PickupLetters::waiting()->get($this->offer_id) : null;
+        return $this->track === Track::Sale ? PickupLetters::waitingFor($this->offer_id) : null;
     }
 
     /**

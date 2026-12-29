@@ -19,6 +19,7 @@ use App\Support\Ago;
 use App\Support\FastAttributes;
 use App\Support\Phone;
 use App\Support\Plural;
+use App\Support\ShowMemo;
 use App\Support\Surface;
 use App\Users\Role;
 use App\Users\User;
@@ -842,8 +843,11 @@ class Transport extends Model
      */
     public static function openFor(Offer|Vehicle|Car $car): ?self
     {
-        return self::open()->where('car_id', $car instanceof Car ? $car->id : $car->car_id)
-            ->when(! $car instanceof Car, fn ($q) => $q->where('origin', $car instanceof Offer ? 'sale' : 'park'))
-            ->latest('id')->first();
+        $id = $car instanceof Car ? $car->id : $car->car_id;
+        $origin = match (true) { $car instanceof Car => null, $car instanceof Offer => 'sale', default => 'park' };
+
+        // На показ — раз на запрос (29.12.2026): окно сделки спрашивало одну и ту же задачу шесть раз.
+        return ShowMemo::get("open-trip:{$id}:{$origin}", fn () => self::open()->where('car_id', $id)
+            ->when($origin !== null, fn ($q) => $q->where('origin', $origin))->latest('id')->first());
     }
 }

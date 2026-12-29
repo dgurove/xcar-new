@@ -21,6 +21,7 @@ use App\Offers\Actions\TransferToAuction;
 use App\Offers\Actions\UndoAuctionTransfer;
 use App\Park\VehicleState;
 use App\Support\Money;
+use App\Support\OneCar;
 use App\Users\Role;
 use App\Users\User;
 use App\Workflow\StepOffers;
@@ -63,6 +64,7 @@ final class CarView
 
     private function __construct(public readonly Offer $offer, public readonly User $user, public readonly bool $page, ?Deal $deal = null)
     {
+        OneCar::mark($offer->id);
         $this->admin = $user->canManageCrm();
         $this->deals = $user->canEditDeals();
         $this->load();

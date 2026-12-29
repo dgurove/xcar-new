@@ -11,6 +11,7 @@ use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Offers\SupplierLetterWait;
 use App\Support\FastAttributes;
+use App\Support\OneCar;
 use App\Support\ShowMemo;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -471,6 +472,17 @@ class Stage extends Model
             return $this->exits()->with('to')->get();
         }
 
-        return ShowMemo::get('stage-exits', fn () => Outcome::with('to')->orderBy('position')->get()->groupBy('stage_id'))->get($this->id) ?? new Collection;
+        // Лестница этого маршрута уже прочитана — выходы оттуда.
+        if ($read = Path::readStages($this->workflow_id)?->firstWhere('id', $this->id)) {
+            return $read->exits;
+        }
+        // Одна машина живёт в одном маршруте из шестнадцати (29.12.2026): первый маршрут — своей выборкой, все сразу — только когда
+        // спросили второй.
+        $own = OneCar::is() && ShowMemo::get('stage-exits:first', fn () => $this->workflow_id) === $this->workflow_id;
+        $exits = ShowMemo::get($own ? 'stage-exits:own' : 'stage-exits', fn () => Outcome::with('to')
+            ->when($own, fn ($q) => $q->whereIn('stage_id', self::where('workflow_id', $this->workflow_id)->select('id')))
+            ->orderBy('position')->get()->groupBy('stage_id'));
+
+        return $exits->get($this->id) ?? new Collection;
     }
 }
