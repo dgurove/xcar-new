@@ -15,6 +15,7 @@
             @if (! $tx->isIncoming() || $tx->state === \App\Billing\Bank\Transaction::HISTORY)
             @elseif ($tx->invoice)
                 <a href="{{ \App\Http\Admin\MoneyController::url($tx->invoice) }}" class="btn btn-s btn-quiet">Счёт {{ $tx->invoice->label() }}, {{ $tx->invoice->party->name }}</a>
+            @elseif ($tx->state === \App\Billing\Bank\Transaction::IGNORED && $tx->note === \App\Billing\Bank\Transaction::REFUNDED)
             @elseif ($tx->state === \App\Billing\Bank\Transaction::IGNORED)
                 <form method="post" action="{{ $href }}/ignore" class="contents">@csrf<button class="btn btn-s btn-quiet">Вернуть в непривязанные</button></form>
             @else

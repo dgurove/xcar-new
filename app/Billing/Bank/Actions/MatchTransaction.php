@@ -43,7 +43,12 @@ final class MatchTransaction
         if (! $invoice && self::isPayout($tx)) {
             return $tx->state === Transaction::IGNORED ? $tx : ($this->payout)($tx);
         }
-        $invoice ??= $this->guess($tx);
+        // Вернули покупателю (29.12.2026, `ApplyRefund`): всё — класть нечего, часть — счёт на полную сумму не угадываем.
+        $net = $tx->net();
+        if (! $invoice && $net <= 0) {
+            return $tx;
+        }
+        $invoice ??= $net < $tx->amount ? null : $this->guess($tx);
         if (! $invoice) {
             // Счёта нет, а VIN машины в назначении есть — в её сделку зачётом (`MatchByVin`, 12.11.2026). Только сам, не руками.
             if ($by === null && app(MatchByVin::class)($tx)) {
@@ -69,7 +74,7 @@ final class MatchTransaction
                 return null;
             }
             // Оплата по наклейке пришла за вычетом комиссии Сбера — счёт закрывает заплаченное человеком.
-            $amount = \App\Billing\Acquiring\SbpLink::matches($tx) ? \App\Billing\Acquiring\SbpLink::gross($tx) : (float) $tx->amount;
+            $amount = \App\Billing\Acquiring\SbpLink::matches($tx) ? \App\Billing\Acquiring\SbpLink::gross($tx) : $tx->net();
             if ($invoice->state !== InvoiceState::Issued || $invoice->isOwed() || $amount > $invoice->remaining() + 0.005) {
                 if ($manual) {
                     throw ValidationException::withMessages(['invoice' => 'Поступление больше остатка счёта '.$invoice->label()]);
@@ -174,7 +179,7 @@ final class MatchTransaction
     }
 
     /** ФИО для сравнения: строчными, «ё» как «е», без «ИП», пробелы одним. */
-    private static function nameKey(string $name): string
+    public static function nameKey(string $name): string
     {
         $name = mb_strtolower(trim((string) preg_replace('/^(ип|индивидуальный предприниматель)\s+/iu', '', $name)));
 

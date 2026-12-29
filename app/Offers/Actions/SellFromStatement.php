@@ -79,9 +79,9 @@ final class SellFromStatement
         if ($payers->map(fn ($n) => mb_strtolower($n))->unique()->count() > 1) {
             return $no('платили разные люди: '.$payers->unique()->implode(', '));
         }
-        $price = (int) round($txs->sum('amount'));
+        $price = (int) round($paid = $txs->sum(fn (Transaction $tx) => $tx->net()));
         // Деньги мимо выписки (ссылка, «Оплачено вручную») — сумма выписки не вся цена.
-        if ($deal->credited() > $txs->sum('amount') + 0.5) {
+        if ($deal->credited() > $paid + 0.5) {
             return $no('есть оплаты не из выписки');
         }
         $check = Margin::check($price, $deal->cost === null ? null : (int) $deal->cost);

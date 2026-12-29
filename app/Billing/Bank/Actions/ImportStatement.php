@@ -19,7 +19,7 @@ use Throwable;
  */
 final class ImportStatement
 {
-    public function __construct(private SberApi $api, private MatchTransaction $match, private LinkTransaction $link, private SortUnmatched $sort) {}
+    public function __construct(private SberApi $api, private MatchTransaction $match, private LinkTransaction $link, private SortUnmatched $sort, private ApplyRefund $refund) {}
 
     /**
      * @param  bool  $history  прошлое (`bank:history`): строки только для дат сделок — без счетов и оплат (`Transaction::HISTORY`),
@@ -40,6 +40,7 @@ final class ImportStatement
             return null;
         }
         $fresh = collect();
+        $outs = [];
         foreach ($rows as $row) {
             $id = (string) ($row['uuid'] ?? $row['operationId'] ?? '');
             if ($id === '') {
@@ -72,10 +73,15 @@ final class ImportStatement
             }
             // Машина по назначению — к её сделке, даты «Продано» / «Оплачено» (`LinkTransaction`).
             ($this->link)($tx, hit: $hit);
+            $in || $history || $outs[] = $tx;
             // Не встало — само на место, где можно: «Нет в CRM», как прошлые этого ИНН (`SortUnmatched`, 18.11.2026).
             if ($in && ! $history && ($tx = ($this->sort)($tx->fresh()))->state === Transaction::UNMATCHED) {
                 $fresh->push($tx);
             }
+        }
+        // Возвраты покупателям — после всего дня: поступление и его возврат бывают в одной выписке в любом порядке (29.12.2026).
+        foreach ($outs as $out) {
+            rescue(fn () => ($this->refund)($out->fresh()), report: true);
         }
         // История — сколько операций было за день у банка (пустые дни подряд — счёт ещё не открыт, `bank:history`).
         if ($history) {

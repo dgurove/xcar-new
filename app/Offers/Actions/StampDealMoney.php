@@ -70,7 +70,7 @@ final class StampDealMoney
         $invoices = Invoice::where('direction', 'issued')
             ->where(fn ($q) => $q->where('deal_id', $deal->id)->orWhere('credit_deal_id', $deal->id))->pluck('id');
         $payments = $invoices->isEmpty() ? null : DB::table('billing_payments')->whereIn('invoice_id', $invoices)
-            ->where('state', PaymentState::Confirmed->value)->min('paid_at');
+            ->where('state', PaymentState::Confirmed->value)->whereNull('voided_at')->min('paid_at');
         // Выписка — не раньше месяца до сделки (сделки заводили и задним числом) и не от самого поставщика (возврат): деньги
         // за прежнюю продажу этой машины или возврат страховой продажей не считаются.
         // «Не наше» — не продажа (17.11.2026: строка «Не наше» с машиной ставила «Продано»), «Вне системы» — продажа.

@@ -107,7 +107,7 @@ final class MoneyIn
 
     /**
      * Сколько пришло за машину: входящие выписки, привязанные к сделке (не «Не наше», не от поставщика — возврат), и оплаты
-     * разовых ссылок с её машиной мимо выписки (эквайринг). Строка выписки, что оплатила зачёт, — уже в первой сумме.
+     * разовых ссылок с её машиной мимо выписки (эквайринг). Возвращённое покупателю вычитается (`Transaction::net`). Строка выписки, что оплатила зачёт, — уже в первой сумме.
      */
     public static function received(Deal $deal): float
     {
@@ -115,7 +115,7 @@ final class MoneyIn
         $bank = (float) Transaction::where('deal_id', $deal->id)->where('direction', 'in')->carMoney()
             ->whereDate('booked_at', '>=', $since)
             ->where(fn ($q) => $q->whereNull('counterparty_inn')->orWhereNotIn('counterparty_inn', StampDealMoney::supplierInns($deal)))
-            ->sum('amount');
+            ->get()->sum(fn (Transaction $tx) => $tx->net());
         $links = (float) Payment::whereIn('invoice_id', $deal->credits()->select('billing_invoices.id'))
             ->where('state', PaymentState::Confirmed)->where('source', '!=', PaymentSource::Bank)->sum('amount');
 

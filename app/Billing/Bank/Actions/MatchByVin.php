@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Log;
  * нет — поэтому не оплата счёта, а разовый счёт ПРАЙМ на сумму поступления с `credit_deal_id`, сразу оплаченный выпиской: дальше
  * готовое — `CreditDealOnManual` → `SyncDealInvoices` → `ApplyDealCredits` кладёт деньги в счета сделки, когда они есть
  * (меньше — у счёта остаток, больше — `Deal::creditExtra`), а без счёта держит зачётом до его выставления.
+ * Возвращённое покупателю не зачитывается, частью — без возвращённого (29.12.2026, `ApplyRefund`, `Transaction::net`).
  * Не трогает: VIN нет, машина не в сделке или в нескольких идущих сделках сразу.
  */
 final class MatchByVin
@@ -35,7 +36,7 @@ final class MatchByVin
     public static function dealFor(Transaction $tx): ?Deal
     {
         $vins = collect(\App\Billing\Bank\CarMatch::vins($tx->purpose));
-        if (! $tx->isIncoming() || $vins->isEmpty()) {
+        if (! $tx->isIncoming() || $vins->isEmpty() || $tx->net() <= 0) {
             return null;
         }
         $deals = Deal::live()
@@ -59,7 +60,7 @@ final class MatchByVin
         $title = 'Оплата ТС '.$deal->offer->titleWithYear().' по выписке от '.$tx->booked_at->format('d.m.Y');
         $invoice = DB::transaction(function () use ($tx, $deal, $by, $title, $party) {
             $invoice = ($this->issue)($party, $by, 'issued', ChargeKind::Service, WorkDays::add(now(), 3),
-                lines: [['title' => $title, 'qty' => 1, 'unit' => 'svc', 'price' => round((float) $tx->amount, 2), 'kind' => ChargeKind::Service->value]],
+                lines: [['title' => $title, 'qty' => 1, 'unit' => 'svc', 'price' => $tx->net(), 'kind' => ChargeKind::Service->value]],
                 offerId: $deal->offer_id);
             $invoice->update(['credit_deal_id' => $deal->id]);
 
@@ -73,7 +74,7 @@ final class MatchByVin
         }
         // Сделка у строки — сразу (`LinkTransaction` поставит её позже, а продажа по выписке смотрит уже сейчас).
         $tx->update(['note' => 'по VIN в сделку '.$deal->offer->number, 'deal_id' => $tx->deal_id ?? $deal->id, 'matched_by' => $tx->matched_by ?? 'vin']);
-        $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Поступление '.Money::rub((float) $tx->amount).' по VIN из выписки зачтено в сделку']);
+        $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Поступление '.Money::rub($tx->net()).' по VIN из выписки зачтено в сделку']);
 
         // Заплатил покупатель, а не менеджер — он и покупатель сделки (`BuyerFromStatement`, 12.11.2026). Не вышло — привязка остаётся.
         try {

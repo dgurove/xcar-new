@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Операция по расчётному счёту из выписки. Входящая узнаётся по номеру счёта в назначении и становится
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * «Оплачено» сделки (`StampDealMoney`, 14.11.2026).
  */
 #[Fillable(['external_id', 'account', 'booked_at', 'direction', 'amount', 'counterparty', 'counterparty_inn', 'counterparty_account', 'counterparty_bank', 'doc_number', 'purpose',
-    'state', 'note', 'invoice_id', 'payment_id', 'decided_by', 'decided_at', 'payload', 'deal_id', 'matched_by'])]
+    'state', 'note', 'invoice_id', 'payment_id', 'decided_by', 'decided_at', 'payload', 'deal_id', 'matched_by', 'refund_of_id'])]
 class Transaction extends Model
 {
     use FastAttributes;
@@ -46,6 +47,9 @@ class Transaction extends Model
      * они считаются (`scopeCarMoney`), в отличие от «Не наше».
      */
     public const OUTSIDE = 'Вне системы';
+
+    /** Поступление целиком вернули покупателю (`ApplyRefund`, 29.12.2026): не деньги за машину и ни в одну сделку не встанет. */
+    public const REFUNDED = 'Вернули покупателю';
 
     /**
      * Деньги за машину (17.11.2026): всё, кроме «Не наше»; «Вне системы» — наше (владелец: «если деньги уже пришли, значит
@@ -85,6 +89,18 @@ class Transaction extends Model
         return $this->belongsTo(Deal::class);
     }
 
+    /** Списания, которыми это поступление вернули (`ApplyRefund`). */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(self::class, 'refund_of_id');
+    }
+
+    /** Сколько от поступления осталось у нас: пришло минус возвращённое. */
+    public function net(): float
+    {
+        return max(0, round($this->amount - (float) $this->refunds()->sum('amount'), 2));
+    }
+
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
@@ -116,7 +132,7 @@ class Transaction extends Model
         return match ($this->state) {
             self::MATCHED => 'Привязано',
             self::UNMATCHED => 'Не привязано',
-            self::IGNORED => 'Не наше',
+            self::IGNORED => $this->note === self::REFUNDED ? 'Вернули' : 'Не наше',
             self::HISTORY => 'Прошлое',
             default => 'Списание',
         };

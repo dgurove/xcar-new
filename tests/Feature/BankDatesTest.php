@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Billing\Bank\Actions\ApplyRefund;
 use App\Billing\Bank\Actions\LinkTransaction;
+use App\Billing\Bank\Actions\MatchTransaction;
+use App\Billing\Bank\Actions\SortUnmatched;
 use App\Billing\Bank\CarMatch;
 use App\Billing\Bank\Transaction;
 use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\MoneyIn;
 use App\Offers\Actions\PlaceBid;
 use App\Offers\Deal;
 use App\Offers\DealScheme;
@@ -33,7 +37,7 @@ class BankDatesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function deal(): Deal
+    private function deal(?\Closure $before = null): Deal
     {
         Storage::fake('private');
         Notification::fake();
@@ -44,6 +48,7 @@ class BankDatesTest extends TestCase
         $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => '238163/2026', 'vin' => 'XTA21140064123456', 'floor_price' => 900000, 'asking_price' => 1200000, 'bids_close_at' => now()->addDay()]);
         $offer->forceFill(['state' => OfferState::Open])->save();
         $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        $before && $before();
         app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
 
         return app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $manager, 1200000), $admin, 50000, scheme: DealScheme::Prime)->fresh();
@@ -82,5 +87,63 @@ class BankDatesTest extends TestCase
         $this->assertNull(CarMatch::of('vin XTA21140064123456 и XTA21140064999999'));
         $this->assertSame('claim', CarMatch::of('по договору комиссии № 238163/2026')['by'] ?? null);
         $this->assertSame('claim', CarMatch::of('по договору комиссии № 238163 /2026. НДС не облагается')['by'] ?? null, 'пробел у дроби');
+    }
+
+    /** Возврат покупателю из выписки (29.12.2026, 591387/2026): возвращённое зачлось в новую сделку ТС и держало её оплаченной. */
+    public function test_money_given_back_never_pays_the_next_deal(): void
+    {
+        $this->travelTo('2026-11-25 12:00');
+        $in = null;
+        $deal = $this->deal(function () use (&$in) {
+            $in = $this->payer('КИНДЕЕВ ЛЕОНИД ЮРЬЕВИЧ', $this->tx('in', '2026-11-16', 'Оплата ТС vin XTA21140064123456', '744843515206'), 1437000);
+            app(SortUnmatched::class)($in);
+            foreach ([1000000, 437000] as $sum) {
+                $out = $this->payer('КИНДЕЕВ ЛЕОНИД ЮРЬЕВИЧ', $this->tx('out', '2026-11-19', 'Возврат денежных средств за ТС VIN: XTA21140064123456', '744843515206'), $sum);
+                $this->assertTrue(app(ApplyRefund::class)($out)?->is($in));
+            }
+        });
+        app(SortUnmatched::class)->retry($in->fresh());
+        app(MatchTransaction::class)($in->fresh());
+
+        $this->assertSame(Transaction::REFUNDED, $in->fresh()->note);
+        $this->assertEquals(0, $deal->credited());
+        app(LinkTransaction::class)($in->fresh());
+        $this->assertEquals(0, MoneyIn::received($deal));
+        $this->assertNull($deal->fresh()->paid_in_at);
+    }
+
+    public function test_refund_takes_the_credit_back(): void
+    {
+        $this->travelTo('2026-11-25 12:00');
+        $deal = $this->deal();
+        // Физлицо через Сбер: счёт у него банковский, узнаём по ФИО.
+        $in = $this->payer('ПАО Сбербанк//ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ//3600744969159//', $this->tx('in', '2026-11-20', 'ТС vin XTA21140064123456', '7707083893'), 1000000);
+        app(MatchTransaction::class)($in);
+        app(LinkTransaction::class)($in->fresh());
+        $this->assertEquals(1000000, $deal->credited());
+        $back = fn (string $who, int $sum, string $why = 'Возврат денежных средств за ТС VIN XTA21140064123456') => app(ApplyRefund::class)($this->payer($who, $this->tx('out', '2026-11-24', $why), $sum));
+
+        // Другой получатель, не возврат, больше пришедшего — не трогаем.
+        $this->assertNull($back('ПЕТРОВ ПЁТР ПЕТРОВИЧ', 1000000));
+        $this->assertNull($back('ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ', 1000000, 'Оплата услуг, ТС vin XTA21140064123456'));
+        $this->assertNull($back('ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ', 1000001));
+        $this->assertEquals(1000000, $deal->credited());
+
+        $this->assertNotNull($back('ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ', 400000));
+        $this->assertEquals([600000, 600000, Transaction::MATCHED], [$deal->credited(), MoneyIn::received($deal), $in->fresh()->state]);
+        $this->assertSame('2026-11-20', $deal->fresh()->paid_in_at?->toDateString());
+
+        $this->assertNotNull($back('ИЛЮХИН ВЛАДИМИР ИВАНОВИЧ', 600000));
+        $this->assertEquals([0, 0, 'Вернули'], [$deal->credited(), MoneyIn::received($deal), $in->fresh()->stateLabel()]);
+        $this->assertNull($deal->fresh()->paid_in_at);
+        $this->assertSame(0, \App\Billing\Invoice::where('credit_deal_id', $deal->id)->where('state', '!=', \App\Billing\InvoiceState::Void)->count());
+        $this->assertSame(0, \App\Billing\Receipts\Receipt::count());
+    }
+
+    private function payer(string $who, Transaction $tx, int $sum): Transaction
+    {
+        $tx->update(['counterparty' => $who, 'amount' => $sum]);
+
+        return $tx->fresh();
     }
 }
