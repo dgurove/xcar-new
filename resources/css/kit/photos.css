@@ -19,13 +19,13 @@
   .photo-pdf-rows { display: flex; flex-direction: column; gap: .5rem; }
   .photo-pdf-row { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2rem; align-items: center; gap: .75rem; }
   .photo-pdf-thumb { @apply relative grid place-items-center overflow-hidden rounded-(--radius-s) bg-surface-2; aspect-ratio: 3 / 4; }
-  .photo-pdf-thumb > img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-pdf-thumb > img { @apply photo-fill; }
   .photo-pdf-row-x { @apply icon-btn icon-btn-bare; font-size: var(--text-lg); line-height: 1; }
   .photo-pdf-add { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: .75rem; cursor: pointer; @apply text-accent-text; }
   .photo-pdf-add > .photo-pdf-thumb { @apply text-2xl font-light; }
   .photo-tiles { @apply grid grid-cols-3 gap-1.5; }
   .photo-tile { @apply relative aspect-square cursor-zoom-in overflow-hidden rounded-(--radius-s) bg-surface-3; }
-  .photo-tile img { @apply size-full object-cover; }
+  .photo-tile img { @apply photo-fill; }
   .photo-tile-more { @apply absolute inset-0 flex items-center justify-center bg-(--scrim) text-lg font-semibold text-on-tint; }
   /* Кадр появляется плавно, а не выскакивает: is-loading ставит core/look.js до события load. */
   .photo-cell img, [data-gallery-target="strip"] img { transition: opacity var(--dur-fast) ease-out; }
@@ -37,7 +37,7 @@
   /* Подпись, обложка и счёт соседних пачек — общими строками сетки (subgrid). */
   .photo-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; max-width: 36rem; grid-template-rows: auto auto auto; row-gap: .375rem; }
   .pack-strip-item { flex: none; width: calc(5.5rem * 16 / 9); height: 5.5rem; scroll-snap-align: start; background: var(--color-surface-3); overflow: hidden; }
-  .pack-strip-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-select: none; user-select: none; }
+  .pack-strip-item img { @apply photo-fill; pointer-events: none; -webkit-user-select: none; user-select: none; }
   .pack-strip-item img:not([src]) { visibility: hidden; }
   .pack-strip-item.is-hidden img { opacity: .45; }
   .photo-pack-sheet .photo-grid { margin-inline: -1.25rem; gap: 2px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -59,7 +59,7 @@
   .photo-pack-sheet .photo-cell.is-hidden .photo-actions [data-act="hide"] .pa-icon { display: none; }
   .photo-strip { @apply -mr-4 flex min-w-0 flex-1 snap-x gap-1 overflow-x-auto pr-4 sm:mr-0 sm:pr-0 sm:pb-1; scrollbar-width: none; }
   @media (hover: hover) { .photo-strip { scrollbar-width: thin; } }
-  .photo-cell { @apply relative h-20 min-w-16 shrink-0 snap-start overflow-hidden rounded-(--radius-m) bg-surface-3 sm:h-24; touch-action: pan-x; }
+  .photo-cell { @apply relative h-20 min-w-16 shrink-0 snap-start overflow-hidden rounded-(--radius-m) bg-surface-3 sm:h-24; touch-action: pan-x pan-y; }
   .photo-cell img { @apply h-full w-auto max-w-[16rem] cursor-zoom-in object-contain; }
   .photo-cell.is-hidden img { @apply opacity-70; }
   /* Глаз — состояние кадра: открыт — фото видно, перечёркнут — скрыто. */
@@ -91,7 +91,7 @@
   /* Сетка квадратов (дело на стоянке): все кадры видны сразу, в узкой колонке по три в ряд, кадр заполняет клетку. */
   .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .1875rem; }
   .photo-grid .photo-cell, .photo-grid .photo-add { aspect-ratio: 1 / 1; height: auto; width: auto; min-width: 0; }
-  .photo-grid .photo-cell img { height: 100%; width: 100%; max-width: none; object-fit: cover; }
+  .photo-grid .photo-cell img { @apply photo-fill; max-width: none; }
   .is-dropping .photo-add { @apply bg-accent-soft text-accent-text; box-shadow: var(--ring-pick); }
   /* Плашка действий без размытия фона: на полосе в полсотни кадров backdrop-filter клал телефон. */
   .photo-cell .photo-actions { @apply absolute inset-x-0 bottom-0 flex justify-between text-on-tint; background: var(--scrim); }
@@ -111,6 +111,9 @@
   .photo-star--main svg { color: var(--color-accent); }
 
   .sortable-ghost { @apply opacity-40; }
+  /* Лента дотянута до края — страница не едет резинкой; флик в галерее — один кадр. */
+  .photo-strip, .combobox-list, [data-gallery-target="strip"], [data-chat-target="list"] { overscroll-behavior: contain; }
+  [data-gallery-target="strip"] > * { scroll-snap-stop: always; }
 }
 
 /* Просмотр фото (PhotoSwipe). Вне слоёв и через .pswp: стили PhotoSwipe грузятся без слоя и иначе перебили бы эти. */
@@ -145,10 +148,9 @@ dialog.lightbox::backdrop { background: transparent; }
   @apply press-veil;
 }
 .pswp .pswp__top-bar .pswp__button[hidden] { display: none; }
-.pswp .pswp__button svg { width: 22px; height: 22px; pointer-events: none; }
 /* Просмотр всегда тёмный: вуаль кнопок светлая в обеих темах. */
 .pswp.pswp, dialog.lightbox { --veil-hover: var(--veil-hover-light); --veil-press: var(--veil-press-light); }
-.pswp .pswp__button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.pswp .pswp__button:focus-visible { @apply focus-inside; }
 .pswp .pswp__top-bar .pswp__button--zoom { display: none; }
 /* Плашки кнопок — в окне просмотра, а не в полосах PhotoSwipe: у тех will-change: opacity — граница для backdrop-filter, размывать нечего. */
 dialog.lightbox .lb-pill {
@@ -165,6 +167,7 @@ dialog.lightbox .lb-pill .pswp__button {
   @apply press-veil;
 }
 dialog.lightbox .lb-pill .pswp__button[hidden], dialog.lightbox .lb-pill--top .pswp__button--zoom { display: none; }
+.pswp .pswp__button svg,
 dialog.lightbox .lb-pill .pswp__button svg { width: 22px; height: 22px; pointer-events: none; }
 /* Скрытый кадр в просмотре — цветным; что скрыт — метка `lb-hidden-mark`. */
 dialog.lightbox .lb-hidden-mark {
@@ -201,7 +204,7 @@ dialog.lightbox .lb-thumb {
 dialog.lightbox .lb-thumb--gap { margin-left: 6px; }
 dialog.lightbox .lb-thumb.is-current { width: var(--lb-thumb-wc); margin-inline: 2px; }
 dialog.lightbox .lb-thumb--gap.is-current { margin-left: 8px; }
-dialog.lightbox .lb-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+dialog.lightbox .lb-thumb img { display: block; @apply photo-fill; pointer-events: none; }
 dialog.lightbox .lb-thumb.is-hidden img { opacity: .45; }
 dialog.lightbox .lb-thumb:focus-visible { outline: 2px solid var(--color-on-tint); outline-offset: 2px; }
 dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bottom) + var(--lb-thumb-h) + 2 * var(--lb-strip-pad) + var(--lb-strip-gap)); }
@@ -214,9 +217,3 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 .pswp .pswp__preloader { width: 28px; height: 44px; margin: 0; }
 .pswp .pswp__preloader .pswp__icn { top: 12px; left: 4px; width: 20px; height: 20px; }
 .pswp .pswp__error-msg { font-size: var(--text-sm); color: var(--on-scrim-2); }
-@layer components {
-  /* Лента дотянута до края — страница не едет резинкой; флик в галерее — один кадр. */
-  .photo-strip, .combobox-list, [data-gallery-target="strip"], [data-chat-target="list"] { overscroll-behavior: contain; }
-  [data-gallery-target="strip"] > * { scroll-snap-stop: always; }
-  .photo-cell { touch-action: pan-x pan-y; }
-}

@@ -40,7 +40,8 @@ foreach ($files as $file) {
     $src = file_get_contents($file);
     $lines = explode("\n", $src);
     $rel = substr($file, strlen($root) + 1);
-    walk($src, 0, strlen($src), [], function (array $ctx, string $prelude, string $body, int $at) use (&$errors, &$classes, $lines, $rel, $src) {
+    $seen = [];
+    walk($src, 0, strlen($src), [], function (array $ctx, string $prelude, string $body, int $at) use (&$errors, &$classes, &$seen, $lines, $rel, $src) {
         $line = substr_count($src, "\n", 0, $at) + 1;
         $inTokens = (bool) array_intersect(array_map('trim', $ctx), TOKEN_BLOCKS) || in_array(trim($prelude), TOKEN_BLOCKS, true);
         $sel = trim(preg_replace('~/\*.*?\*/~s', '', $prelude));
@@ -49,6 +50,11 @@ foreach ($files as $file) {
             foreach ($m[1] as $c) {
                 $classes[$c][] = "$rel:$line";
             }
+        }
+        // Один селектор — одно место в файле (в том же слое и условии): второе правило ниже молча перебивает первое.
+        if ($sel !== '' && $sel[0] !== '@' && ! str_contains(implode(' ', $ctx), '@keyframes') && ! str_ends_with($rel, 'tokens.css')) {
+            $key = preg_replace('/\s+/', ' ', implode(' > ', $ctx).' > '.$sel);
+            isset($seen[$key]) ? $errors[] = "$rel:$line: «".mb_substr($sel, 0, 60)."» уже есть строкой {$seen[$key]} — одним правилом" : $seen[$key] = $line;
         }
         $scene = in_array(basename($rel), SCENES, true);
         if ($inTokens || str_starts_with($sel, '@keyframes') || str_starts_with($sel, '@property') || str_starts_with($sel, '@font-face')) {

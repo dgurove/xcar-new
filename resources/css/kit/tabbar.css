@@ -9,20 +9,11 @@
   .tabbar.is-few { inset-inline: auto; left: 50%; width: calc(1rem + 5.375rem * var(--tabs)); translate: -50% 0; }
   @media (min-width: 768px) { .tabbar { display: none; } }
   /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
-  @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
+  @media (max-width: 359px) { .tabbar { padding-inline: 2px; } }
   /* Табы — равными долями, но не уже подписи с полем 8. */
   .tabbar.is-six .tab { flex: 1 1 auto; min-width: 44px; padding-inline: 2px; }
-  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; } }
-  /* Шесть табов на 320: у «Поиска» только значок. */
-  @media (max-width: 359px) { .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
-  /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое.
-     Размытие слабое и одним слоем: за капсулой оно складывается с её стеклом, 12 px шапки превращали строки в пятна. */
-  .bottom-glass {
-    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-dir: to bottom; --edge-blur: 3px; --edge-soft-show: none; --edge-tint: var(--edge-tint-low);
-    @apply edge-glass; position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); pointer-events: none;
-  }
-  @media (min-width: 768px) { .bottom-glass { display: none; } }
-  body.chat-open > .bottom-glass, html.kb-open .bottom-glass, html.is-embedded .bottom-glass { display: none; }
+  @media (max-width: 359px) { .tabbar .tab { padding-inline: 0; flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; }
+  /* Шесть табов на 320: у «Поиска» только значок. */ .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
 
   .tab {
     position: relative; flex: 1 1 0; min-width: max-content; padding-inline: 8px; border-radius: var(--radius-pill);
@@ -54,5 +45,3 @@
   .tab-icon ~ [data-badge] > .badge, .tab-mark > .avatar ~ [data-badge] > .badge { top: -7px; left: 50%; }
   .tab-icon ~ [data-badge] > .badge { top: -6px; left: calc(50% + 7px); min-width: 16px; height: 16px; padding-inline: 4px; font-size: var(--text-2xs); line-height: 16px; }
 }
-
-#tabbar { view-transition-name: tabbar; }

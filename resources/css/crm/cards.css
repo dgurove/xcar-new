@@ -23,7 +23,7 @@
   }
 }
 .card-city { min-width: 0; max-width: 10rem; order: 2; }
-.card-city .place-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-city .place-text { @apply truncate; }
 /* Цена плитки CRM — слева, город всегда своей строкой под ней (26.12.2026, владелец: «давай везде слева»): рядом он вставал то справа, то ниже. */
 .surface-crm .cards--grid .card-aside { justify-self: stretch; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: .125rem .5rem; text-align: left; }
 .surface-crm .cards--grid .card-city { flex: 0 0 100%; max-width: 100%; }

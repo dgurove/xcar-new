@@ -11,18 +11,18 @@
   .inbox-row.is-unread, .inbox-row[aria-selected="true"] { @apply side-stripe; }
   .inbox-row.is-unread { --side: var(--color-accent); }
   .inbox-l1 { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: var(--inbox-fs); line-height: var(--inbox-lh); }
-  .inbox-who { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink); }
+  .inbox-who { flex: 1 1 auto; min-width: 0; @apply truncate; color: var(--color-ink); }
   .inbox-row.is-unread .inbox-who { color: var(--color-ink); font-weight: 600; }
   .inbox-to { color: var(--color-ink-muted); }
   .inbox-clip { flex: none; color: var(--color-ink-muted); }
   .inbox-unsent { flex: none; font-size: var(--text-sm); }
 
   .inbox-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .inbox-subj { display: block; margin-top: .125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--inbox-fs); line-height: var(--inbox-lh); }
+  .inbox-subj { display: block; margin-top: .125rem; @apply truncate; font-size: var(--inbox-fs); line-height: var(--inbox-lh); }
   .inbox-row.is-unread .inbox-snip, .inbox-row.is-unread .inbox-when { color: var(--color-ink); }
   .inbox-l3 { display: flex; align-items: center; gap: .5rem; min-width: 0; margin-top: .125rem; }
   .inbox-car { display: flex; align-items: center; min-width: 0; }
-  .inbox-snip { flex: 1 1 auto; min-width: 0; font-size: var(--inbox-fs); line-height: var(--inbox-lh); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); }
+  .inbox-snip { flex: 1 1 auto; min-width: 0; font-size: var(--inbox-fs); line-height: var(--inbox-lh); display: block; @apply truncate; color: var(--color-ink-muted); }
   .inbox-count { @apply badge-box badge-muted; --badge-h: var(--inbox-lh); --badge-x: .3125rem; font-size: var(--text-xs); font-weight: 400; }
   .inbox-more { @apply empty-box empty-s; }
   /* Пачки писем: цепочка карточкой, под ней листы стопкой, как уведомления iOS. */

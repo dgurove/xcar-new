@@ -9,7 +9,7 @@
   .pu-icon { width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: 9px; }
   .pu-app { display: flex; justify-content: space-between; gap: .5rem; color: var(--pu-meta); font-size: var(--text-2xs); line-height: 1.3; text-transform: uppercase; letter-spacing: .02em; }
   .pu-title { display: block; margin-top: .125rem; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
-  .pu-body { display: block; font-size: var(--text-sm); line-height: 1.35; color: var(--pu-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pu-body { display: block; font-size: var(--text-sm); line-height: 1.35; color: var(--pu-meta); @apply truncate; }
   /* Открыли — уведомление выезжает сверху с пружиной, второе подтягивается под него. */
   .pu-scene.is-playing .pu-note:not(.pu-note--back) { animation: pu-drop .6s .25s var(--ease-spring) both; /* как есть: хореография сцены */ }
   .pu-scene.is-playing .pu-note--back { animation: pu-back .5s .7s var(--ease-out) both; }

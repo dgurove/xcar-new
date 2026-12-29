@@ -1,6 +1,3 @@
-/* На body, а не на корне: от --bottom-room хоста. В слое base — умолчание, частные правила его перебивают. */
-@layer base { body { --page-room: var(--bottom-room); } }
-
 @layer base {
   /* Значок спрайтом: краска классом; слой base — любое правило компонента сильнее. */
   .i { fill: currentColor; overflow: visible; }
@@ -20,6 +17,8 @@
   }
 
   body {
+    /* На body, а не на корне: от --bottom-room хоста. */
+    --page-room: var(--bottom-room);
     min-height: 100dvh;
     background-color: var(--color-ground);
     color: var(--color-ink);
@@ -63,7 +62,7 @@
   button { font: inherit; }
 
   ::selection { background: var(--color-accent-soft); }
-  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  :focus-visible { @apply focus-inside; }
   /* Шторка без крестика (подключение Telegram) берёт фокус сама — обводка вокруг всей шторки ничего не значит. */
   dialog:focus-visible { outline: none; }
   html:not(.kbd) :focus-visible { outline: none !important; }

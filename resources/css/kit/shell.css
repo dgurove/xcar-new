@@ -1,18 +1,5 @@
-/* Плашку действий на экране отмечает lib/action-room.js, а не `:root:has(…)` — тот пересчитывал стили корня на каждую вставку узла. */
-html.has-action { --action: 1; }
-body.surface-partner { --header-edge: var(--safe-top); --stick-top: var(--safe-top); --tabbar: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--action) * var(--spacing-action)); --page-room: var(--bottom-room); }
-@media (min-width: 768px) { body.surface-partner { --bottom-room: calc(var(--action) * 6rem); --page-room: var(--bottom-room); } }
-body.surface-chat, body.surface-mail, body.surface-pay { --header-edge: var(--safe-top); --stick-top: var(--safe-top); --tabbar: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--action) * var(--spacing-action)); }
-body.surface-tasks { --header-edge: var(--safe-top); --stick-top: var(--safe-top); }
-/* Страница во фрейме шторки сделки (XCAR Chat, Mail): ни шапки, ни таб-бара, верх и низ у краёв шторки; класс ставит x-ui.layout. */
-html.is-embedded body { --safe-top: 0px; --header-edge: 0px; --stick-top: 0px; --tabbar: 0px; --bottom-edge: 0px; --home-gap: 0px; }
-html.is-embedded #main > .container-site { padding-top: .5rem !important; }
-@media (max-width: 639.98px) {
-  html.is-embedded .container-site .box { margin-inline: -1rem; border-radius: 0; }
-  html.is-embedded .container-site .box .box { margin-inline: 0; border-radius: var(--radius-xl); }
-  html.is-embedded .container-site button.deal-chat:not(.box *) { width: calc(100% + 2rem) !important; }
-}
 @layer components {
+  body.viewer-open > .top-glass::before, body.viewer-open > .top-glass::after { display: none; }
   .container-site { width: 100%; max-width: var(--container-site); margin-inline: auto; padding-inline: 1rem; }
   @media (min-width: 768px)  { .container-site { padding-inline: 1.5rem; } }
   @media (min-width: 1280px) { .container-site { padding-inline: 2rem; } }
@@ -120,6 +107,34 @@ html.is-embedded #main > .container-site { padding-top: .5rem !important; }
   }
   /* Низ страницы: запас под плашку действий (CRM, стоянка, сайт в приложении — без подвала), токен --page-room. */
   .main-app { padding-bottom: var(--page-room); }
+  @media (max-width: 639.98px) {
+    .container-site { --pack-bleed: 1rem; }
+  }
+  turbo-frame { display: block; transition: opacity var(--dur-fast); }
+  turbo-frame[busy]:not(#detail) { opacity: .6; }
+  /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое.
+     Размытие слабое и одним слоем: за капсулой оно складывается с её стеклом, 12 px шапки превращали строки в пятна. */
+  .bottom-glass {
+    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-dir: to bottom; --edge-blur: 3px; --edge-soft-show: none; --edge-tint: var(--edge-tint-low);
+    @apply edge-glass; position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); pointer-events: none;
+  }
+  @media (min-width: 768px) { .bottom-glass { display: none; } }
+  body.chat-open > .bottom-glass, html.kb-open .bottom-glass, html.is-embedded .bottom-glass { display: none; }
+}
+
+/* Плашку действий на экране отмечает lib/action-room.js, а не `:root:has(…)` — тот пересчитывал стили корня на каждую вставку узла. */
+html.has-action { --action: 1; }
+body.surface-partner { --header-edge: var(--safe-top); --stick-top: var(--safe-top); --tabbar: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--action) * var(--spacing-action)); --page-room: var(--bottom-room); }
+@media (min-width: 768px) { body.surface-partner { --bottom-room: calc(var(--action) * 6rem); --page-room: var(--bottom-room); } }
+body.surface-chat, body.surface-mail, body.surface-pay { --header-edge: var(--safe-top); --stick-top: var(--safe-top); --tabbar: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--action) * var(--spacing-action)); }
+body.surface-tasks { --header-edge: var(--safe-top); --stick-top: var(--safe-top); }
+/* Страница во фрейме шторки сделки (XCAR Chat, Mail): ни шапки, ни таб-бара, верх и низ у краёв шторки; класс ставит x-ui.layout. */
+html.is-embedded body { --safe-top: 0px; --header-edge: 0px; --stick-top: 0px; --tabbar: 0px; --bottom-edge: 0px; --home-gap: 0px; }
+html.is-embedded #main > .container-site { padding-top: .5rem !important; }
+@media (max-width: 639.98px) {
+  html.is-embedded .container-site .box { margin-inline: -1rem; border-radius: 0; }
+  html.is-embedded .container-site .box .box { margin-inline: 0; border-radius: var(--radius-xl); }
+  html.is-embedded .container-site button.deal-chat:not(.box *) { width: calc(100% + 2rem) !important; }
 }
 
 html::view-transition-group(header), html::view-transition-group(tabbar), html::view-transition-group(actionbar) { animation-duration: 0s; }
@@ -128,10 +143,5 @@ html::view-transition-group(header), html::view-transition-group(tabbar), html::
 html[data-theme-switch]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 html[data-theme-switch]::view-transition-new(root) { animation: theme-circle .4s ease-in both; mix-blend-mode: normal; }
 html[data-theme-switch]::view-transition-group(root) { animation-duration: .4s; }
-@layer components {
-  @media (max-width: 639.98px) {
-    .container-site { --pack-bleed: 1rem; }
-  }
-  turbo-frame { display: block; transition: opacity var(--dur-fast); }
-  turbo-frame[busy]:not(#detail) { opacity: .6; }
-}
+
+#tabbar { view-transition-name: tabbar; }

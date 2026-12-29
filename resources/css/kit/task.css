@@ -16,7 +16,7 @@
   .task-head .row-icon { position: relative; }
   .task-avatar { flex: none; display: flex; }
   .task-dot { @apply dot; --dot: .5625rem; --dot-bg: var(--color-danger); position: absolute; top: 0; right: 0; outline: 2px solid var(--color-surface); }
-  .task-head-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-head-title { display: block; @apply truncate; }
   .task-head.is-quiet .task-head-title { color: var(--color-ink-muted); }
   .task-head-sub { display: flex; align-items: center; gap: .5rem; margin-top: .3125rem; @apply text-sm; color: var(--color-ink-muted); }
   .task-thumbs { display: flex; }
@@ -34,7 +34,7 @@
   .task-car-name .vendor-logo { flex: none; }
   .task-car-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .task-car-name .cell-year { flex: none; }
-  .task-car-sub { display: block; margin-top: 2px; @apply text-sm; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-car-sub { display: block; margin-top: 2px; @apply text-sm; color: var(--color-ink-muted); @apply truncate; }
   .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   .task-nav { display: none; }
   @media (width >= 64rem) {
@@ -61,9 +61,6 @@
     .task-main .task-stack:not(.is-open) { display: none; }
     .task-rows { @apply surface-group; overflow: hidden; }
   }
-  .task-owner { margin-left: auto; flex: none; display: flex; align-items: center; gap: .5rem; @apply text-sm; align-self: flex-end; }
-  .task-owner-faces { display: flex; }
-  .task-owner-faces .avatar + .avatar { margin-left: -.375rem; outline: 2px solid var(--color-surface); }
   /* Счётчик задач вместо логотипа CRM — стеклом кнопок шапки. */
   .task-glass { display: inline-flex; align-items: center; height: 2.5rem; padding-inline: .25rem; border-radius: var(--radius-pill); white-space: nowrap;
     contain: layout paint; color: var(--color-ink); font-family: ui-rounded, var(--font-sans); font-size: var(--text-lg); font-weight: 600; line-height: 1;
@@ -78,8 +75,10 @@
   .tg-sym > * { grid-area: 1 / 1; transition: opacity var(--dur), transform .45s var(--ease-pop), filter var(--dur); }
   .tg-list { color: var(--color-ink-muted); }
   .tg-ok { color: var(--color-accent); opacity: 0; transform: scale(.3); filter: blur(3px); }
-  .task-glass.is-clear .tg-list { opacity: 0; transform: scale(.3); filter: blur(3px); }
-  .task-glass.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
+  .task-glass.is-clear .tg-list,
+  .task-split.is-clear .tg-list { opacity: 0; transform: scale(.3); filter: blur(3px); }
+  .task-glass.is-clear .tg-ok,
+  .task-split.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
   .task-glass.is-clear .tg-today .tg-num { display: none; }
   .task-glass.is-clear .tg-today { padding-inline: .5rem; }
   .tg-sep { width: .5px; height: 1.25rem; flex: none; background: var(--color-hairline); transition: opacity var(--dur-slow); }
@@ -94,18 +93,9 @@
   .tg-pill-late { transition: opacity var(--dur-slow), transform .45s var(--ease-pop), visibility 0s, background-color var(--dur-fast); }
   .task-split:not(.is-late) .tg-pill-late { opacity: 0; transform: scale(.8); visibility: hidden; pointer-events: none;
     transition: opacity var(--dur-slow), transform var(--dur-slow), visibility 0s var(--dur-slow); }
-  .task-split.is-clear .tg-list { opacity: 0; transform: scale(.3); filter: blur(3px); }
-  .task-split.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
   .task-split.is-clear .tg-today .tg-num { display: none; }
-  .tg-ch { position: relative; display: inline-block; }
-  .tg-ch > i { display: inline-block; font-style: normal; }
-  .tg-ch > i.tg-out { position: absolute; left: 0; top: 0; }
   @media (prefers-reduced-motion: no-preference) {
-    .tg-ch > i.tg-in { animation: tg-in .48s var(--ease-pop) both; }
-    .tg-ch > i.tg-out { animation: tg-out var(--dur-slow) ease-in both; }
     .tg-group.tg-bump .tg-icon { --bump: 1.22; animation: bump .5s var(--ease-pop); }
   }
   @media (max-width: 399.98px) { .header .task-glass .tg-group { gap: .25rem; padding-inline: .375rem; } .header .task-glass { padding-inline: .125rem; } }
-  @keyframes tg-in { from { transform: translateY(calc(var(--tg-dir, 1) * 60%)) scale(.7); opacity: 0; filter: blur(4px); } }
-  @keyframes tg-out { to { transform: translateY(calc(var(--tg-dir, 1) * -60%)) scale(.7); opacity: 0; filter: blur(4px); } }
 }

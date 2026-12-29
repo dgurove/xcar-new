@@ -1,0 +1,33 @@
+/* Силуэты: пока едет экран, окно строки или число. */
+@layer components {
+  html.ghost-on :is(.split-detail, .docs:not(.docs-modal)) { visibility: hidden; }
+  html.ghost-on .chat-page, html.ghost-on .order-side, html.ghost-on .task-nav, html.ghost-on .partner-edit-price { visibility: hidden; }
+  .ghost-t { color: transparent; background: var(--color-surface-3); border-radius: var(--radius-s); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .ghost-tool { width: 18px; height: 18px; border-radius: var(--radius-pill); }
+  .ghost-box { display: inline-block; flex: none; vertical-align: middle; }
+  /* Заготовка кадров — двумя обложками пачек, как в окне (`x-ui.photo-pack`): подпись, плашка 2:1, счёт. */
+  .blank-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .blank-pack { display: flex; flex-direction: column; gap: .375rem; }
+  .blank-pack-cap { width: 70%; height: .75rem; border-radius: var(--radius-xs); }
+  .blank-pack-img { width: 100%; aspect-ratio: 2 / 1; border-radius: var(--radius-m); }
+  .blank-pack-sub { width: 55%; height: .75rem; border-radius: var(--radius-xs); }
+  .blank-marks { display: flex; gap: .375rem; }
+  .blank-mark { height: 1.375rem; width: 4.5rem; border-radius: var(--radius-pill); }
+  .blank-mark:nth-child(2) { width: 6.5rem; }
+  .blank-mark:nth-child(3) { width: 3.5rem; }
+  .blank-acts { display: flex; gap: .5rem; margin-top: .75rem; }
+  .blank-act { height: 1.875rem; width: 4.5rem; border-radius: var(--radius-pill); }
+  .blank-act + .blank-act { margin-left: auto; width: 6.5rem; }
+  .blank-list { margin-top: 1.25rem; border-radius: var(--radius-l); background: var(--color-surface-2); padding-inline: .875rem; }
+  .blank-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 2.875rem; }
+  .blank-row + .blank-row { @apply hairline; }
+  .blank-label { height: .75rem; width: 5.5rem; border-radius: var(--radius-s); }
+  .blank-value { height: .75rem; width: 7.5rem; border-radius: var(--radius-s); }
+  .blank-row:nth-child(2n) .blank-label { width: 4rem; }
+  .blank-row:nth-child(3n) .blank-value { width: 5rem; }
+  /* Форма содержимого есть с первого кадра; перечитывание гасит, а не стирает. */
+  /* Перелив — псевдоэлементом со сдвигом translate, а не background-position (перерисовка каждый кадр). */
+  .skeleton { display: block; position: relative; overflow: hidden; border-radius: var(--radius-s); background: var(--color-surface-3); }
+  .skeleton::after { content: ''; position: absolute; inset: 0; pointer-events: none; translate: -100% 0; background: linear-gradient(90deg, transparent, var(--color-hover), transparent); }
+  @media (prefers-reduced-motion: no-preference) { .skeleton::after { animation: sweep-x 1.4s ease-in-out infinite; } }
+}

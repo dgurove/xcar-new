@@ -1,6 +1,6 @@
 @layer components {
-  .req-source { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; min-width: 0; @apply text-sm; margin-top: 2px;   }
-  .req-source-who { min-width: 0; color: var(--color-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req-source { @apply ends-row; min-width: 0; @apply text-sm; margin-top: 2px;   }
+  .req-source-who { min-width: 0; color: var(--color-ink-muted); @apply truncate; }
   .req-source-when { flex: none; margin-left: auto; color: var(--color-ink-muted); white-space: nowrap; }
   .req-source-yard { flex: 0 1 auto; min-width: 0; color: var(--color-ink-muted); white-space: nowrap; }
   .req-place { position: relative; display: inline-flex; min-width: 0; max-width: 100%; font: inherit; text-align: left; cursor: pointer; }
@@ -9,8 +9,9 @@
   .req-place:focus-visible .place-text { text-decoration: underline; text-underline-offset: 3px; }
   .req-place::after { content: ""; position: absolute; inset: -.5rem -.25rem; }
   .req-place .place { min-width: 0; }
-  .req-place .place-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req-place .place-text { @apply truncate; }
   .req-place.is-empty { color: var(--color-accent-text); }
   @media (hover: hover) { .req-place:hover .place-text { text-decoration: underline dotted; text-underline-offset: 3px; } }
   @media (max-width: 639.98px) { .req-source-who { display: none; } }
+  .release-list .row { min-height: 3.25rem; }
 }

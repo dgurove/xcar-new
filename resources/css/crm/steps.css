@@ -48,9 +48,10 @@
   .slot-pick { @apply relative cursor-pointer select-none; }
   .slot-pick:has(input:checked) { background: var(--color-pick); color: var(--color-pick-ink); }
   .slot-pick:has(input:checked) .slot-day { color: color-mix(in oklab, var(--color-pick-ink) 70%, transparent); }
-  .slot-pick:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  .slot-pick:has(input:focus-visible) { @apply focus-inside; }
   .signing-day-row { display: block; @apply text-sm; color: var(--color-ink-muted); }
   .signing-day-act { color: var(--color-accent-text); }
   .step-head--plain { align-items: center; }
   .step-head--plain > .task-owner { align-self: center; }
+  .pickup-choice:not(:has(input[name="where"][value="arrived"]:checked, input[name="pickup"][value="taken"]:checked)) .give-when { display: none; }
 }

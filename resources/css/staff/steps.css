@@ -74,14 +74,15 @@
   .city-pick { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-(--radius-l) bg-surface-2 px-3 py-2.5; }
   .city-pick-text { @apply text-sm text-urgent; }
   .city-pick-acts { @apply flex flex-wrap gap-2; }
+  /* Без машины — подпись строкой, кнопки под ней поровну: рядом «ТС не привязано» резалось до «ТС не п…». */
+  .chain-head--window > .min-w-0 { flex-basis: 100% !important; /* утилита flex-1 разметки сильнее слоя компонентов */ }
+  .chain-head--window .case-do { flex: 1 1 0; }
+  .chain-head--window > form.contents > .case-do, .chain-head--window > a.case-do { flex: 1 1 0; }
+  .task-owner { margin-left: auto; flex: none; display: flex; align-items: center; gap: .5rem; @apply text-sm; align-self: flex-end; }
+  .task-owner-faces { display: flex; }
+  .task-owner-faces .avatar + .avatar { margin-left: -.375rem; outline: 2px solid var(--color-surface); }
 }
 
 /* «Кто вывозит» вне слоёв: обёртка — утилита `contents`, а утилиты сильнее слоя. */
 .assign-form:has(input[name="channel"][value="manager"]:checked) .assign-route,
 .assign-form:has(input[name="channel"][value="auction"]:checked) .assign-route, .assign-form:has(input[name="channel"][value="auction"]:checked) .assign-submit { display: none; }
-@layer components {
-  /* Без машины — подпись строкой, кнопки под ней поровну: рядом «ТС не привязано» резалось до «ТС не п…». */
-  .chain-head--window > .min-w-0 { flex-basis: 100% !important; /* утилита flex-1 разметки сильнее слоя компонентов */ }
-  .chain-head--window .case-do { flex: 1 1 0; }
-  .chain-head--window > form.contents > .case-do, .chain-head--window > a.case-do { flex: 1 1 0; }
-}

@@ -1,0 +1,42 @@
+/* Шторки со своим устройством: сделка, кабинет, меню действий, выгрузка. */
+@layer components {
+  /* Окно одной высоты: прокручивается только то, что внутри шага, плашка кнопок всегда внизу. */
+  .sheet-valuation[open] { @apply flex flex-col overflow-hidden; }
+  @media (min-width: 640px) { .sheet-valuation { height: min(46rem, calc(100dvh - 4rem)); } }
+  .sheet-valuation > .valuation { @apply flex min-h-0 flex-1 flex-col; }
+  .sheet-valuation .valuation:not(:has(> [data-valuation-target="result"]:not([hidden]))) .valuation-work { @apply flex-1; }
+  .me-card { display: flex; width: 100%; align-items: center; gap: .875rem; padding: .875rem 1rem; @apply surface-group; text-align: left; color: var(--color-ink); }
+  .me-card-blank { flex-shrink: 0; color: var(--color-ink); }
+  .me-card-text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; }
+  .me-card-name { @apply truncate; @apply text-lg; font-weight: 600; }
+  .me-card-sub { margin-top: .125rem; @apply truncate; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .me-photo { display: flex; flex-direction: column; align-items: center; gap: .625rem; }
+  .me-photo-pick { display: flex; border-radius: var(--radius-pill); }
+  .me-photo-link { font-size: var(--text-base); color: var(--color-accent-text); }
+  .sheet-sort { min-width: 18rem; }
+  .sheet-act[open] { display: flex; flex-direction: column; }
+  /* Шторка с поиском — постоянной высоты на телефоне: иначе лист прыгал на каждую букву. */
+  .sheet-steady[open] { display: flex; flex-direction: column; }
+  @media (max-width: 639.98px) {
+    :is(.sheet-steady, .sheet-steady-phone, .sheet-picking:not(.sheet-tall)):modal { height: calc(var(--vv-h, 100dvh) - var(--sheet-gap)); }
+  }
+  @media (min-width: 640px) { .sheet-steady { height: min(40rem, calc(100dvh - 4rem)); } }
+  /* Чипы-подсказки в шторке — одной строкой с прокруткой вбок от края до края листа; нажатый — цветом. */
+  .sheet-chips { --row-bleed: 1.25rem; @apply scroll-row flex gap-2; }
+  .sheet-chips > .chip { @apply shrink-0 whitespace-nowrap px-3 py-2; }
+  .sheet-deal.sheet:modal { display: flex; flex-direction: column; overflow: hidden; padding: var(--safe-top) 0 0; background: var(--color-ground); }
+  .sheet-deal.sheet:modal > .sheet-bar { position: static; flex: none; margin: 0; padding: .375rem .75rem 0; background: none; }
+  /* Фрейм прозрачен до «готово» страницы: пустой фрейм Safari рисует белым. */
+  .sheet-deal .deal-frame-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+  .sheet-deal .deal-frame { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: transparent; opacity: 0; transition: opacity var(--dur-fast) ease-out; }
+  .sheet-deal .deal-frame.is-ready { opacity: 1; background: var(--color-ground); }
+  .sheet-deal .deal-ghost { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .75rem; padding: .5rem 1rem 0; overflow: hidden; }
+  .sheet-deal .deal-frame-wrap:has(> .deal-frame.is-ready) > .deal-ghost { visibility: hidden; }
+  @media (min-width: 640px) {
+    .sheet-deal.sheet:modal { padding-top: 0; }
+    .sheet-deal.sheet:modal > .sheet-bar { justify-content: flex-end; padding: .5rem .5rem 0; }
+    .sheet-deal.sheet-tall { max-width: 64rem; height: calc(100dvh - 4rem); }
+  }
+  /* `flex` у строки — утилита, снимает только !important. */
+  @media (max-width: 639.98px) { .sheet-deal.sheet:modal.is-own-back > .sheet-bar { display: none !important; } }
+}

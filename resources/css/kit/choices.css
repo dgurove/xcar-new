@@ -1,0 +1,93 @@
+/* Выбор: переключатель «один из N», тумблер, чипы значений, действия под строкой. */
+@layer components {
+  .segment label.vat-sug { box-shadow: var(--ring-pick); }
+  /* Тумблер iOS 26: дорожка 63×28, бегунок-капсула 37×24. */
+  .switch {
+    appearance: none; width: 63px; height: 28px; border-radius: var(--radius-pill); position: relative; flex-shrink: 0;
+    background: var(--fill-track); transition: background-color var(--dur-fast); cursor: pointer; outline: none;
+  }
+  .switch::before {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 37px; height: 24px; border-radius: var(--radius-pill); background: var(--color-on-tint);
+    box-shadow: var(--lift-knob); transition: translate var(--dur) var(--ease-spring);
+  }
+  .switch:checked { background: var(--color-accent); }
+  .switch:checked::before { translate: 22px 0; }
+  .switch:focus-visible { box-shadow: var(--ring-focus); }
+  .switch:disabled { cursor: default; }
+  /* Малый тумблер у подписи поля (`x-deal.reward-side`): 36×22, кружок 18. */
+  .switch.switch-s { width: 49px; height: 22px; }
+  .switch.switch-s::before { width: 29px; height: 18px; }
+  .switch.switch-s:checked::before { translate: 16px 0; }
+  /* Чип-переключатель: невидимый switch поверх капсулы даёт тактильный тик iOS (Safari 17.4+). */
+  .choice { @apply relative inline-flex cursor-pointer select-none; }
+  /* Настоящий input поверх всей плитки, невидимый (выбор, галка карточки, слот, время). */
+  .choice input, .card-check input, .slot-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .choice > span { @apply pill-box surface-control; transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .choice input:checked + span { @apply surface-pick; }
+  .choice input:checked + span .on-light { display: none; }
+  .choice input:checked + span .on-dark { display: block; }
+  .dark .choice input:checked + span .on-light { display: block; }
+  .dark .choice input:checked + span .on-dark { display: none; }
+  .choice-danger input:checked + span { @apply bg-danger-soft text-danger; }
+  .choice-tag > span::before { content: ''; @apply dot; --dot-bg: var(--tag-text); margin-right: .4rem; }
+  .choice-tag input:checked + span { background: var(--tag-bg); color: var(--tag-text); }
+  .is-recolor .choice-tag input { pointer-events: none; }
+  .is-recolor .choice-tag span { outline: 1.5px dashed color-mix(in oklab, var(--color-ink) 30%, transparent); outline-offset: -1.5px; }
+  .choice-tag.is-painting span { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+  /* Своя метка: «+» в ряду чипов, по нажатию — поле ввода того же размера. */
+  .choice-add { @apply pill-box surface-control; min-width: var(--pill-h, 2rem); }
+  .choice-add[aria-pressed="true"] { @apply surface-pick; }
+  .choice-input { @apply w-40 rounded-full bg-surface-3 px-3.5 sm:text-sm text-ink outline-none; min-height: var(--pill-h, 2rem); }
+  .row-switch:has(.switch:disabled) { @apply cursor-default opacity-60; }
+  .surface-crm .choice > span, .surface-park .choice > span, .surface-crm .choice-add, .surface-crm .choice-input { --pill-x: .75rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .spark-busy .spark { animation: spark-glow 1.6s ease-in-out infinite; }
+  }
+  /* Сегмент групп (`.segment-fit` в `.segment-row`, листается вбок сам): липнет сверху списка. */
+  .segment-row.valuation-tabs { @apply sticky z-[2]; top: -.75rem; margin-bottom: -.25rem; --row-bleed: .25rem; /* 4 — поле `.valuation-scroll`: шире — список ездит вбок */ }
+  /* Переключатель «один из N» — одна дверь: весь блок — кнопка (`surface-control`), выбранное внутри — плоская серая капсула, как раздел таб-бара. */
+  .segment { @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1 surface-control; }
+  .segment-fit { display: inline-flex; flex: none; width: max-content; gap: 0; padding: 3px; }
+  .segment-row { --row-bleed: 1rem; @apply scroll-row flex; }
+  /* Телефон: помещается — от поля до поля, лишнее место поровну сверх длины слов; не помещается — от левого поля и листается. */
+  @media (max-width: 639.98px) {
+    .segment-fit { min-width: 100%; }
+    .segment-fit > * { flex: 1 0 auto; }
+  }
+  @media (min-width: 768px) { .segment-row { --row-bleed: .5rem; /* запас под обводку и тень */ } }
+  .segment label, .segment a, .segment button { @apply relative flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm;
+    color: var(--color-ink); transition: background-color var(--dur-fast); }
+  .segment-fit > a { min-height: 1.875rem; padding-inline: 1rem; }
+  .segment-s { padding: .125rem; gap: .125rem; }
+  .segment-s > label, .segment-s > a, .segment-s > button { min-height: 1.75rem; padding-inline: .625rem; gap: .25rem; font-size: var(--text-xs); }
+  .segment-s svg { flex-shrink: 0; width: .875rem; height: .875rem; }
+  /* Пальцем — 34, как пилюли (Apple HIG, `ba5cfdc9f`): дорожка тогда 40. */
+  @media (pointer: coarse) { .segment-fit > a { min-height: 2.125rem; } }
+  .segment label { cursor: pointer; }
+  .segment input { @apply absolute inset-0 opacity-0; }
+  @media (hover: hover) {
+    .segment a:hover, .segment label:hover, .segment button:hover { background: var(--veil-hover); }
+  }
+  .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"], .segment button[aria-current] { font-weight: 600;
+    --nums-ink: var(--seg-num); background: var(--fill-track); }
+  .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
+  .segment a[data-tone="hot"][aria-current] { color: var(--color-urgent); }
+  /* Жёлтым — только точка: жёлтое слово на белом не читается (28.12.2026, «Уценка»). */
+  .segment a[data-tone="markdown"][aria-current] .card-tone { background: var(--color-yellow); }
+  .segment a[data-tone="urgent"][aria-current] { color: var(--color-fire); }
+  .segment a[data-tone="loss"][aria-current], .segment a[data-tone="danger"][aria-current] { color: var(--color-danger); }
+  .segment a[aria-current]:not([data-tone="markdown"]) .card-tone { background: currentColor; }
+  .swipe.search-swipe { border-radius: 0; }
+  /* Строка едет влево за пальцем, под ней кнопки; snap держит открытой или закрытой. */
+  .swipe { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--radius-l); }
+  .swipe::-webkit-scrollbar { display: none; }
+  .swipe-body { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+  .swipe-actions { display: flex; flex: 0 0 auto; margin-left: .25rem; scroll-snap-align: end; }
+  .swipe-actions form { display: contents; }
+  .swipe-btn { display: flex; width: 4.5rem; align-items: center; justify-content: center; border-radius: var(--radius-l); background: var(--color-surface-3); color: var(--color-ink); }
+  .swipe-btn-accent { background: var(--color-accent); color: var(--color-on-tint); }
+  .swipe-btn-danger { background: var(--color-danger); color: var(--color-on-tint); }
+  @media (hover: hover) and (pointer: fine) { .swipe { overflow: visible; } .swipe-actions { display: none; } }
+}
+
+:where(.swipe-btn) > .i { width: 26px; height: 26px; }

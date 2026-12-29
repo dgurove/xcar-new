@@ -7,6 +7,11 @@
   --lqip-light-tall: url("data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAABQBQCdASoUACIAPqlKn0mmJKMhMBqqqMAVCWkAzfwdEZ4Wyq4tN4AaCQqsvRinveXMPmAA/u6fN4tNnUXg386ZxvGVb8BLyexoaHT7Hm2gVWD0YZzNrsNg+FdfV0Ju1M8HczipNz28z6wHtfB7L11c9161/tPhvYTAAA==");
 }
 
+@layer components {
+  .auth-page { background-color: var(--color-chrome); }
+  .auth-shade { background: linear-gradient(to bottom, var(--scrim) 0%, color-mix(in srgb, var(--color-chrome) 78%, transparent) 100%); }
+}
+
 .parking-photo {
   background-repeat: no-repeat;
   background-size: cover;
@@ -103,9 +108,4 @@
       url("/images/hero/parking-3200.jpg") type("image/jpeg")),
     var(--lqip-dark-wide);
   }
-}
-
-@layer components {
-  .auth-page { background-color: var(--color-chrome); }
-  .auth-shade { background: linear-gradient(to bottom, var(--scrim) 0%, color-mix(in srgb, var(--color-chrome) 78%, transparent) 100%); }
 }

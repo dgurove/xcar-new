@@ -14,7 +14,7 @@
   .file-name { @apply flex min-w-0 flex-1 flex-col; }
   .file-name > [data-file-name] { @apply truncate; }
   .file-ext { color: var(--color-ink-faint); }
-  .fname { display: inline-block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  .fname { display: inline-block; max-width: 100%; min-width: 0; @apply truncate; vertical-align: bottom; }
   .file-sub { @apply truncate text-sm text-ink-muted; }
   .file-acts { @apply flex shrink-0 items-center gap-1.5; }
   .file-acts > .more-pill--bare:last-child { margin-right: -.25rem; }

@@ -29,10 +29,10 @@
   /* Строка письма: на телефоне две строки (кто и дата, заголовок и скрепка), от 640 — одна. */
   .letter-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; align-items: baseline; min-height: 1.875rem; cursor: pointer; list-style: none; }
   .letter-head::-webkit-details-marker { display: none; }
-  .letter-who { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--color-ink); }
+  .letter-who { grid-column: 1; grid-row: 1; min-width: 0; @apply truncate; font-weight: 400; color: var(--color-ink); }
   .letter--unread .letter-who { font-weight: 600; }
   .letter-when { grid-column: 2; grid-row: 1; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
-  .letter-title { grid-column: 1; grid-row: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); }
+  .letter-title { grid-column: 1; grid-row: 2; min-width: 0; @apply truncate; color: var(--color-ink-muted); }
   /* Скрепка с числом: базовая линия — число, а не низ иконки. */
   .letter-clip { grid-column: 2; grid-row: 2; justify-self: end; display: inline-flex; align-items: baseline; gap: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .letter-clip > svg { align-self: center; }
@@ -83,7 +83,7 @@
   .reply-more > summary::-webkit-details-marker { display: none; }
 
   .mail-address { display: inline-flex; align-items: center; gap: .25rem; min-width: 0; max-width: 100%; cursor: pointer; user-select: text; -webkit-user-select: text; }
-  .mail-address-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mail-address-text { min-width: 0; @apply truncate; }
   .mail-address-icon { display: none; flex: none; opacity: 0; transition: opacity var(--dur-fast); }
   .mail-address:hover, .mail-address:focus-visible { color: var(--color-accent-text); }
   @media (hover: hover) and (pointer: fine) {

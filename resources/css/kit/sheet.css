@@ -1,37 +1,19 @@
 @layer components {
   .sheet .audience-pick .list { max-height: none; overflow: visible; }
-  /* Окно одной высоты: прокручивается только то, что внутри шага, плашка кнопок всегда внизу. */
-  .sheet-valuation[open] { @apply flex flex-col overflow-hidden; }
-  @media (min-width: 640px) { .sheet-valuation { height: min(46rem, calc(100dvh - 4rem)); } }
-  .sheet-valuation > .valuation { @apply flex min-h-0 flex-1 flex-col; }
-  .sheet-valuation .valuation:not(:has(> [data-valuation-target="result"]:not([hidden]))) .valuation-work { @apply flex-1; }
   .sheet .flash, .box .flash, .detail-card .flash { @apply bg-surface-2; }
-
-  .me-card { display: flex; width: 100%; align-items: center; gap: .875rem; padding: .875rem 1rem; @apply surface-group; text-align: left; color: var(--color-ink); }
   .sheet .me-card { background: none; padding-inline: 0; }
-  .me-card-blank { flex-shrink: 0; color: var(--color-ink); }
-  .me-card-text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; }
-  .me-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @apply text-lg; font-weight: 600; }
-  .me-card-sub { margin-top: .125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .me-photo { display: flex; flex-direction: column; align-items: center; gap: .625rem; }
-  .me-photo-pick { display: flex; border-radius: var(--radius-pill); }
-  .me-photo-link { font-size: var(--text-base); color: var(--color-accent-text); }
   .sheet-actions-list > .bid-sheet-head + .menu-group { border-top: 1px solid var(--color-line); }
   .confirm-warn { display: grid; place-items: center; width: var(--hit); height: var(--hit); margin-bottom: .75rem; border-radius: var(--radius-pill);
     background: var(--color-urgent); color: var(--color-on-tint); font-weight: 600; font-size: 1.25rem; }
   @media (max-width: 639.98px) {
     .sheet .segment-row:not(.valuation-tabs) { --row-bleed: 1.25rem; /* поле шторки — 20 */ }
   }
-  .sheet-sort { min-width: 18rem; }
   .sheet[popover] { width: 17rem; }
   .sheet[popover]:not(.sheet-actions) { padding: .75rem; }
   .sheet-actions[popover] { width: 16rem; }
   .sheet:popover-open { display: block; }
   .sheet:not(.sheet-actions):popover-open, .date-pop:popover-open { animation: dialog-in var(--dur) var(--ease-out); }
-  @media (min-width: 640px) { .sheet-tall.sheet-act { max-width: 36rem; } }
-  .sheet-act[open] { display: flex; flex-direction: column; }
-  /* Шторка внутри ячейки или суммы наследует выравнивание и перенос — возвращаем обычные. */
-  .sheet { text-align: left; white-space: normal; @apply text-base; font-variant-numeric: normal; }
+  @media (min-width: 640px) { .sheet-tall.sheet-act { max-width: 36rem; } .sheet-tall .sheet-back { display: none; } .sheet-tall.sheet-compact { max-width: 28rem; } }
   /* Шторки белые: модальное окно — `.sheet`, лист поверх живой страницы — `.split-detail` (карточка строки) и `.docs` (документ), с тенью
      вверх и ручкой, высоту тянут за шапку. Строки и поля — прямо на белом, без плашек: одно правило на окна и блоки ниже, вне слоёв.
      Общее — селектором на всех, не через @apply: тот копирует правила в сборку. */
@@ -39,7 +21,9 @@
   /* Затемнение без размытия: blur всей страницы на iPhone давал несколько кадров в секунду. */
   /* `--backdrop` — тот же цвет для полосы под часами (lib/top-tone.js): ::backdrop из скрипта WebKit может не отдать. */
   .sheet {
-    @apply w-full p-5 shadow-(--shadow-drop);
+    @apply w-full p-5 shadow-(--shadow-drop) text-base;
+    /* Внутри ячейки или суммы наследовала бы их выравнивание и перенос. */
+    text-align: left; white-space: normal; font-variant-numeric: normal;
     background-color: var(--color-surface);
     border-radius: 2.375rem 2.375rem 0 0;
     margin-top: auto;
@@ -64,9 +48,7 @@
     .sheet-tall.sheet-compact .sheet-x { display: inline-flex; }
     .sheet-tall.sheet-compact .sheet-back { display: none; }
     .sheet-tall.sheet-compact .sheet-back + .sheet-title { margin-left: 0; }
-  }
   /* Окно по центру и на телефоне (`x-ui.sheet center`): как окно ПК, без ручки; свайпа нет (`sheet.js`). */
-  @media (max-width: 639.98px) {
     .sheet-center { margin: auto; width: calc(100% - 2rem); border-radius: var(--radius-xl); --sheet-pad-b: 1.25rem; }
     .sheet-center[open] { animation: dialog-in var(--dur) var(--ease-out); }
     .sheet-center.is-closing { animation: dialog-in var(--dur-fast) var(--ease-in) reverse both; }
@@ -76,8 +58,15 @@
   /* Заголовок высокого окна переносится целиком; «‹» и «×» — по первой строке. */
   .sheet-bar .sheet-title { padding-top: .5rem; @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
   .sheet-bar .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
-  @media (min-width: 640px) { .sheet-tall .sheet-back { display: none; } .sheet-tall.sheet-compact { max-width: 28rem; } }
-  @media (max-width: 767.98px) { html.sheet-open { overflow: hidden; } }
+  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1rem 0 1.25rem; background: var(--color-surface); }
+  /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */
+  .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--color-surface), transparent); pointer-events: none; }
+  /* «×» — над растушёвкой: иначе её край срезал тень кружка ровной линией. */
+  .sheet-bar > .sheet-close { position: relative; z-index: 1; }
+  .sheet:modal > .sheet-bar--bare { background: none; pointer-events: none; }
+  .sheet:modal > .sheet-bar--bare > * { pointer-events: auto; }
+  @media (max-width: 767.98px) { html.sheet-open { overflow: hidden; }
+  /* Шторка и окно замка держат фон: листать под ними нечего. */ html.sheet-open .app-scroll { overflow: hidden; } }
   @media (min-width: 640px) {
     .sheet { margin: auto; width: calc(100% - 2rem); max-width: 28rem; border-radius: var(--radius-xl); --sheet-pad-b: 1.25rem; }
     .sheet-wide { max-width: 42rem; }
@@ -116,21 +105,8 @@
   .sheet-actions-cancel { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.25rem; margin-top: .5rem; border-radius: var(--radius-xl); background: var(--color-surface); font-weight: 600; color: var(--color-ink); }
   .sheet-actions:popover-open .sheet-actions-list { border-radius: 0; background: transparent; padding-block: 0; }
   .sheet-actions:popover-open .sheet-actions-cancel { display: none; }
-  /* Шторка с поиском — постоянной высоты на телефоне: иначе лист прыгал на каждую букву. */
-  .sheet-steady[open] { display: flex; flex-direction: column; }
-  @media (max-width: 639.98px) {
-    :is(.sheet-steady, .sheet-steady-phone, .sheet-picking:not(.sheet-tall)):modal { height: calc(var(--vv-h, 100dvh) - var(--sheet-gap)); }
-  }
-  @media (min-width: 640px) { .sheet-steady { height: min(40rem, calc(100dvh - 4rem)); } }
   /* «×» и «‹» окна — кружком 36, как кнопки полосы окна; пальцу 44 даёт зона касания `icon-btn`. */
   .sheet-close { @apply icon-btn surface-glass; }
-  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1rem 0 1.25rem; background: var(--color-surface); }
-  /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */
-  .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--color-surface), transparent); pointer-events: none; }
-  /* «×» — над растушёвкой: иначе её край срезал тень кружка ровной линией. */
-  .sheet-bar > .sheet-close { position: relative; z-index: 1; }
-  .sheet:modal > .sheet-bar--bare { background: none; pointer-events: none; }
-  .sheet:modal > .sheet-bar--bare > * { pointer-events: auto; }
   /* Поле в фокусе (keyboard.js reveal) не встаёт под липкую шапку и кнопку. */
   .sheet:modal { scroll-padding-block: 4.5rem; }
   .sheet:modal:has(.sheet-foot) { scroll-padding-bottom: 6rem; }
@@ -144,10 +120,12 @@
   .sheet :is(form, div):has(~ :not([hidden], [type="hidden"], .toasts)) > .sheet-foot,
   .sheet :is(form, div):has(~ :not([hidden], [type="hidden"], .toasts)) > :is(form, div) > .sheet-foot { margin-bottom: 0; padding-bottom: .75rem; }
   .sheet:not(:modal) .sheet-foot { position: static; margin: 0; padding: 0; }
-  /* Чипы-подсказки в шторке — одной строкой с прокруткой вбок от края до края листа; нажатый — цветом. */
-  .sheet-chips { --row-bleed: 1.25rem; @apply scroll-row flex gap-2; }
-  .sheet-chips > .chip { @apply shrink-0 whitespace-nowrap px-3 py-2; }
   .sheet .notice-card { border-radius: 0; padding-inline: 0; }
+  .sheet-deal.sheet:modal > .sheet-bar::after, .sheet.pay-sbp--plain:modal > .sheet-bar::after { content: none; }
+  .sheet .search-rows { background: none; border-radius: 0; }
+  /* Машина письма в шапке окна — справа, на линии заголовка, не ужата до «Porsc…». */
+  .sheet-head .case-car--compact { flex: none; max-width: min(16rem, 40vw); margin-top: .25rem; }
+  @keyframes sheet-down { from { translate: 0 var(--from, 0px); } to { translate: 0 110%; } }
 }
 
 /* Поповер у кнопки на ПК — плотный, как меню macOS. Вне слоёв — перебивает утилиты разметки. */
@@ -195,27 +173,3 @@
 .sheet .row:not(.list .row) { background: none; padding-inline: 0; }
 .sheet .audience-pick { background: none; padding: 0; border-radius: 0; }
 .sheet .audience-pick-head { z-index: 2; margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
-@layer components {
-  /* Шторка и окно замка держат фон: листать под ними нечего. */
-  @media (max-width: 767.98px) { html.sheet-open .app-scroll { overflow: hidden; } }
-  .sheet-deal.sheet:modal { display: flex; flex-direction: column; overflow: hidden; padding: var(--safe-top) 0 0; background: var(--color-ground); }
-  .sheet-deal.sheet:modal > .sheet-bar { position: static; flex: none; margin: 0; padding: .375rem .75rem 0; background: none; }
-  .sheet-deal.sheet:modal > .sheet-bar::after, .sheet.pay-sbp--plain:modal > .sheet-bar::after { content: none; }
-  /* Фрейм прозрачен до «готово» страницы: пустой фрейм Safari рисует белым. */
-  .sheet-deal .deal-frame-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
-  .sheet-deal .deal-frame { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: transparent; opacity: 0; transition: opacity var(--dur-fast) ease-out; }
-  .sheet-deal .deal-frame.is-ready { opacity: 1; background: var(--color-ground); }
-  .sheet-deal .deal-ghost { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .75rem; padding: .5rem 1rem 0; overflow: hidden; }
-  .sheet-deal .deal-frame-wrap:has(> .deal-frame.is-ready) > .deal-ghost { visibility: hidden; }
-  @media (min-width: 640px) {
-    .sheet-deal.sheet:modal { padding-top: 0; }
-    .sheet-deal.sheet:modal > .sheet-bar { justify-content: flex-end; padding: .5rem .5rem 0; }
-    .sheet-deal.sheet-tall { max-width: 64rem; height: calc(100dvh - 4rem); }
-  }
-  /* `flex` у строки — утилита, снимает только !important. */
-  @media (max-width: 639.98px) { .sheet-deal.sheet:modal.is-own-back > .sheet-bar { display: none !important; } }
-  .sheet .search-rows { background: none; border-radius: 0; }
-  /* Машина письма в шапке окна — справа, на линии заголовка, не ужата до «Porsc…». */
-  .sheet-head .case-car--compact { flex: none; max-width: min(16rem, 40vw); margin-top: .25rem; }
-  @keyframes sheet-down { from { translate: 0 var(--from, 0px); } to { translate: 0 110%; } }
-}

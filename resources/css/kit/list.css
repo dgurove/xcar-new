@@ -1,97 +1,49 @@
-.nums { font-variant-numeric: proportional-nums; }
 @layer components {
-  .row-acts { display: flex; justify-content: flex-end; align-items: center; gap: .375rem; white-space: nowrap; }
   .now-card .showing-row { @apply rounded-(--radius-m) bg-surface px-3; }
-  /* Пустые блоки машины одной строкой (`empty_blocks_controller`): названия блоков чипами с «+». */
-  .empty-blocks { @apply flex flex-wrap items-center gap-1.5 surface-group px-4 py-3; }
-  .empty-blocks-chip { @apply text-accent-text; }
-  .empty-blocks-chip::before { content: ''; display: inline-block; width: .875em; height: .875em; margin-right: .25rem; vertical-align: -.0625em; background: currentColor; -webkit-mask: var(--i-add) center / contain no-repeat; mask: var(--i-add) center / contain no-repeat; }
-  .retreat-link { @apply mx-auto -mt-1 block px-4 py-3 text-sm text-ink-muted hover:text-ink; }
-  .reward-bar { position: relative; height: 2.75rem; border-radius: var(--radius-m); background: var(--color-surface-3); overflow: hidden; container-type: inline-size; touch-action: pan-y; }
-  .reward-bar-fill { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: var(--color-accent); overflow: hidden; }
-  .reward-bar.is-over .reward-bar-fill { background: var(--color-danger); }
-  .reward-bar--mgr .reward-bar-fill { background: var(--color-share-mgr); }
-  .reward-bar--mgr .reward-bar-fill .reward-bar-text, .reward-bar--mgr .reward-bar-fill .reward-bar-text > :last-child { color: var(--color-chrome-light); }
-  .reward-bar--car .reward-bar-fill { background: var(--color-share-car); }
-  .reward-bar--car .reward-bar-fill .reward-bar-text, .reward-bar--car .reward-bar-fill .reward-bar-text > :last-child { color: var(--color-ink); }
-  .reward-bar-text { position: absolute; inset: 0 auto 0 0; width: 100cqw; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-inline: .875rem; font-size: var(--text-sm); white-space: nowrap; color: var(--color-ink); pointer-events: none; }
-  .reward-bar-text > :last-child { color: var(--color-ink-muted); }
-  .reward-bar-fill .reward-bar-text, .reward-bar-fill .reward-bar-text > :last-child { color: var(--color-on-tint); }
-  .reward-bar-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
-  .reward-bar-range::-webkit-slider-thumb { -webkit-appearance: none; width: 2.75rem; height: 2.75rem; }
-  .reward-bar-range::-moz-range-thumb { width: 2.75rem; height: 2.75rem; border: 0; }
-  /* «в сумме / сверху» — слово по положению тумблера, справа у подписи; тумблер — после слова. */
-  .reward-side { display: inline-flex; align-items: center; gap: .375rem; margin-left: auto; cursor: pointer; user-select: none; }
-  .reward-side .switch { order: 2; }
-  .reward-side .reward-side-in { display: none; }
-  .reward-side .switch:checked ~ .reward-side-in { display: inline; }
-  .reward-side .switch:checked ~ .reward-side-top { display: none; }
 
-  .acts { @apply flex flex-wrap gap-3; }
+  /* ------------------------------------------------------------- секции */
+
+  .now-card { @apply rounded-(--radius-l) bg-surface-2 p-3; }
+  .retreat-link { @apply mx-auto -mt-1 block px-4 py-3 text-sm text-ink-muted hover:text-ink; }
   .act { @apply flex flex-col items-center gap-1 text-2xs text-ink-muted; }
   .act .btn { width: var(--hit); height: var(--hit); padding: 0; }
   .act .btn svg { @apply size-5; }
+  .act[hidden] { display: none; }
 
   .box .row { background: none; }
-
-  /* Строка с тумблером справа (настройки): label.row, .switch — ml-auto; выключенный тумблер — строка приглушена. */
-  .row-switch { @apply cursor-pointer; }
-  .topic-cols { @apply flex shrink-0 items-center gap-3; }
+  .surface-crm .box, .surface-park .box { padding: 1rem; --pack-bleed: 1rem; }
+  /* `--pack-bleed` — поле блока: на него вылезают ленты кадров. */
+  .box { @apply surface-group p-5 sm:p-6; --pack-bleed: 1.25rem; }
+  @media (min-width: 640px) { .box { --pack-bleed: 1.5rem; } }
   .list-head > .topic-cols { @apply ml-auto mr-2 text-xs font-normal text-ink-muted sm:mr-3; }
   .list-head > .topic-cols > span { width: 51px; text-align: center; }
-  .topic-cols > .switch:disabled { opacity: .45; }
-  .row-switch .switch { @apply ml-auto shrink-0; }
+  .list-head { @apply group-head; --group-x: .25rem; padding-top: .25rem; }
+  .list-head .nums { @apply font-normal text-ink-muted; }
   /* Строка-выбор: вся строка — цель, отметка справа тем же кругом, что у всех галок (`.check`). Строка не заливается. */
   .row-check { @apply cursor-pointer; }
-  [data-markup-cell-target="pick"][hidden] { display: none; }
   .row-check .check { @apply ml-auto shrink-0; }
   .row-check:has(input:disabled) { @apply cursor-default opacity-60; }
-  /* Снимок чека в шторке «За что этот чек?» (`cabinet.deals.receipt`): целиком, не выше трети экрана. */
-  /* «Поступила / Не поступила / Это за другое» у сообщения менеджера об оплате — одним рядом поровну (`x-deal.money`). */
-  .claim-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; width: 100%; }
+  [data-markup-cell-target="pick"][hidden] { display: none; }
   /* Линия между строками людей — от текста, а не под аватаром. */
   .list > * + .money-person::after { left: calc(1.75rem + 30px); }
   .list .row.money-person { min-height: var(--hit); padding-block: .4375rem; }
-  .claim-acts > .btn, .claim-acts > form > .btn, .claim-acts > div > .btn { @apply w-full px-2; }
+  /* В пустой группе строк (forelse) плашки тоже нет — та же фраза на фоне экрана. */
+  .list:has(> .empty:only-child) { @apply bg-transparent; }
   .row-sub { @apply mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted; }
-  .audience { @apply flex flex-col; }
-  .surface-crm .box, .surface-park .box { padding: 1rem; }
   /* Строка списка тоже плотнее: в почте она была вдвое выше карточки «Из писем». */
   .surface-crm .row, .surface-park .row { padding: .5rem .75rem; gap: .5rem; }
-  .surface-crm .box-nested, .surface-park .box-nested { padding: .75rem; }
-  @media (min-width: 640px) {
-    .surface-crm .box, .surface-park .box { padding: 1rem; }
-  }
+  .surface-crm .box-nested, .surface-park .box-nested { padding: .75rem; --pack-bleed: .75rem; }
 
   /* Метка на кадре: белый текст на цветной подложке. */
   .mark { @apply pill-box pill-box-xs; font-weight: 600; color: var(--color-on-tint); background: var(--color-closed); }
+  .mark.place > svg { color: inherit; opacity: .8; }
   .mark-glass  { @apply surface-scrim; }
   .tag.place > .place-text, .chip.place > .place-text, .mark.place > .place-text, .truncate.place > .place-text { @apply truncate; }
-  .place > svg, .vincode > svg { @apply size-[1em] shrink-0 text-ink-dim; }
-  .tag.place { padding-left: 7px; }
-  .mark.place > svg { color: inherit; opacity: .8; }
-  /* Факт без капсулы — серый строчный текст; капсула только у нажимаемого. */
-  .fact { @apply inline-flex min-w-0 max-w-full items-center gap-1 text-sm text-ink-muted; white-space: nowrap; }
-  .fact.place > .place-text { @apply truncate; }
   .fact:not(:last-child), .state:has(+ .fact) { margin-inline-end: .5rem; }
-  /* «Рекомендуем»: синий кружок с галочкой в размер шрифта после названия; тег с подписью — синяя палитра. */
-  .recommended { display: inline-flex; flex-shrink: 0; width: 1.05em; height: 1.05em; margin-left: .3em; vertical-align: -.15em; }
-  /* Кружок Phosphor занимает 81 % поля значка — значок крупнее коробки, кружок её размера. */
-  .recommended > svg { width: 115%; height: 115%; margin: -7.5%; }
   .row-alert-btn { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .15em; height: 1.1em; font-size: inherit; line-height: 1; }
   .row-alert-btn::before { content: ''; position: absolute; inset: -8px; }
   .row-alert-btn > svg { width: 1.1em; height: 1.1em; }
-  .row-alert-n { font-size: var(--text-xs); }
-  .row-alert-menu, .car-links-menu { font-size: var(--text-sm); font-weight: 400; line-height: 1.3; white-space: normal; }
-  .row-alert-menu .menu-item { cursor: default; gap: .5rem; }
   .row-alert-dot { width: .5rem; height: .5rem; flex-shrink: 0; border-radius: var(--radius-pill); }
-  /* Огонёк срочного — в размер шрифта после названия, как «Рекомендуем»; тег «Срочно» — огненная палитра. */
-  .urgent-fire { display: inline-flex; flex-shrink: 0; margin-left: .3em; vertical-align: -.12em; color: var(--color-fire); }
-  .binding-tag { display: inline-flex; align-items: center; gap: .2rem; color: var(--color-danger); font-size: var(--text-sm); line-height: 1; white-space: nowrap; }
-  /* Кнопка в шапке дела ростом не с форму. */
-  .btn-s.case-do { height: 1.875rem; padding-inline: .875rem; border-radius: var(--radius-pill); }
-  /* «б/н» в пустом номере убытка у вендора без номеров (ТИТ): вписывает значение, лайм — глагол. */
-  .claim-none { @apply absolute top-1/2 right-1.5 flex h-7 -translate-y-1/2 items-center rounded-full bg-accent-soft px-2.5 text-sm; color: var(--color-accent-text); }
   /* x-ui.state — то же словом без капсулы, одним классом вместо «!min-h-0 !py-1 text-xs» у каждой пилюли. */
   .state { @apply inline-flex items-center whitespace-nowrap text-xs font-normal; }
   .state-fresh { color: var(--color-fresh); }
@@ -101,60 +53,26 @@
   .state-danger { @apply text-danger; }
   .state-accent, .state-soft { @apply text-accent-text; }
   .state-plain { @apply font-normal text-ink-muted; }
-
-  /* ------------------------------------------------------------- секции */
-
-  .now-card { @apply rounded-(--radius-l) bg-surface-2 p-3; }
-  .box { @apply surface-group p-5 sm:p-6; }
-  /* Заметка в истории дела: реплика на подложке, отличима от событий-строк. */
-  .history-note { @apply rounded-(--radius-m) bg-surface-2 px-3 py-2; }
-  .box-nested { @apply rounded-(--radius-l) bg-surface-2 p-4; }
+  .box-nested { @apply rounded-(--radius-l) bg-surface-2 p-4; --pack-bleed: 1rem; }
+  .box-nested.box-urgent > .box-head > h2::before { content: none; }
 
   .empty { @apply empty-box; }
   .empty > .btn { @apply mt-3; }
-  /* В пустой группе строк (forelse) плашки тоже нет — та же фраза на фоне экрана. */
-  .list:has(> .empty:only-child) { @apply bg-transparent; }
-  /* Кнопка справа от фразы; в узкой колонке не ломает фразу, а уходит строкой ниже. */
-  .empty-line { @apply flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 px-1 text-ink-muted; }
-  .empty-line > p { @apply min-w-0 flex-auto; }
   .box-urgent > .box-head > h2::before { content: ''; display: inline-block; width: 1.375rem; height: 1.375rem; margin-right: .5rem; vertical-align: -.3125rem; background: var(--color-urgent); -webkit-mask: var(--i-attention) center / contain no-repeat; mask: var(--i-attention) center / contain no-repeat; }
-  .box-nested.box-urgent > .box-head > h2::before { content: none; }
   /* Строка с полосой слева — вариант Б. */
   .stripe, .box-nested.box-urgent { @apply side-stripe; --side: var(--stripe, var(--color-urgent)); }
 
   .row { @apply flex items-center gap-3 rounded-(--radius-l) bg-surface p-3 sm:p-4; }
-  .row-photo { @apply shrink-0 overflow-hidden rounded-(--radius-m) bg-surface-3; width: 4.5rem; height: 3.25rem; }
-  .row-photo img { @apply size-full object-cover; }
-  .row-photo-s { width: 3rem; height: 2.25rem; }
-
-  .row-icon { @apply relative flex size-9 shrink-0 items-center justify-center rounded-full; }
-  .row-icon-s { @apply size-8; }
-  .row-icon-tile { width: 30px; height: 38px; margin-inline: 3px; border-radius: var(--radius-xs); }
-  .row-icon.row-icon-tile { background: none; }
-  .row-icon-tile > svg { width: 1.5rem; height: 1.5rem; }
-  /* Аватар и логотип поставщика — сами себе круг, подложки нет (строка дела в шаге, `x-route.task-row`). */
-  .row-icon:has(> .avatar), .row-icon:has(> .vendor-logo) { background: none; }
-  .row-icon > .cat-icon { width: 1.25rem; height: 1.25rem; margin: 0; }
-  /* Значок строки — сам символ без кружка, серый. */
-  .row-icon-plain { @apply text-ink-muted; }
-  .row-icon-accent { @apply text-accent-text; }
-  .row-icon-open { @apply text-open; }
-  .row-icon-urgent { @apply text-urgent; }
-  .row-icon-danger { @apply text-danger; }
-  .row-icon-muted { @apply text-ink-dim; }
-  .row-icon:not(.row-icon-tile) > svg.size-5 { width: 1.5rem; height: 1.5rem; }
-  .row-icon:not(.row-icon-tile) > svg.size-\[18px\] { width: 1.375rem; height: 1.375rem; }
   a.row, button.row { @apply row-veil; }
   @media (hover: hover) { .row:has(> a:hover) { background-color: var(--color-hover); } }
   .row[aria-current="true"] { box-shadow: var(--ring-pick); }
+  .row.profit { @apply side-stripe; --side: var(--color-open); }
 
   /* Сгруппированный список, как Настройки iOS: одна плашка на группу, строки через волосяную линию. */
   .list { @apply flex flex-col overflow-clip surface-group; }
   /* Строка списка от 44 px — палец iOS. */
   .list .row { border-radius: 0; background: transparent; min-height: var(--hit); padding: .5rem 1rem; gap: .75rem; }
   .list:not(:has(.row-chev)) .row-chev-space { display: none; }
-  .share-dot--cost { background: var(--color-share-cost); }
-  .share-dot { display: inline-block; width: .625rem; height: .625rem; border-radius: var(--radius-xs); margin-right: .5rem; flex-shrink: 0; }
   /* Строка внутри двух обёрток `contents` (форма вокруг `x-people.pick` — «Выбрать покупателя» в ДКП) — тоже с линией. */
   .list > * + * { @apply hairline-after; --hair-start: 1rem; }
   .list > * + .contents > .row:first-of-type { @apply hairline-after; --hair-start: 1rem; }
@@ -168,10 +86,6 @@
   .list > .contents > .send-under { padding: 0 .75rem .75rem; }
   /* Кнопка первой в плашке (строк над ней нет) — отступ и сверху, а не прилипшей к краю. */
   .list > .send-under:first-child, .list > .contents:first-child > .send-under:first-child { padding-top: .75rem; }
-  .send-pair { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .send-pair > form > .btn, .send-pair > .btn, .send-pair > .contents > .btn { flex: 1 1 auto; min-width: max-content; padding-inline: .75rem; white-space: nowrap; }
-  .nudge-later > summary { list-style: none; cursor: pointer; }
-  .nudge-later > summary::-webkit-details-marker { display: none; }
   /* Форма-группа (form.list): @csrf и @method идут первыми детьми — строка за ними не «вторая», линии над ней нет. */
   .list > input[type="hidden"] + :not(input)::after { content: none; }
   /* Линия между строками со значком — от текста, как в iOS, а не от края значка. */
@@ -185,39 +99,12 @@
   .list .ref-line > :not(:last-child) { margin-right: 0; }
   .list .ref-line .vendor-logo { width: 1em; height: 1em; }
   .list .row-sub .tag, .list .row-sub .chip { display: inline; padding: 0; border-radius: 0; background: none; font-size: inherit; font-weight: inherit; color: var(--tag-text, inherit); }
-  .acts-hero { @apply mt-5 justify-center gap-6; }
-  .acts-hero .act { @apply min-w-[4.5rem] gap-1.5 whitespace-nowrap text-xs text-ink; }
-  .acts-hero .act .btn { width: 3.25rem; height: 3.25rem; }
-  .acts-hero .act .btn svg { width: 22px; height: 22px; }
-  .act[hidden] { display: none; }
-  /* Красная строка («Отменить ссылку», «Аннулировать») — своей группой внизу, по центру, как в «Настройках» iOS. */
-  .row-danger { @apply w-full justify-center text-danger; @apply row-veil; }
-  .list-head { @apply group-head; --group-x: .25rem; padding-top: .25rem; }
-  .list-head .nums { @apply font-normal text-ink-muted; }
-  /* Подпись группы строк, как в «Настройках» iOS: мелко и серым над плашкой, справа — состояние словом. */
-  .list-cap { @apply group-head; }
-  .row.profit { @apply side-stripe; --side: var(--color-open); }
-  .profit-sum { @apply text-xl font-semibold; color: var(--color-open); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-open) 45%, transparent)); }
-  @media (prefers-reduced-motion: no-preference) {
-    .profit-sum { background: linear-gradient(100deg, var(--color-open) 40%, color-mix(in srgb, var(--color-open) 30%, white) 50%, var(--color-open) 60%) 100% 0 / 250% 100%;
-      -webkit-background-clip: text; background-clip: text; color: transparent; animation: profit-shine 1.4s ease-out .4s both; }
-  }
+  /* Строка списка `.list` с карточкой рядом (лента «Оплат») — выбрана так же, как строка таблицы. */
+  .list .row[aria-selected="true"] { @apply side-stripe; background: var(--color-surface-3); --side: var(--color-accent); }
+  .list > .task-stack + .task-stack::after { left: calc(1rem + 2.25rem + .75rem); }
 
   .when { white-space: nowrap; }
   .when-t { opacity: .7; }
-  /* Строка списка `.list` с карточкой рядом (лента «Оплат») — выбрана так же, как строка таблицы. */
-  .list .row[aria-selected="true"] { @apply side-stripe; background: var(--color-surface-3); --side: var(--color-accent); }
-  .row-signal { display: inline-flex; align-items: center; margin-left: .375rem; color: var(--color-ink-muted); vertical-align: -.125em; }
-  @media (max-width: 639.98px) {
-    .place.place--end { flex-direction: row-reverse; }
-  }
-  .note-card { @apply flex cursor-text items-start gap-3 surface-group px-4 py-3 sm:px-5; }
-  .note-card--bare { @apply rounded-(--radius-l) bg-surface-2; }
-  .note-card-icon { @apply mt-0.5 shrink-0 text-ink-dim transition-colors; }
-  .note-card:focus-within .note-card-icon, .note-card:has(.note-field:not(:placeholder-shown)) .note-card-icon { @apply text-accent-text; }
-  /* 15 px, а не 16: зума iOS нет — `maximum-scale=1` в x-ui.layout. */
-  .note-field { @apply block min-w-0 flex-1 bg-transparent p-0 text-base leading-snug text-ink outline-none placeholder:text-ink-muted; resize: none; field-sizing: content; min-height: 1lh; max-height: 16rem; overflow-wrap: anywhere; }
-  .note-field[readonly] { @apply text-ink-muted; }
 
   .legal { @apply text-ink-muted; max-width: 62ch; }
   .legal h2 { @apply mt-10 text-xl text-ink; }
@@ -228,56 +115,21 @@
   .legal ol { list-style: decimal; }
   .legal li { @apply mt-1.5; }
   .legal a { @apply text-accent-text hover:underline; }
-  .binding-fit > i { width: 0; font-style: normal; }
-  .binding-fit > span { white-space: nowrap; }
-  .status-cell { display: inline-flex; align-items: baseline; gap: .4em; color: var(--color-ink-muted); }
-  .status-cell.is-act { color: var(--color-ink); }
-  .status-cell.is-act::before { content: ''; flex-shrink: 0; width: .5em; height: .5em; border-radius: 50%; background: var(--color-accent); }
-  .status-cell.is-late::before { background: var(--color-danger); }
-  .fact-replies { padding: .25rem 1rem .75rem; }
-  @media (width >= 64rem) { .fact-replies { padding-inline: 0; } }
-  .act-fill { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .act-fill > .sheet-foot { margin-top: auto; padding-top: 1.5rem; }
-  .act-quiet { padding: .5rem 1rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  @media (hover: hover) { .act-quiet:hover { color: var(--color-ink); } }
-  .row-link { color: inherit; }
-  .row-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-xs); }
-  .binding-chip { @apply pill-box pill-box-s surface-soft; gap: .25rem; --pill-x: .625rem; }
-  /* У места метка отступом, а не gap: иначе запятая (::after — тоже flex-элемент) отходила от слова. */
-  .title-state { display: inline-block; margin-inline-start: .5em; font-size: var(--text-sm); font-weight: 400; white-space: nowrap; vertical-align: .1em; }
-  .title-state::first-letter { text-transform: lowercase; /* «Оплачен» светофора счёта у названия — со строчной */ }
-  /* Телефон — капсулой (контакт получения и телефон в ответе): нажатие звонит, с кем связаться, видно сразу. */
-  .call, .reply p a[href^="tel:"] { @apply inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-accent-text; }
-}
-
-/* Кнопка под строками — по их краю. */
-:is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }
-@layer components {
-  .side-nav { display: flex; flex-direction: column; gap: .125rem; }
-  .side-nav-head { @apply group-head; --group-x: .75rem; padding-top: .875rem; }
-  .side-nav-head:first-child { padding-top: 0; }
   .row.side-nav-item { min-height: var(--hit); padding: .375rem .75rem; gap: .75rem; border-radius: var(--radius-m); background: transparent; text-align: left; }
   .row.side-nav-item.is-open, .row.side-nav-item[aria-current] { background: var(--color-surface); }
   /* Текущий — белой плашкой, без лаймовой обводки текущей строки списка (`.row[aria-current]`). */
   .row.side-nav-item[aria-current="true"] { box-shadow: none; }
-  .list > .task-stack + .task-stack::after { left: calc(1rem + 2.25rem + .75rem); }
   .list .task-car { --car-pad: 1rem; padding-left: var(--car-pad); }
-  .side-edge { display: none; }
-  @media (min-width: 1024px) {
-    .side-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
-  }
+  .list > .extra-first::after { content: none; }
   .mark:empty { display: none; }
   .mark-viewed, .row-viewed { display: none; }
   [data-viewed] .mark-viewed { display: inline-flex; }
-  [data-viewed] .row-viewed { display: inline; color: var(--color-ink-muted); }
-  .box { --pack-bleed: 1.25rem; }
-  @media (min-width: 640px) { .box { --pack-bleed: 1.5rem; } }
-  .box-nested { --pack-bleed: 1rem; }
-  .surface-crm .box, .surface-park .box { --pack-bleed: 1rem; }
-  .surface-crm .box-nested, .surface-park .box-nested { --pack-bleed: .75rem; }
   /* Внутри карточки лента не вылезает за края: отрицательные поля — только на голой странице. */
   .box .photo-row, .box-nested .photo-row, .phase .photo-row { @apply mx-0 px-0; }
   .box .photo-strip, .box-nested .photo-strip, .phase .photo-strip { @apply mr-0 pr-0; }
-  .list > .extra-first::after { content: none; }
-  @keyframes profit-shine { to { background-position: 0 0; } }
 }
+
+.nums { font-variant-numeric: proportional-nums; }
+
+/* Кнопка под строками — по их краю. */
+:is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }

@@ -1,0 +1,27 @@
+/* Список чатов: строка с фото, именем и временем. */
+@layer components {
+  /* Полоса сбоку выбранной строки — прямой планкой (side-stripe). */
+  /* Поиск — шапкой списка: окно переписки начинается вровень с ним; поле той же ширины и скругления, что строки. */
+  .chat-row[aria-current] { @apply side-stripe-after; background-color: var(--color-surface-3); --side: var(--color-accent); }
+  .chat-row[aria-current]::after { display: block; }
+  .chat-rows { display: flex; flex-direction: column; gap: 1rem; }
+  /* Лупа — шапкой колонки строк (x-chat.list-head), как у бота; живой поиск подменяет только .chat-rows-body. */
+  .chat-rows-body { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+  .chat-rows-list { display: flex; flex-direction: column; overflow: hidden; padding: .375rem; @apply surface-group; }
+  .chat-row { position: relative; display: flex; align-items: center; gap: .75rem; padding: .4375rem 0 .4375rem .625rem; border-radius: var(--radius-m); color: var(--color-ink); @apply row-veil; }
+  .chat-row-body { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; padding-right: .75rem; }
+  .chat-row + .chat-row .chat-row-body { @apply hairline; --hair-top: -.4375rem; }
+  .chat-row-title { display: flex; align-items: center; gap: .375rem; min-width: 0; line-height: 1.25rem; }
+  .chat-row-who { display: flex; align-items: center; gap: .3125rem; min-width: 0; @apply text-sm; }
+  /* Аватар 16 без фото — кружок с инициалами мельче шрифта строки, иначе «ДМ» читался серыми буквами без кружка. */
+  .chat-row-who .avatar { font-size: 7px !important; background: color-mix(in oklab, var(--color-ink) 10%, var(--color-surface)); }
+  .chat-row-body .text-sm { line-height: 1.125rem; }
+  .chat-row-title .vendor-logo { vertical-align: 0; width: .9375em; height: .9375em; }
+  @media (hover: hover) { .chat-row:hover + .chat-row .chat-row-body::before, .chat-row:hover .chat-row-body::before { display: none; } }
+  .chat-row[aria-current] .chat-row-body::before, .chat-row[aria-current] + .chat-row .chat-row-body::before { display: none; }
+  .chat-row-photo { position: relative; flex-shrink: 0; width: 3.25rem; height: 3.25rem; }
+  .chat-row-photo > img, .chat-row-photo > svg { @apply photo-fill; border-radius: var(--radius-m); background: var(--color-surface-3); }
+  @media (min-width: 1024px) {
+    .chat-rows nav, .chat-rows .empty { margin: 1rem; }
+  }
+}

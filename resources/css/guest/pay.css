@@ -1,7 +1,7 @@
 @layer components {
   .pay-what { display: flex; align-items: center; gap: .75rem; padding: .75rem; @apply surface-group; }
   .pay-what-photo { width: 3rem; height: 3rem; flex-shrink: 0; overflow: hidden; border-radius: var(--radius-m); background: var(--color-surface-3); }
-  .pay-what-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .pay-what-photo img { @apply photo-fill; }
   .pay-sum--hero { display: block; text-align: center; padding: 1.75rem 0 1.5rem; font-size: 2.75rem; }
   .pay-way { cursor: pointer; gap: .75rem; }
   .pay-radio { width: 1.375rem; height: 1.375rem; flex-shrink: 0; border-radius: var(--radius-pill); border: 2px solid var(--color-ink-dim); transition: border-width var(--dur-fast); }
@@ -70,7 +70,7 @@
   /* Белая иконка на белой шторке иначе без края — еле заметная граница, как у иконок в iOS. */
   .pay-bank-logo--app::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); pointer-events: none; /* как есть: кромка иконки банка */ }
   .pay-wait-tx { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .1875rem; }
-  .pay-wait-tx h3 { overflow: hidden; @apply text-lg; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .pay-wait-tx h3 { @apply truncate; @apply text-lg; font-weight: 600; }
   .pay-wait-st { display: flex; align-items: center; gap: .4375rem; color: var(--color-ink-muted); @apply text-sm; }
   .pay-open-pill { @apply pill-box surface-tint; flex: none; --pill-x: 1rem; font-size: var(--text-base); font-weight: 600; }
   .pay-wait-missed { display: flex; flex-direction: column; align-items: center; margin-top: -.75rem; padding-bottom: 1rem; }

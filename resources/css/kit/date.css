@@ -1,7 +1,7 @@
 @layer components {
   .date-field { position: relative; }
   /* Дата — кнопка с видом поля: справа календарь, как «⌄» у выбора из списка. Фоном: слова поля переписывает `date_controller`. */
-  .field-input.date-input { cursor: pointer; display: block; width: 100%; padding-right: 2.75rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-image: var(--i-date--808080); background-repeat: no-repeat; background-position: right .75rem center; background-size: 1.25rem; }
+  .field-input.date-input { cursor: pointer; display: block; width: 100%; padding-right: 2.75rem; text-align: left; @apply truncate; background-image: var(--i-date--808080); background-repeat: no-repeat; background-position: right .75rem center; background-size: 1.25rem; }
   .date-input.date-empty { color: var(--color-ink-muted); }
   .date-pop { border-radius: var(--radius-l); padding: .5rem; width: 16.5rem; font-size: var(--text-sm); }
   .date-pop::backdrop { background: transparent; }

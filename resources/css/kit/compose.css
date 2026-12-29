@@ -22,4 +22,5 @@
   .compose.is-sending > [inert] { opacity: .55; transition: opacity var(--dur); }
   trix-toolbar .trix-button--icon-heading-1, trix-toolbar .trix-button--icon-code, trix-toolbar .trix-button--icon-strike,
   trix-toolbar .trix-button--icon-decrease-nesting-level, trix-toolbar .trix-button--icon-increase-nesting-level { display: none; }
+  .compose-title-chev { @apply text-ink-dim; }
 }

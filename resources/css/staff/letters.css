@@ -14,7 +14,7 @@
   /* Ящик у заголовка «Почта» — тихой пилюлей того же ряда, текстом обычного веса. */
   .mail-box-pick { margin-left: .75rem; vertical-align: .25rem; font-size: var(--text-sm); font-weight: 400; }
   .case-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .625rem; margin-bottom: .875rem; padding-bottom: .875rem; border-bottom: var(--hairline) solid var(--color-hairline); color: var(--color-ink); }
-  .case-head-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .case-head-name { flex: 1 1 0; min-width: 0; @apply truncate; font-weight: 600; }
   .case-head-place { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
   @media (hover: hover) { a.case-head:hover .case-head-name { color: var(--color-accent-text); } }
   .case-head-link { flex-basis: 100%; }

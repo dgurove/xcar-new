@@ -1,7 +1,17 @@
-
 /* снежинка заморозки — символ SF смыслом `freeze` (resources/css/icons.css) */
 :root { --color-ice: #2a9fd6; --color-ice-deep: #1677b3; --color-ice-soft: #e4f5fd; --ice-flake: var(--i-freeze); }
 .dark { --color-ice: #5bbcf0; --color-ice-deep: #8fd0f5; --color-ice-soft: rgb(42 159 214 / .2); }
+@keyframes ice-drop { from { transform: translateY(-9rem); opacity: 0; } 30% { opacity: 1; } }
+@keyframes ice-glint { 0% { left: -60%; } 40%, 100% { left: 130%; } }
+@keyframes ice-draw { to { stroke-dashoffset: 0; } }
+@keyframes ice-settle { from { transform: rotate(-6deg) scale(1.25); } to { transform: rotate(-6deg) scale(1); } }
+@keyframes ice-grow { to { transform: scaleY(1); } }
+@keyframes ice-drip { 0% { opacity: 0; transform: translateY(0) scale(.4); } 15% { opacity: 1; transform: translateY(0) scale(1); } 45% { opacity: 1; transform: translateY(0); } 70% { opacity: 0; transform: translateY(70px); } 100% { opacity: 0; } }
+@keyframes ice-pulse { 35% { transform: scale(.94); } }
+
+@layer components {
+  .menu-item > svg.menu-tint { color: var(--color-ice-deep) !important; }
+}
 
 /* Окно: на весь экран прозрачным листом, внутри снег и кусок льда. Лёд светлый в обеих темах. */
 /* `--backdrop` — тот же цвет для полосы под часами (`lib/top-tone.js`). */
@@ -33,16 +43,13 @@ dialog.ice.is-closing::backdrop { animation: fade var(--dur) var(--ease-in) reve
   background: linear-gradient(165deg, #fbfeff 0%, #e9f6fd 38%, #d3ecf9 72%, #c3e4f6 100%);
   box-shadow: inset 0 1.5px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / .8), inset 0 -24px 40px rgb(80 170 225 / .18), 0 24px 60px -20px rgb(0 40 80 / .55); }
 dialog.ice[open] .ice-card { animation: ice-drop .7s var(--ease-pop) both; }
-@keyframes ice-drop { from { transform: translateY(-9rem); opacity: 0; } 30% { opacity: 1; } }
 
 .ice-glass { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .ice-glass canvas, .ice-cracks { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ice-glass::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 46%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .75) 50%, transparent); transform: skewX(-18deg); }
 dialog.ice[open] .ice-glass::after { animation: ice-glint 4.2s 1s ease-in-out infinite; }
-@keyframes ice-glint { 0% { left: -60%; } 40%, 100% { left: 130%; } }
 .ice-cracks path { fill: none; stroke: #fff; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 1px 0 rgb(42 159 214 / .35)); }
 dialog.ice[open] .ice-cracks path { animation: ice-draw var(--dur) var(--w) ease-out forwards; }
-@keyframes ice-draw { to { stroke-dashoffset: 0; } }
 
 .ice-card > .ice-cube, .ice-card > .ice-title, .ice-card > .ice-lead, .ice-card > .ice-debt, .ice-card > .ice-more, .ice-card > .ice-ok { position: relative; }
 .ice-cube { width: 5rem; height: 5rem; border-radius: 1.375rem; display: grid; place-items: center; color: #1677b3; transform: rotate(-6deg);
@@ -51,7 +58,6 @@ dialog.ice[open] .ice-cracks path { animation: ice-draw var(--dur) var(--w) ease
 .ice-cube svg { width: 2.5rem; height: 2.5rem; opacity: .85; }
 .ice-cube::before { content: ""; position: absolute; left: .625rem; top: .5rem; width: 2.125rem; height: .75rem; border-radius: .5rem; background: rgb(255 255 255 / .85); transform: rotate(-12deg); }
 dialog.ice[open] .ice-cube { animation: ice-settle .9s .25s var(--ease-spring) both; }
-@keyframes ice-settle { from { transform: rotate(-6deg) scale(1.25); } to { transform: rotate(-6deg) scale(1); } }
 
 .ice-title { font-size: var(--text-lg); font-weight: 600; }
 .ice-lead { margin-top: -.375rem; max-width: 18rem; font-size: var(--text-sm); line-height: 1.4; color: #5d7686; }
@@ -68,10 +74,8 @@ dialog.ice[open] .ice-cube { animation: ice-settle .9s .25s var(--ease-spring) b
 .ice-icicles svg { width: 100%; height: 100%; overflow: visible; }
 .ice-icicles .ice-i { transform-box: fill-box; transform-origin: top; transform: scaleY(0); }
 dialog.ice[open] .ice-icicles .ice-i { animation: ice-grow .9s var(--w) var(--ease-out) forwards; }
-@keyframes ice-grow { to { transform: scaleY(1); } }
 .ice-drip { fill: #bfe6fa; opacity: 0; transform-box: fill-box; transform-origin: center; }
 dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
-@keyframes ice-drip { 0% { opacity: 0; transform: translateY(0) scale(.4); } 15% { opacity: 1; transform: translateY(0) scale(1); } 45% { opacity: 1; transform: translateY(0); } 70% { opacity: 0; transform: translateY(70px); } 100% { opacity: 0; } }
 
 /* Кнопки «Предложений» подо льдом: ледяной тон, снежинка у глагола; нажатие — окно (`ice_controller`). */
 .ice-zone .btn, .ice-zone .pill, .ice-zone .field-input, .ice-zone .chip { background: var(--color-ice-soft); color: var(--color-ice); }
@@ -83,7 +87,6 @@ dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
 .ice-zone .btn-get { gap: .3125rem; }
 .ice-zone .badge { background: var(--color-ice); }
 .ice-pulse { animation: ice-pulse .38s var(--ease-out); }
-@keyframes ice-pulse { 35% { transform: scale(.94); } }
 
 /* Строка «Аккаунт заморожен» под подтверждением (вариант 4 макетов): значок в ледяном кружке, нажатие — окно. */
 .ice-line { display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; color: var(--color-ink); }
