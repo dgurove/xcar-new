@@ -11,7 +11,7 @@ import { APPS, ROOT, classApps, controllerApps, controllerName, files, graph, gu
 
 const postcss = createRequire(import.meta.url)('postcss');
 /** Предел, сжатые КБ: стили и скрипты вместе. Поднимать — только зная, что именно добавилось. */
-const LIMIT = { guest: 120, site: 235, crm: 260, park: 255, logistics: 245, partner: 180 };
+const LIMIT = { guest: 105, site: 230, crm: 255, park: 240, logistics: 230, partner: 155 };
 /** Класс-состояние или класс на корне сам по себе файла не требует. */
 const STATE = /^(dark|on-|is-|has-|surface-|sm:|md:|:)/;
 

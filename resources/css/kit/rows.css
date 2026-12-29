@@ -1,3 +1,4 @@
+/* Строка списка по частям: значок, подпись, действия, заметка, доли, разделы сбоку. */
 @layer components {
   /* Строка списка по частям: значок, подпись, действия, заметка, доли, разделы сбоку. */
   .row-acts { display: flex; justify-content: flex-end; align-items: center; gap: .375rem; white-space: nowrap; }
