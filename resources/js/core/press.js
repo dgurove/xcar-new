@@ -4,7 +4,7 @@ import { closeSheet } from '../sheet';
 import { startSending, stopAll } from '../lib/sending';
 
 // Нажатое держится, пока не приедет экран: класс is-pending на карточке, строке,
-// кнопке или табе с момента turbo:click до рендера (стили — блок «нажатие» в app.css).
+// кнопке или табе с момента turbo:click до рендера (стили — блок «нажатие» в kit/press.css).
 // Кнопка отправки получает aria-busy — кольцо вместо текста. Ссылка или GET-форма
 // из открытой шторки закрывает её сама: при morph-визите Turbo диалог не трогает.
 export function pressFeedback() {

@@ -24,7 +24,7 @@ export default class extends Controller {
             this.media.addEventListener('change', this.onMedia);
             this.place();
         }
-        if (this.dialogTarget.dataset.sheetOpenValue === 'true') this.open();
+        if (this.hasDialogTarget && this.dialogTarget.dataset.sheetOpenValue === 'true') this.open();
         // POST → redirect на ту же страницу Turbo делает морфом: контроллер не переподключается, а сервер
         // просит открыть шторку (выданная ссылка, ошибки формы) — открываем после морфа.
         this.onMorph = () => {

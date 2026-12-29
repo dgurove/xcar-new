@@ -3,7 +3,7 @@
      её показывает «Aa» (`.compose[data-format]`).
      Запасное поле (04.12.2026, владелец: «нажал „Ответить“ — текст не написать, постоянно»): Trix приходит двумя ленивыми кусками
      (`editor_controller` → `lib/trix.js`), и пока их нет, `<trix-editor>` — пустая полоса нулевой высоты. Поэтому сразу стоит
-     обычный `textarea[data-editor-plain]` без имени: ввод пишет в скрытое поле строками (`app.js` `plainEditor`), Trix встаёт
+     обычный `textarea[data-editor-plain]` без имени: ввод пишет в скрытое поле строками (`core/editor.js` `plainEditor`), Trix встаёт
      вместо него, только если в нём ещё не писали (`editor-wait` → `editor_controller`, `html.trix-ready`); начали — оно до конца письма. --}}
 @props(['name', 'label' => null, 'value' => null, 'focus' => false, 'bare' => false])
 @php

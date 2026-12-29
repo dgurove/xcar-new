@@ -132,7 +132,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(cacheFirst(event, MEDIA, request, MEDIA_LIMIT));
         return;
     }
-    // Экран показан из кэша, свежий уже пришёл следом — тихий replace страницы (app.js stalePage) получает его, а не
+    // Экран показан из кэша, свежий уже пришёл следом — тихий replace страницы (core/fresh.js stalePage) получает его, а не
     // рисует ту же страницу на сервере второй раз.
     const fresh = request.mode !== 'navigate' && !request.headers.get('Turbo-Frame') && (request.headers.get('Accept') || '').includes('text/html') && recent.get(url.href);
     if (fresh && Date.now() - fresh.at < 10_000) {
@@ -141,7 +141,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
     // Запуск с иконки: последний экран из кэша сразу, свежий — следом (страница сама
-    // перечитывает себя морфом, если старше 5 с — app.js, meta rendered-at).
+    // перечитывает себя морфом, если старше 5 с — core/fresh.js, meta rendered-at).
     if (request.mode === 'navigate') {
         event.respondWith((async () => {
             const cacheable = !NO_PAGE_CACHE.test(url.pathname) && !NO_LIST_CACHE?.test(url.pathname);
@@ -173,7 +173,7 @@ self.addEventListener('fetch', (event) => {
                     }
                     if (!response.ok || response.redirected) return;
                     // В сети уже другая сборка (выкладка, а этот воркер ещё прежний): экран из кэша — со старыми файлами,
-                    // и тихое обновление страницы (app.js stalePage) приведёт Turbo к полной перезагрузке. Старую копию
+                    // и тихое обновление страницы (core/fresh.js stalePage) приведёт Turbo к полной перезагрузке. Старую копию
                     // выбрасываем раньше, чем страница перезагрузится: иначе, если свежая не легла в кэш (место на
                     // iPhone), каждая перезагрузка снова получала старую — петля (10.10.2026, «pwa: петля перезагрузок»).
                     const build = response.headers.get('X-Build');
@@ -225,7 +225,7 @@ async function waiting() {
 }
 
 // Файла сборки нет на сервере (404) — окно показано экраном прошлой сборки, а её файлы выкладка уже стёрла (14.12.2026, Катя:
-// XCAR Chat с iPhone три минуты стоял без стилей и скриптов; кэш сборки у воркера iOS выбросил, а app.js, который сам
+// XCAR Chat с iPhone три минуты стоял без стилей и скриптов; кэш сборки у воркера iOS выбросил, а скрипт сборки, который сам
 // перезагружает устаревший экран, — тот самый пропавший файл). Экраны из кэша — прочь, воркер — проверить обновление, окно —
 // заново из сети; одно окно не чаще раза в 30 с, чтобы выкладка посреди загрузки не дала петлю.
 const healed = new Map();

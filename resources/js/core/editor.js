@@ -21,7 +21,7 @@ export function plainEditor() {
     };
     document.addEventListener('focusin', keep);
     document.addEventListener('input', keep);
-    // Trix объявил свои элементы — новые окна письма сразу с ним, без вспышки запасного поля (`.editor-wait` в app.css).
+    // Trix объявил свои элементы — новые окна письма сразу с ним, без вспышки запасного поля (`.editor-wait` в staff/compose.css).
     customElements.whenDefined('trix-editor').then(() => document.documentElement.classList.add('trix-ready'));
 }
 

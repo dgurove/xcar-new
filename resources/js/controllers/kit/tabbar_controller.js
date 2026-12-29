@@ -32,7 +32,7 @@ document.addEventListener('turbo:before-render', (event) => {
     mark(bar, 'navTab' in body.dataset ? body.dataset.navTab : next?.dataset.tabbarShownValue);
 });
 
-// Таб-бар ведёт себя как нативный (под клавиатурой его прячет html.kb-open, app.css):
+// Таб-бар ведёт себя как нативный (под клавиатурой его прячет html.kb-open, kit/tabbar.css):
 // табы переключаются заменой без записи в историю (data-turbo-action="replace"),
 // активный пункт загорается под пальцем, не дожидаясь ответа; тап по уже
 // активному табу — наверх, а из глубины раздела — к его корню. У каждого таба

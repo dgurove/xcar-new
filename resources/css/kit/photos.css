@@ -27,7 +27,7 @@
   .photo-tile { @apply relative aspect-square cursor-zoom-in overflow-hidden rounded-(--radius-s) bg-surface-3; }
   .photo-tile img { @apply size-full object-cover; }
   .photo-tile-more { @apply absolute inset-0 flex items-center justify-center bg-(--scrim) text-lg font-semibold text-on-tint; }
-  /* Кадр появляется плавно, а не выскакивает: is-loading ставит app.js до события load. */
+  /* Кадр появляется плавно, а не выскакивает: is-loading ставит core/look.js до события load. */
   .photo-cell img, [data-gallery-target="strip"] img { transition: opacity var(--dur-fast) ease-out; }
   img.is-loading { opacity: 0; }
 

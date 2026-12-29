@@ -107,13 +107,17 @@ export const controllerName = (f) => f.match(/([\w-]+)_controller\.js$/)?.[1].re
 /** Контроллер → приложения, на чьих экранах он назван (`data-controller`, действие `имя#метод`). */
 export function controllerApps({ views, uses, php, http }) {
     const names = new Map(files(`${ROOT}resources/js`, /_controller\.js$/).map((f) => [controllerName(f), f]));
-    const called = (s) => {
+    const called = (s, view) => {
         const out = new Set();
         for (const m of s.matchAll(/data-controller['"]?\s*(?:=>|=)?([^>]{0,260})/g)) for (const t of tokens(m[1])) if (names.has(t)) out.add(t);
         for (const m of s.matchAll(/([a-z][\w-]*)#[a-zA-Z]/g)) if (names.has(m[1])) out.add(m[1]);
+        // Список, собранный в PHP компонента: `$controllers = collect(['table-scroll', $portion ? 'endless' : null])`, `$controllers[] = 'digits'`.
+        for (const m of s.matchAll(/^.*\$controllers?\b.*=.*$/gm)) for (const q of m[0].matchAll(/'([a-z][\w-]*)'/g)) if (names.has(q[1])) out.add(q[1]);
+        // Имя из двух слов узнаём и просто строкой: `collect(['table-scroll', …])` в `x-ui.table`. Из одного — нет, это любое слово.
+        if (view) for (const m of s.matchAll(/['"]([a-z]\w*(?:-\w+)+)['"]/g)) if (names.has(m[1])) out.add(m[1]);
         return out;
     };
-    const byView = new Map([...views].map(([n, s]) => [n, called(s)]));
+    const byView = new Map([...views].map(([n, s]) => [n, called(s, true)]));
     const out = new Map([...names.keys()].map((n) => [n, new Set()]));
     for (const a of APPS) for (const v of uses[a]) for (const c of byView.get(v)) out.get(c).add(a);
     for (const [f, s] of php) for (const c of called(s)) (http(f) ?? ['site', 'crm']).forEach((a) => out.get(c).add(a));
@@ -170,7 +174,9 @@ export function guestViews({ views, deps }) {
     const heads = headsOf(inClass(text));
     const names = files(`${ROOT}resources/js`, /_controller\.js$/).map(controllerName);
     const named = [...text.matchAll(/data-controller=(?:"([^"]*)"|'([^']*)')|'data-controller'\s*=>\s*([^\n,]*)|([a-z][\w-]*)#[a-z]/g)].flatMap((m) => tokens(m[1] ?? m[2] ?? m[3] ?? m[4]));
-    const controllers = names.filter((n) => named.includes(n));
+    // Имя из двух слов — и просто строкой, как в `controllerApps`.
+    const quoted = [...text.matchAll(/['"]([a-z][\w-]*-[\w-]+)['"]/g)].map((m) => m[1]);
+    const controllers = names.filter((n) => named.includes(n) || quoted.includes(n));
     return { views: seen, controllers, classes: (c) => all.has(c) || heads.some((h) => c.startsWith(h)) };
 }
 

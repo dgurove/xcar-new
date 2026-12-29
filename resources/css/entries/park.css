@@ -19,6 +19,7 @@
 @import "../kit/avatar.css";
 @import "../kit/people.css";
 @import "../kit/car.css";
+@import "../kit/info.css";
 @import "../kit/pay.css";
 @import "../kit/prices.css";
 @import "../kit/date.css";
@@ -63,6 +64,7 @@
 @import "../staff/inbox.css";
 
 @import "../park/pay.css";
+@import "../park/requests.css";
 @import "../park/report.css";
 @import "../park/plan.css";
 

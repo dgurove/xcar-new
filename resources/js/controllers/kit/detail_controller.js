@@ -15,7 +15,7 @@ import { icon } from '../../lib/icon';
 // выезжает сразу с заготовкой (название строки и полосы), карточка приходит в него. Закрытие без сервера: лист уезжает,
 // фрейм пустеет на месте. Здесь же то, чего Turbo не умеет: нажатие мимо ссылки по строке, выделение строки, ↑/↓ и Esc,
 // формы карточки — в фрейм, «следующий без цены» (поток advance). Телефон: лист полэкрана или во весь экран — в покое
-// коробкой ровно видимой части, в движении — сдвигом transform (app.css .split-detail, pin), тянут за полосу (grab), тело
+// коробкой ровно видимой части, в движении — сдвигом transform (kit/detail.css .split-detail, pin), тянут за полосу (grab), тело
 // карточки листается внутри само.
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 // Окно «Фильтр» вкладок колеса (`?peek=filter`, `App\Support\Detail::FILTER`, 17.11.2026) — в том же фрейме, без строки.
@@ -184,7 +184,7 @@ export default class extends Controller {
             // Отмена turbo:click отменяет только визит Turbo — сам щелчок браузер довёл бы до обычного перехода.
             e.preventDefault();
             e.detail.originalEvent?.preventDefault();
-            // Остались — нажатое (is-pending, app.js pressFeedback) снимается: экран никуда не едет.
+            // Остались — нажатое (is-pending, core/press.js pressFeedback) снимается: экран никуда не едет.
             if (!(await this.leave())) { link.closest('.is-pending')?.classList.remove('is-pending'); return; }
             await overlays.shut('detail');
             this.passing = true;
@@ -714,7 +714,7 @@ export default class extends Controller {
     settle(was) {
         const open = this.open;
         this.element.toggleAttribute('data-open', open);
-        // Плашка действий страницы на ПК отходит от карточки (`html.detail-open` в app.css; не `body:has(.split[data-open])`:
+        // Плашка действий страницы на ПК отходит от карточки (`html.detail-open` в kit/detail.css; не `body:has(.split[data-open])`:
         // такое правило пересчитывало стили на каждую вставку узла, 29.10.2026).
         document.documentElement.classList.toggle('detail-open', open);
         this.frameTarget.querySelectorAll('form:not([data-turbo-frame])').forEach((f) => { f.dataset.turboFrame = 'detail'; });
@@ -729,7 +729,7 @@ export default class extends Controller {
         this.rendering = false;
     }
 
-    // Сдвиг полэкрана в px — из CSS (--sheet-half зарегистрирован длиной, app.css), чтобы снап кончался ровно там, где
+    // Сдвиг полэкрана в px — из CSS (--sheet-half зарегистрирован длиной, kit/detail.css), чтобы снап кончался ровно там, где
     // лист встанет без сдвига в стиле.
     // До iOS 16.4 `@property` нет: значение приходит формулой («calc(32dvh - 56px)»), его меряем пробником (30.11.2026).
     get half() {
@@ -745,7 +745,7 @@ export default class extends Controller {
     }
 
     // Лист трогается с места: из покоя (коробка = видимая часть, без transform) — во весь экран и сдвиг transform на то
-    // же место, кадр в кадр (data-moving, app.css). Выезд при открытии или прежний переход сняты, их место — в стиле:
+    // же место, кадр в кадр (data-moving, kit/detail.css). Выезд при открытии или прежний переход сняты, их место — в стиле:
     // иначе анимация открытия перебивала бы стиль жеста, а новый переход начинался бы не оттуда. y — px вниз от «во весь
     // экран»: место покоя плюс текущий сдвиг — из стиля, без раскладки; раскладка одна, в конце.
     pin() {

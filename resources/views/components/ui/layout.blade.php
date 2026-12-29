@@ -129,7 +129,7 @@
         })();
     </script>
     <script>if (window.name === 'xcar-deal'&& window.top !== window.self) { document.documentElement.classList.add('is-embedded'); const ready = () => parent.postMessage({ xcar: 'deal-ready', back: !!document.querySelector('.chat-head') }, '*'); addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(ready))); addEventListener('turbo:load', ready); }</script>
-    {{-- Стили не пришли (21.12.2026, владелец в Дубае через польскую eSIM: app.css 90 КБ шёл 20–36 с и обрывался, Safari
+    {{-- Стили не пришли (21.12.2026, владелец в Дубае через польскую eSIM: стили 90 КБ шёл 20–36 с и обрывался, Safari
          рисовал голую страницу с огромным логотипом). Ошибка загрузки стилей или 8 с без них — страница под экраном «Сервер
          не отвечает» (свои стили в строке, файл сборки не нужен), стили — новым запросом, по одному за раз; пришли — экран
          уходит, а если и скрипты не дошли (`window.Stimulus` нет) — перезагрузка, файлы уже в кэше браузера. Сторож воркера

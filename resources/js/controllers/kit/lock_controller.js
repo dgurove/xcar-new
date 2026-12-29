@@ -31,7 +31,7 @@ export default class extends Controller {
         this.on(document, 'turbo:before-fetch-response', (e) => this.response(e));
         this.on(document, 'live:lock', (e) => this.live(e.detail || {}));
         this.timer = setInterval(() => this.tick(), 1000);
-        // Окно замка открыто — страница под ним не листается (`html.lock-open` в app.css; не `html:has(dialog.lock:modal)`:
+        // Окно замка открыто — страница под ним не листается (`html.lock-open` в kit/lock.css; не `html:has(dialog.lock:modal)`:
         // такое правило пересчитывало стили корня на каждую вставку узла, 29.10.2026).
         this.opened = new MutationObserver(() => document.documentElement.classList.toggle('lock-open', this.dialogTarget.open));
         this.opened.observe(this.dialogTarget, { attributes: true, attributeFilter: ['open'] });

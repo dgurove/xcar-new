@@ -10,7 +10,7 @@ import { scrollTop } from './scroller';
 
 const PULL = 64;
 const MAX = 96;
-// Список, пока идёт обновление, — на 3.5rem ниже (app.css `html.is-refreshing #scroller`); лучики — в середине зазора.
+// Список, пока идёт обновление, — на 3.5rem ниже (kit/press.css `html.is-refreshing #scroller`); лучики — в середине зазора.
 const HOLD = 56;
 // Лучики: яркость при вращении от ведущего назад по кругу, как у UIActivityIndicatorView.
 const SPOKES = `<span class="pull-spokes">${Array.from({ length: 8 }, (_, k) => `<i style="--k:${k};--o:${(1 - ((8 - k) % 8) * 0.11).toFixed(2)}"></i>`).join('')}</span>`;

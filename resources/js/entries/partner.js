@@ -5,7 +5,7 @@ import { register } from '../core/stimulus';
 import { start } from '../core/start';
 
 register(
-    import.meta.glob(['../controllers/partner/*_controller.js', '../controllers/kit/{app_reset,autosubmit,avatar,back,banner,copy,day_input,detail,digits,docs,emit,facets,field_clear,file,live_search,menu,phones,pwa,reload,sheet,theme,timer,toast,value_floor}_controller.js'], { eager: true }),
+    import.meta.glob(['../controllers/partner/*_controller.js', '../controllers/kit/{app_reset,autosubmit,avatar,back,banner,copy,day_input,detail,digits,docs,emit,endless,facets,field_clear,file,file_name,live_search,menu,phones,pwa,reload,sheet,table_scroll,theme,timer,toast,value_floor}_controller.js'], { eager: true }),
     import.meta.glob('../controllers/kit/lazy/{combobox,date,passkey,photos}_controller.js'),
 );
 start();

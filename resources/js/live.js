@@ -97,7 +97,7 @@ export function live() {
         if (keys.length) refreshOwn(keys);
     });
     // «Назад» на список показывает снимок Turbo, снятый до правки в редакторе, — его перечитываем. Адрес снимка — свой (как
-    // `freshness` в app.js): когда Turbo снимает уходящую страницу, location уже новый, и при «Назад» время ухода ложилось
+    // `freshness` в core/fresh.js): когда Turbo снимает уходящую страницу, location уже новый, и при «Назад» время ухода ложилось
     // на страницу назначения — правка до этого момента считалась «старше снимка», перечитывания не было.
     let shownUrl = location.href;
     document.addEventListener('address:change', (e) => { shownUrl = e.detail.url; });
@@ -319,7 +319,7 @@ document.addEventListener('turbo:before-render', (e) => {
     const go = () => (moving() && !canceled(visit) && !inWay(visit) ? setTimeout(go, 250) : e.detail.resume());
     setTimeout(go, inWay(visit) ? 0 : 250);
 });
-// Вернулись из фона — чуть позже: долгий фон и так перечитывает страницу визитом (app.js freshness), он идёт первым, а
+// Вернулись из фона — чуть позже: долгий фон и так перечитывает страницу визитом (core/fresh.js freshness), он идёт первым, а
 // ждущее, пришедшее до него, снимет его turbo:load.
 onResume(() => { clearTimeout(waitTimer); waitTimer = setTimeout(flush, 120); }, RESUME.queue);
 // Новая страница пришла целиком — ждущее до начала её визита ей не нужно; пришедшее, пока она ехала, — нужно: ответ

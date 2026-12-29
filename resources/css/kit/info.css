@@ -1,0 +1,12 @@
+@layer components {
+  /* Задача сделки: получение фактами одной строкой, ответы страховой подложками. */
+  /* Получение по сделке — подпись источника над карточкой сведений `x-ui.info`. */
+  .handover-cap { @apply group-head; --group-x: 0; align-items: center; }
+  .info-card { @apply rounded-(--radius-m) bg-surface-2 px-4; }
+  .info-row { @apply flex items-start gap-3 py-3; }
+  .info-row + .info-row { @apply hairline; }
+  .info-icon { @apply mt-px shrink-0 text-ink-dim; }
+  .info-sub { @apply mt-0.5 block break-words text-sm text-ink-muted; }
+  .detail-body .info-row { font-size: var(--text-base); }
+  .detail-body .info-sub { font-size: var(--text-sm); }
+}

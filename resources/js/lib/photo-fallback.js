@@ -6,7 +6,7 @@ import shapes from './blank-shapes';
 // (`data-cat` — `Cars\Category::icon`, ставит `x-offer.photo`; без него легковой) на мягком фоне, как `x-ui.car-blank`
 // там, где фото нет в базе. Любая другая картинка (вложение чата, превью документа) — значок картинки. Аватары и логотипы
 // вендоров ведёт `lib/avatar-fallback.js` (инициалы, буква). Заглушка — data-адрес: рисуется и без сети.
-// Пока кадр грузится, клетка — ровный фон без силуэта: заглушка одна, смены одной на другую нет (app.css).
+// Пока кадр грузится, клетка — ровный фон без силуэта: заглушка одна, смены одной на другую нет (kit/blank.css).
 const OWN = '.avatar > img, .vendor-logo > img';
 // Машина в кадре: кадры предложения и ТС лежат в медиатеке; остальное — картинка «вообще».
 const CAR = '[data-photo], .card-media img, .row-photo img, .photo-cell img, .chat-row-photo img, .car-pill-photo img, .detail-photo img, [data-gallery-target="strip"] img';

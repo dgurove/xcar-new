@@ -84,7 +84,7 @@
     @if ($error && $variant === 'field')<p class="field-error">{{ $error }}</p>@endif
 
     <x-ui.sheet :id="$uid" :title="$only ? $newLabel : ($title ?? $label ?? 'Выбор')" :open="$open" class="sheet-steady people-sheet">
-        {{-- Шторка стоит внутри чужой формы (вывоз, договор): её списки и «+ Новый …» — не поля той формы (`formFree` в app.js). --}}
+        {{-- Шторка стоит внутри чужой формы (вывоз, договор): её списки и «+ Новый …» — не поля той формы (`formFree` в core/forms.js). --}}
         <div @class(['people-panes', 'people-panes--only' => $only]) data-people-pick-target="panes" data-form-free>
             @unless ($only)
             <div class="people-list-pane">

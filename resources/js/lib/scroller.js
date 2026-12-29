@@ -1,5 +1,5 @@
 // Прокрутка страницы — одной дверью (22.10.2026). У экрана приложения (x-ui.shell) документ не листается: листается
-// #scroller, таб-бар — блок под ним (app.css, «каркас»): прокрутка документа в iOS 26–27 таскала fixed-таб-бар до
+// #scroller, таб-бар — блок под ним (kit/shell.css, «каркас»): прокрутка документа в iOS 26–27 таскала fixed-таб-бар до
 // середины экрана. Вне шелла (вход, анкета, ошибки) листается документ. window.scrollY и scrollTo() у шелла всегда 0 —
 // позицию страницы читают и ставят только отсюда.
 export const scroller = () => document.getElementById('scroller') ?? document.scrollingElement ?? document.documentElement;

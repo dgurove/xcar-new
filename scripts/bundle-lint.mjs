@@ -34,8 +34,11 @@ for (const [app, list] of Object.entries(lists)) list.forEach((a, i) => list.sli
 
 // Правила: чей файл не подключён, а класс приложению известен.
 /** Обёртки пишут эти классы и на страницах без входа, но рисуют их только вошедшему (окно строки, меню, чат, ряд кнопок списка). */
-const MEMBERS = /^(is-embedded|chats-wide|chat-(open|page|car)|split(-main|-detail)?|vendor-logo|toolbar|title-(row|actions)|head-actions|has-back|back-title|menu-item|slot|card(-dot)?|arrive|plate|docs|pills)$/;
+const MEMBERS = /^(is-embedded|chats-wide|chat-(open|page|car)|split(-main|-detail)?|vendor-logo|toolbar|menu-item|slot|card(-dot)?|arrive|plate|docs|pills)$/;
 const MEMBER_CONTROLLERS = ['back', 'detail'];
+/** Стоят в общей обёртке, но поставщику не рисуются: ни поиска, ни чатов, ни Telegram, ни сделок у него нет. */
+const NOT_FOR_B2B = ['ask-sheet', 'deal-sheet', 'extra-pick', 'global-search', 'ice', 'lots-island', 'purchase-intro', 'share', 'lock', 'me-sheet', 'notifications',
+    'offers-feed', 'push-offer', 'tabbar', 'take-sheet', 'task-count', 'telegram', 'photo-strip'];
 const has = (app, c) => (app === 'guest' ? guest.classes(c) : known.get(c)?.has(app));
 const need = (app, selector) => postcss.list.comma(selector).some((s) => {
     const own = [...s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '').matchAll(/\.((?:\\.|[\w-])+)/g)].map((m) => m[1].replace(/\\/g, ''));
@@ -75,7 +78,7 @@ const taken = (app) => {
 };
 for (const app of APPS) {
     const own = taken(app);
-    const called = app === 'guest' ? guest.controllers.filter((n) => !MEMBER_CONTROLLERS.includes(n)) : app === 'partner' ? null : [...ctl.apps].filter(([, a]) => a.has(app)).map(([n]) => n);
+    const called = app === 'guest' ? guest.controllers.filter((n) => !MEMBER_CONTROLLERS.includes(n)) : app === 'partner' ? [...ctl.apps].filter(([n, a]) => a.has(app) && !NOT_FOR_B2B.includes(n)).map(([n]) => n) : [...ctl.apps].filter(([, a]) => a.has(app)).map(([n]) => n);
     const lost = (called ?? []).filter((n) => !own.has(n));
     if (lost.length) errors.push(`${app}: контроллеры не в его сборке — ${lost.join(', ')}`);
 }

@@ -5,50 +5,13 @@
 // Пусто в выводе diff — всё совпало.
 const { chromium } = await import(process.env.PLAYWRIGHT || '/home/claude/tools/playwright/node_modules/playwright/index.mjs');
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { SCREENS } from './style-screens.mjs';
 
 const [mode, a, b, c] = process.argv.slice(2);
 const port = process.env.PORT || '8052';
 const site = `http://xcar.localhost:${port}`;
 const host = (h) => (h === 'site' ? site : `http://${h}.xcar.localhost:${port}`);
 
-// [пользователь, хост, адрес, имя, действие перед снимком]
-const SCREENS = [
-    [3, 'crm', '/', 'crm-tasks'],
-    [3, 'crm', '/offers', 'crm-offers'],
-    [3, 'crm', '/offers?peek=filter', 'crm-filter'],
-    [3, 'crm', '/offers?preset=deals', 'crm-deals'],
-    [3, 'crm', '/offers?preset=deals&vid=grid', 'crm-deals-grid'],
-    [3, 'crm', '/offers/2611134000', 'crm-deal-page'],
-    [3, 'crm', '/offers/2611134000', 'crm-deal-sheet', async (p) => p.locator('.action-bar button:has-text("Сделка")').first().click({ timeout: 3000 })],
-    [3, 'crm', '/offers/2611144072', 'crm-draft'],
-    [3, 'crm', '/offers/2611144059', 'crm-open'],
-    [3, 'crm', '/offers?peek=2611134000', 'crm-window'],
-    [3, 'crm', '/work/mail', 'crm-mail'],
-    [3, 'crm', '/work/chats', 'crm-chats'],
-    [3, 'crm', '/work/chats/133', 'crm-chat'],
-    [3, 'crm', '/work/money', 'crm-money'],
-    [3, 'crm', '/settings', 'crm-settings'],
-    [3, 'crm', '/settings/users', 'crm-users'],
-    [3, 'crm', '/account/notifications', 'crm-notices'],
-    [3, 'crm', '/search?q=газель', 'crm-search'],
-    [6, 'site', '/offers', 'site-catalog'],
-    [6, 'site', '/offers?vid=grid', 'site-catalog-grid'],
-    [6, 'site', '/deals', 'site-deals'],
-    [6, 'site', '/deals/398', 'site-deal'],
-    [6, 'site', '/buyers', 'site-buyers'],
-    [6, 'site', '/garage', 'site-garage'],
-    [6, 'site', '/account', 'site-account'],
-    [6, 'site', '/account/money', 'site-money'],
-    [6, 'site', '/chats', 'site-chats'],
-    [6, 'site', '/search?q=газ', 'site-search'],
-    [3, 'park', '/', 'park-home'],
-    [3, 'park', '/requests', 'park-requests'],
-    [3, 'park', '/vehicles/757', 'park-vehicle'],
-    [3, 'logistics', '/', 'logistics-home'],
-    [3, 'logistics', '/transports/412', 'logistics-transport'],
-    [3, 'tasks', '/', 'tasks-home'],
-    [3, 'pay', '/', 'pay-home'],
-];
 const SIZES = [['pc', 1440, 900], ['ph', 390, 844]];
 const THEMES = ['light', 'dark'];
 const CALM = `*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}`;
@@ -61,8 +24,9 @@ async function shoot(dir) {
         await ctx.addCookies([{ name: 'theme', value: theme, domain: '.xcar.localhost', path: '/' }]);
         const page = await ctx.newPage();
         let user = 0;
-        for (const [u, hst, path, name, act] of SCREENS) {
-            if (u !== user) { await page.goto(`${site}/dev/login/${u}`); user = u; }
+        for (const { user: u, host: hst, path, name, act } of SCREENS) {
+            if (u === 'supplier') continue; // вход паролем — его экраны сверяет style-same
+            if (u !== user) { await ctx.clearCookies({ name: /session|remember/ }); if (u) await page.goto(`${site}/dev/login/${u}`); user = u; }
             try {
                 await page.goto(host(hst) + path, { waitUntil: 'networkidle', timeout: 20000 });
             } catch { /* живые соединения — снимаем как есть */ }

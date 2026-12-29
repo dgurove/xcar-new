@@ -246,14 +246,6 @@
   /* У места метка отступом, а не gap: иначе запятая (::after — тоже flex-элемент) отходила от слова. */
   .title-state { display: inline-block; margin-inline-start: .5em; font-size: var(--text-sm); font-weight: 400; white-space: nowrap; vertical-align: .1em; }
   .title-state::first-letter { text-transform: lowercase; /* «Оплачен» светофора счёта у названия — со строчной */ }
-  /* Задача сделки: получение фактами одной строкой, ответы страховой подложками. */
-  /* Получение по сделке — подпись источника над карточкой сведений `x-ui.info`. */
-  .handover-cap { @apply group-head; --group-x: 0; align-items: center; }
-  .info-card { @apply rounded-(--radius-m) bg-surface-2 px-4; }
-  .info-row { @apply flex items-start gap-3 py-3; }
-  .info-row + .info-row { @apply hairline; }
-  .info-icon { @apply mt-px shrink-0 text-ink-dim; }
-  .info-sub { @apply mt-0.5 block break-words text-sm text-ink-muted; }
   /* Телефон — капсулой (контакт получения и телефон в ответе): нажатие звонит, с кем связаться, видно сразу. */
   .call, .reply p a[href^="tel:"] { @apply inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-accent-text; }
 }

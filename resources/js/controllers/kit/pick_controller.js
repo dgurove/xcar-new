@@ -13,7 +13,7 @@ export default class extends Controller {
     connect() {
         this.chosen = new Set(this.boxTargets.filter((b) => b.checked).map((b) => this.key(b)));
         // Режим «Выбрать» (`data-pick-mode`, 22.11.2026, начальник: «обычно сверху кнопка „Выбрать“, и только после неё
-        // галочки»): вне режима галочек не видно (app.css), строка открывает окно. Морф снимает атрибут — возвращаем.
+        // галочки»): вне режима галочек не видно (kit/table.css), строка открывает окно. Морф снимает атрибут — возвращаем.
         this.selecting = this.element.hasAttribute('data-selecting');
         this.onMorph = () => { this.paint(); this.sync(); };
         document.addEventListener('turbo:morph', this.onMorph);

@@ -18,7 +18,7 @@ export default class extends Controller {
         const y = ((r0.top + r0.height / 2) / innerHeight * 100).toFixed(2);
         // Keyframes с литеральными числами: псевдоэлементы перехода в Safari не
         // наследуют custom properties с <html>, а animate() с pseudoElement там же
-        // даёт обычный кроссфейд. Правило animation — в app.css (html[data-theme-switch]).
+        // даёт обычный кроссфейд. Правило animation — в base/reset.css (html[data-theme-switch]).
         const html = document.documentElement;
         let style = document.getElementById('theme-circle');
         if (!style) { style = document.createElement('style'); style.id = 'theme-circle'; document.head.append(style); }

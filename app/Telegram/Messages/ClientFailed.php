@@ -31,12 +31,14 @@ final class ClientFailed extends Message
                 return;
             }
             $path = (string) (parse_url($data['url'], PHP_URL_PATH) ?: $data['url']);
-            if (! Cache::add('client-failed:'.md5(preg_replace('/\d+/', 'N', $path).'|'.($data['status'] ?? '')), 1, now()->addMinutes(10))) {
+            // Чужой контроллер — ошибка раскладки, а не сбой: об одном и том же раз в сутки.
+            $lost = ($data['kind'] ?? null) === 'bundle' ? ($data['frame'] ?? '?') : null;
+            if (! Cache::add('client-failed:'.md5($lost ?? preg_replace('/\d+/', 'N', $path).'|'.($data['status'] ?? '')), 1, $lost ? now()->addDay() : now()->addMinutes(10))) {
                 return;
             }
             $user = $request->user();
             // Контроллера нет в сборке приложения (`resources/js/core/stimulus.js`, 29.12.2026): экран догрузил его сам, но папка не та.
-            if (($data['kind'] ?? null) === 'bundle') {
+            if ($lost) {
                 NotifyOwner::dispatch(new self(array_values(array_filter([
                     'Контроллеры: '.($data['frame'] ?? '?'), $request->getHost().$data['url'], $user ? $user->name.' (#'.$user->id.')' : 'Гость',
                 ])), 'Скрипт не из этой сборки'));

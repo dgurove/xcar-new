@@ -1,6 +1,6 @@
 // Сторож зоны касания (16.12.2026, Apple HIG: «a button needs a hit region of at least 44x44 pt», видимое — не меньше 28): телефон 390,
 // экраны CRM, сайта, парковки и Tasks; печатает нажимаемое меньше 44 по одной из сторон с учётом невидимой зоны `::after`
-// (дверь `tap-target` в app.css) и `::before` с отрицательным полем. Ссылки внутри абзаца и пузыря (телефон, почта в тексте) — мимо.
+// (дверь `tap-target` в base/doors.css) и `::before` с отрицательным полем. Ссылки внутри абзаца и пузыря (телефон, почта в тексте) — мимо.
 // Запуск при своём сервере: PORT=8046 node scripts/tap-audit.mjs. Пусто — всё нажимается пальцем.
 const { chromium, devices } = await import(process.env.PLAYWRIGHT || '/home/claude/tools/playwright/node_modules/playwright/index.mjs');
 const port = process.env.PORT || '8017';

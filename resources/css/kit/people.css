@@ -1,4 +1,5 @@
 @layer components {
+  .card-filed [data-reveal-key="ip"] .field-req, .card-filed [data-reveal-key="company"] .field-req { display: none; }
   /* Множитель опоздавшего покупателя виден только там, где правило включено галкой. */
   .buyer-rule:has(input[name="buyer_pays_late"]:not(:checked)) [data-late] { display: none !important; }
   /* Ссылка админа: блок «для покупателя» виден только при роли «покупателю». */

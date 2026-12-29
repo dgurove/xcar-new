@@ -55,8 +55,8 @@ $doors = [
     ['app/Http', '/\.php$/', "/preg_replace\('\/\\\\D\+\/'/", [], 'сумма из формы — App\\Support\\Money::rubles'],
     ['resources/js', '/\.js$/', '/history\.pushState/', ['resources/js/overlays.js'], 'запись истории — resources/js/overlays.js'],
     ['resources/js', '/\.js$/', '/visualViewport\??\.addEventListener/', ['resources/js/keyboard.js'], 'клавиатура — keyboard.js и событие keyboard:change'],
-    // Lookbehind в регулярке (30.11.2026): Safari до iOS 16.4 падает на разборе — весь app.js не грузится, «ничего не работает».
-    ['resources/js', '/\.js$/', '/\(\?<[=!]/', [], 'без lookbehind (?<= / (?<! — iOS до 16.4 не грузит app.js'],
+    // Lookbehind в регулярке (30.11.2026): Safari до iOS 16.4 падает на разборе — весь скрипт не грузится, «ничего не работает».
+    ['resources/js', '/\.js$/', '/\(\?<[=!]/', [], 'без lookbehind (?<= / (?<! — iOS до 16.4 не грузит скрипт'],
     // Дата — «07.10 07:40» одним правилом (30.10.2026): в разметке Ago::html / x-ui.when, текстом Ago::at (документы — свой вид, с годом).
     ['resources/views', '/\.blade\.php$/', "/translatedFormat\\('j [MF](,? H:i)?'\\)/", [], 'дата — App\\Support\\Ago::html или x-ui.when'],
     ['app', '/\.php$/', "/translatedFormat\\('j [MF](,? H:i)?'\\)/", [], 'дата — App\\Support\\Ago::at'],
@@ -71,11 +71,11 @@ $doors = [
     ], 'приложить файл — x-ui.attach'],
     // Директивы вплотную (12.11.2026: «@endif@else» в строке сделки печатал «@else» текстом с 10.11): Blade такое не узнаёт.
     ['resources/views', '/\.blade\.php$/', '/@(endif|endunless|endforeach|endisset|else)@(else|elseif|endif|if|unless|isset|foreach)\b/', [], 'директивы Blade разводить: {{ "" }} или пробел'],
-    // Облик iOS 26 (16.12.2026): тень и серая заливка кнопки — только дверями `surface-control` / `surface-float` в app.css, а не
+    // Облик iOS 26 (16.12.2026): тень и серая заливка кнопки — только дверями `surface-control` / `surface-float` в base/doors.css, а не
     // утилитами в разметке (у блоков тени нет, у нажимаемого — одна на всё приложение).
     // Классы — и строкой `class="…"`, и в `@class([…])`, `:class`, `'class' => …` у компонентов. Окно входа висит над фото во весь
     // экран — у него тень шторки (`--shadow-drop`), это не блок страницы.
-    ['resources/views', '/\.blade\.php$/', '/(class=|@class\(|\'class\'\s*=>).*(?<![\w-])shadow(-[\w\[\]\/.()-]+)?(?=[\s"\'\]}])/', ['resources/views/components/ui/auth.blade.php'], 'тень — двери surface-control / surface-float в app.css'],
+    ['resources/views', '/\.blade\.php$/', '/(class=|@class\(|\'class\'\s*=>).*(?<![\w-])shadow(-[\w\[\]\/.()-]+)?(?=[\s"\'\]}])/', ['resources/views/components/ui/auth.blade.php'], 'тень — двери surface-control / surface-float в стилях'],
     ['resources/views', '/\.blade\.php$/', '/(class=|@class\(|\'class\'\s*=>).*\b(btn|pill)\b.*\bbg-surface-3\b/', [], 'кнопка и пилюля — дверь surface-control, без своей заливки'],
     // Переключатель «один из N» — одна дверь `.segment` (16.12.2026, владелец: «к единым дверям, без мусора»): ссылками — `x-ui.segments` +
     // `x-ui.seg`, радио — `x-ui.segment`. Пилюля с `current` и дорожки руками (`tri`, `segments`) — мимо.

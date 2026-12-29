@@ -50,7 +50,7 @@ export function fieldReady(el) {
 }
 
 // Поля формы — её `elements`, а не всё, что лежит внутри разметки: отвязанные `form="form-free"` (панель Trix, «+ Новый …»
-// шторки людей — `formFree` в `app.js`) форме не принадлежат, а привязанные снаружи `form=` (цены и метки редактора) — её.
+// шторки людей — `formFree` в `core/forms.js`) форме не принадлежат, а привязанные снаружи `form=` (цены и метки редактора) — её.
 // 22.12.2026 дверь брала поля по вложенности и держала «Отправить» письма отвязанным полем ссылки Trix.
 const RULED = ['input', 'textarea', 'select'].flatMap((tag) => [`${tag}[required]`, `${tag}[data-rule]`, `${tag}[data-required-when]`]).join(', ');
 const NATIVE = 'input[required], textarea[required], select[required]';

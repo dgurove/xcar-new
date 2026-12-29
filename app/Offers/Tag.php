@@ -16,7 +16,7 @@ class Tag extends Model
 
     public const COLORS = ['lime' => 'Лайм', 'orange' => 'Оранжевый', 'red' => 'Красный', 'blue' => 'Синий', 'grey' => 'Серый'];
 
-    /** Цвета меток — токены `--tag-<цвет>-bg|text` в app.css (в тёмной теме меняются сами). */
+    /** Цвета меток — токены `--tag-<цвет>-bg|text` в base/tokens.css (в тёмной теме меняются сами). */
     public const PALETTE = ['lime', 'orange', 'red', 'blue', 'grey', 'amber'];
 
     /** «С НДС» и «Без НДС» — не метки (26.12.2026, владелец): НДС пишется словом у цены (`Offer::vatWord`). Одна проверка на все двери. */

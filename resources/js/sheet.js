@@ -5,19 +5,22 @@
 // 07.10.2026 владелец: окна «постоянно норовят закрыться», сумму в «Ссылке на оплату» не ввести.
 // Открытая шторка — запись в истории (overlays.js): свайп от края и «Назад» закрывают её, а не страницу; закрытие
 // крестиком снимает запись само.
-import { ready as readySheet } from './lib/deferred-sheets';
 import { confirmSheet } from './confirm';
 import { focusField } from './keyboard';
 import * as overlays from './overlays';
 import { fling } from './lib/fling';
 
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Отложенные шторки есть только у вошедших: `lib/deferred-sheets.js` называет себя сам, гость его не качает.
+let readySheet = null;
+export const sheetsFrom = (ready) => { readySheet = ready; };
 // Чем открыли последнее: пальцем или мышью — кольцо фокуса на «×» после showModal снимаем, клавиатуре оставляем.
 let byPointer = false;
 addEventListener('pointerdown', () => { byPointer = true; }, { capture: true, passive: true });
 addEventListener('keydown', () => { byPointer = false; }, { capture: true, passive: true });
 
-// Открыта модальная шторка — класс sheet-open на <html> (страница под ней не листается, app.css; фон держит
+// Открыта модальная шторка — класс sheet-open на <html> (страница под ней не листается, kit/sheet.css; фон держит
 // holdBackground). Класс, а не html:has(dialog.sheet:modal): тот WebKit пересчитывал на каждую правку DOM.
 const syncOpen = () => document.documentElement.classList.toggle('sheet-open', !!document.querySelector('dialog.sheet:modal'));
 document.addEventListener('close', syncOpen, true);
@@ -131,7 +134,7 @@ function prepareForms(d) {
 
 export function openSheet(d, { history: withHistory = true } = {}) {
     // Шторка ещё не пришла (`lib/deferred-sheets.js`): дождаться её и открыть настоящую.
-    if (d.hasAttribute('data-deferred')) { readySheet(d).then((fresh) => fresh && openSheet(fresh, { history: withHistory })); return; }
+    if (d.hasAttribute('data-deferred')) { readySheet?.(d).then((fresh) => fresh && openSheet(fresh, { history: withHistory })); return; }
     if (d.open) d.close();
     d.classList.remove('is-closing');
     d.style.translate = '';
@@ -196,7 +199,7 @@ function unwind(d, viaHistory) {
     return viaHistory ? Promise.resolve() : overlays.shut(`sheet:${d.id}`);
 }
 
-// Поле, которое держит клавиатуру: на iOS её видно по html.kb-open (app.js), на Android viewport ужимается сам — там по фокусу.
+// Поле, которое держит клавиатуру: на iOS её видно по html.kb-open (keyboard.js), на Android viewport ужимается сам — там по фокусу.
 const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=file]), textarea, [contenteditable="true"], trix-editor';
 const typing = (d) => document.documentElement.classList.contains('kb-open') || (d.contains(document.activeElement) && document.activeElement.matches(TYPING));
 

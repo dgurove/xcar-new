@@ -97,7 +97,7 @@ export default class extends Controller {
             return;
         }
         // Лента длиннее первой порции: перечитывание страницы (возврат, живое обновление) принесло бы одну первую —
-        // догруженное пропало бы, прокрутка прыгнула (app.js freshness, live.js).
+        // догруженное пропало бы, прокрутка прыгнула (core/fresh.js freshness, live.js).
         this.element.dataset.extended = '';
     }
 

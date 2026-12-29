@@ -17,6 +17,7 @@ export const SCREENS = [
     S(null, 'site', '/i/KcCknnwD', 'guest-invite', 'guest'),
     S(null, 'site', '/i/none', 'guest-invite-gone', 'guest'),
     S(null, 'site', '/pay/95yvcusbcq3u', 'guest-pay', 'guest'),
+    S(null, 'site', '/pay/d8psr63jjjs9', 'guest-pay-ways', 'guest'),
     S(null, 'site', '/pay/knyed4ja22s5', 'guest-pay-paid', 'guest'),
     S(null, 'site', '/pay/ns8w965aanzq', 'guest-pay-gone', 'guest'),
     S(null, 'site', '/dropoff/53D7RT60TM9DBC8QAVDB', 'guest-dropoff', 'guest'),
@@ -78,6 +79,8 @@ export const SCREENS = [
     S(3, 'pay', '/', 'pay-home', 'crm'),
     S(3, 'mail', '/', 'mail-home', 'crm'),
     S(3, 'chat', '/', 'chat-home', 'crm'),
+    S(3, 'chat', '/chats/133', 'chat-open', 'crm'),
+    S(6, 'chat', '/', 'chat-manager', 'site'),
     // Парковка и логистика
     S(3, 'park', '/requests', 'park-requests'),
     S(3, 'park', '/requests/new', 'park-request-new'),
@@ -103,12 +106,15 @@ export const SCREENS = [
     S(3, 'logistics', '/money', 'logistics-money'),
     // Сайт: менеджер
     S(6, 'site', '/offers', 'site-catalog'),
+    S(6, 'site', '/offers?vid=grid', 'site-catalog-grid'),
     S(6, 'site', '/offers?vid=shelf', 'site-catalog-shelf'),
     S(6, 'site', '/offers?vid=list', 'site-catalog-list'),
     S(6, 'site', '/offers?vid=table', 'site-catalog-table'),
     S(6, 'site', '/offers/2611144059', 'site-offer'),
     S(6, 'site', '/offers/archive', 'site-archive'),
     S(6, 'site', '/gallery', 'site-gallery'),
+    S(6, 'site', '/gallery?vid=grid', 'site-gallery-grid'),
+    S(6, 'site', '/purchases/1', 'site-purchase'),
     S(6, 'site', '/deals', 'site-deals'),
     S(6, 'site', '/deals/398', 'site-deal'),
     S(6, 'site', '/buyers', 'site-buyers'),
@@ -124,7 +130,17 @@ export const SCREENS = [
     S(6, 'site', '/nope', 'site-404'),
     S(6, 'pay', '/', 'pay-manager', 'site'),
     S(6, 'tasks', '/', 'tasks-manager', 'site'),
+    // Покупатели: свой набор разделов, цены и гараж
+    S(83, 'site', '/offers?vid=grid', 'buyer-catalog', 'site'),
+    S(83, 'site', '/offers/2611144059', 'buyer-offer', 'site'),
+    S(46, 'site', '/garage', 'buyer-garage', 'site'),
+    S(76, 'site', '/offers?vid=list', 'super-catalog', 'site'),
+    // Модератор, логист, приёмщик
+    S(21, 'crm', '/offers', 'moder-offers'),
+    S(57, 'logistics', '/transports', 'logist-home'),
+    S(43, 'park', '/requests', 'helper-requests'),
     // B2B
     S('supplier', 'b2b', '/offers', 'b2b-offers', 'partner'),
+    S('supplier', 'b2b', '/offers/1976', 'b2b-offer', 'partner'),
     S('supplier', 'b2b', '/account', 'b2b-account', 'partner'),
 ];

@@ -75,7 +75,7 @@ class OfferController
     }
 
     /**
-     * Открыли с карточки или строки списка — маячок из браузера (`app.js`, `offerRead`): страницу и окно строки Turbo
+     * Открыли с карточки или строки списка — маячок из браузера (`core/seen.js`, `offerRead`): страницу и окно строки Turbo
      * часто берёт из предзагрузки, и до `show`/`detail` настоящий запрос не доходит.
      */
     public function read(Request $request, Offer $offer)

@@ -64,7 +64,7 @@
                  У слова тогда своя жёлтая точка (28.12.2026, владелец: видны обе отметки). --}}
             @if ($markdown)<span @class(['whitespace-nowrap', 'max-sm:hidden' => $tone === 'markdown'])>@if ($tone !== 'markdown')<span class="card-tone card-tone--markdown"></span>@endif{{ "" }}уценка</span>@endif
             @if ($city)<x-ui.place class="sm:hidden">{{ $city }}</x-ui.place>@endif
-            {{-- Открывал — «просмотрено» (`ReadOffer`); показывает `data-viewed` строки, его же ставит клик (`app.js`). --}}
+            {{-- Открывал — «просмотрено» (`ReadOffer`); показывает `data-viewed` строки, его же ставит клик (`core/seen.js`). --}}
             @if ($user && ! $archived)<span class="row-viewed">просмотрено</span>@endif
         </span>
     </td>

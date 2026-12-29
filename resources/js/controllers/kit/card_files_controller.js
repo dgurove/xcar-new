@@ -194,7 +194,7 @@ export default class extends Controller {
     }
 
     static relaxForm(form, on) {
-        // Звёздочки у полей ИП и организации гаснут вместе с обязательностью (`.card-filed`, app.css).
+        // Звёздочки у полей ИП и организации гаснут вместе с обязательностью (`.card-filed`, kit/people.css).
         form.classList.toggle('card-filed', on);
         form.querySelectorAll('input, textarea, select').forEach((el) => {
             const m = /\[(\w+)\]$/.exec(el.name || '');

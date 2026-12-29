@@ -58,7 +58,7 @@ export default class extends Controller {
         this.update();
     }
 
-    // Кнопка цены или скидки — как ввод руками: change снимает ошибку «Укажите цену» (formCheck в app.js).
+    // Кнопка цены или скидки — как ввод руками: change снимает ошибку «Укажите цену» (formCheck в core/forms.js).
     write(value) {
         this.displayTarget.value = value ? nums(value) : '';
         this.update();

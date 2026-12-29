@@ -3,7 +3,7 @@ import { loadTrix } from '../../../lib/trix';
 
 // Trix без вложений: файлы к письму идут отдельным списком. Сам Trix — отдельным куском (`lib/trix.js`).
 // До него в окне стоит запасное поле `textarea[data-editor-plain]` (`x-ui.editor`, 04.12.2026): Trix встаёт на его место, только
-// если в нём ещё не писали (`editor-wait`); начали — оно остаётся до конца письма (`editor-kept`, ставит `app.js` `plainEditor`),
+// если в нём ещё не писали (`editor-wait`); начали — оно остаётся до конца письма (`editor-kept`, ставит `core/editor.js` `plainEditor`),
 // Trix его под пальцем не подменяет. Кусок не пришёл — тоже остаётся оно: страницу не перезагружаем, набранное не теряется.
 export default class extends Controller {
     static targets = ['editor'];

@@ -114,7 +114,7 @@ export default class extends Controller {
             el.append(button);
         }
         this.host().append(el);
-        // `sticky` — висит, пока его не уберут (`close` у ответа): «Сохраняем…» до ответа сервера (app.js `pressFeedback`).
+        // `sticky` — висит, пока его не уберут (`close` у ответа): «Сохраняем…» до ответа сервера (core/press.js `pressFeedback`).
         if (typeof options === 'object' && options?.sticky) return { close: () => this.leave(el) };
         // Уходит вверх сам, при удержании ждёт, смахивается вверх.
         const ttl = href || action ? 8000 : 4000;

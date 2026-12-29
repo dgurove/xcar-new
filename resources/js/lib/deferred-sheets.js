@@ -6,6 +6,7 @@
 import { request } from './http';
 import { onMorphElement } from './morph-guard';
 import { refreshPage } from '../live';
+import { sheetsFrom } from '../sheet';
 
 const QUIET = 1000;
 const pending = new Map(); // адрес → обещание ответа
@@ -49,7 +50,7 @@ function loadAll() {
 
 // Пустая шторка открыта нажатием: дождаться ответа и вернуть настоящую. Ответ пришёл без неё — её больше нет (вывоз успели
 // закрыть): страница обновляется; null — и тогда, и при обрыве.
-export async function ready(dialog) {
+async function ready(dialog) {
     const { id } = dialog;
     const answered = await load(dialog.dataset.deferredFrom);
     const fresh = document.getElementById(id);
@@ -71,6 +72,7 @@ function schedule() {
 }
 
 export function deferredSheets() {
+    sheetsFrom(ready);
     for (const name of ['pointerdown', 'keydown', 'wheel']) addEventListener(name, () => { touchedAt = performance.now(); }, { passive: true, capture: true });
     addEventListener('scroll', () => { touchedAt = performance.now(); }, { passive: true, capture: true });
     for (const name of ['turbo:load', 'turbo:frame-render', 'turbo:morph']) document.addEventListener(name, schedule);
