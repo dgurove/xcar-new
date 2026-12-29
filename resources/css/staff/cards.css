@@ -21,7 +21,7 @@
     --card-areas: "media body aside" "media extra aside";
     --card-cols: auto minmax(0, 1fr) auto;
     --card-align: center; --card-gap: .125rem .75rem; --card-pad: .5rem .75rem .5rem .5rem;
-    --media-w: 3.75rem; --media-h: 2.5rem; --blank-h: 2.5rem;
+    --media-w: 3.75rem; --media-h: 2.5rem; --blank-h: 2.5rem; --sep-l: calc(.5rem + var(--media-w) + .75rem); --sep-r: .75rem;
   }
 }
 .surface-crm .cards .card-aside, .surface-park .cards .card-aside { flex-direction: column; align-items: flex-end; gap: .25rem; text-align: right; white-space: nowrap; }
@@ -41,7 +41,6 @@
   .surface-crm .cards:not(.cards--grid), .surface-park .cards:not(.cards--grid) { gap: 0; overflow: clip; @apply surface-group; }
   .surface-crm .cards:not(.cards--grid) > .card, .surface-park .cards:not(.cards--grid) > .card { border-radius: 0; }
 }
-@media (min-width: 640px) { .surface-crm .cards, .surface-park .cards { --sep-l: calc(.5rem + var(--media-w) + .75rem); --sep-r: .75rem; } }
 @media (max-width: 639.98px) {
   .surface-crm .cards:not(.cards--grid) > .card + .card, .surface-park .cards:not(.cards--grid) > .card + .card { @apply hairline; --hair-start: var(--sep-l); --hair-end: var(--sep-r); }
 }
@@ -122,13 +121,11 @@
     --card-rows: auto auto 1fr auto;
     --aside-self: end;
     --aside-align: end;
-    --aside-pad: .5rem .75rem .75rem;
+    --aside-pad: .5rem .75rem .75rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .625rem; --star-off: .5rem;
   }
 }
 .surface-crm .cards--grid .card-aside, .surface-crm .cards:not(.cards--list) .card-aside, .surface-park .cards--grid .card-aside, .surface-park .cards:not(.cards--list) .card-aside { flex-direction: row; }
-@media (min-width: 640px) { .surface-crm .cards:not(.cards--list), .surface-park .cards:not(.cards--list) { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .625rem; } }
 /* Ленты пачек в CRM: сетка вне слоёв перебила бы ленту — колонки обратно лентой. */
 .surface-crm .cards.cards-shelf, .surface-park .cards.cards-shelf { grid-template-columns: none; grid-auto-columns: 72%; gap: .625rem; }
 @media (min-width: 640px) { .surface-crm .cards.cards-shelf, .surface-park .cards.cards-shelf { grid-auto-columns: 16rem; } }
 .surface-crm .card-title > a, .surface-park .card-title > a { font-size: var(--text-base); }
-@media (min-width: 640px) { .surface-crm .cards:not(.cards--list), .surface-park .cards:not(.cards--list) { --star-off: .5rem; } }

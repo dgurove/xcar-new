@@ -27,9 +27,9 @@
   .acts { @apply flex flex-wrap gap-3; }
   /* Строка с тумблером справа (настройки): label.row, .switch — ml-auto; выключенный тумблер — строка приглушена. */
   .row-switch { @apply cursor-pointer; }
+  .row-switch .switch { @apply ml-auto shrink-0; }
   .topic-cols { @apply flex shrink-0 items-center gap-3; }
   .topic-cols > .switch:disabled { opacity: .45; }
-  .row-switch .switch { @apply ml-auto shrink-0; }
   /* Снимок чека в шторке «За что этот чек?» (`cabinet.deals.receipt`): целиком, не выше трети экрана. */
   /* «Поступила / Не поступила / Это за другое» у сообщения менеджера об оплате — одним рядом поровну (`x-deal.money`). */
   .claim-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; width: 100%; }
@@ -45,8 +45,8 @@
   /* Кружок Phosphor занимает 81 % поля значка — значок крупнее коробки, кружок её размера. */
   .recommended > svg { width: 115%; height: 115%; margin: -7.5%; }
   .row-alert-n { font-size: var(--text-xs); }
-  .row-alert-menu, .car-links-menu { font-size: var(--text-sm); font-weight: 400; line-height: 1.3; white-space: normal; }
   .row-alert-menu .menu-item { cursor: default; gap: .5rem; }
+  .row-alert-menu, .car-links-menu { font-size: var(--text-sm); font-weight: 400; line-height: 1.3; white-space: normal; }
   /* Огонёк срочного — в размер шрифта после названия, как «Рекомендуем»; тег «Срочно» — огненная палитра. */
   .urgent-fire { display: inline-flex; flex-shrink: 0; margin-left: .3em; vertical-align: -.12em; color: var(--color-fire); }
   .binding-tag { display: inline-flex; align-items: center; gap: .2rem; color: var(--color-danger); font-size: var(--text-sm); line-height: 1; white-space: nowrap; }

@@ -14,8 +14,27 @@
   .btn > svg { flex-shrink: 0; }
   /* Неактивная, но нажимаемая — нажатие объясняет, почему нельзя (шеринг под запретом). */
   .btn[aria-disabled="true"] { @apply opacity-50; }
+  /* Бейдж — в углу значка, а не пустого поля вокруг него. */
+  .btn.btn-icon .badge { top: calc(var(--icon-inset) - .5rem); inset-inline-end: calc(var(--icon-inset) - .5rem); }
+  .btn.is-off { opacity: .45; box-shadow: none; cursor: default; }
+  .btn .badge { position: absolute; top: -.25rem; inset-inline-end: -.25rem; }
+  /* Тон кнопки под пальцем — вуаль двери (`press-veil`), здесь только «вдавливание». */
+  .btn:active, .btn.is-pending { scale: .97; transition: scale 0s 60ms; }
+  /* Занятость кнопки — переменной, а не селектором `[aria-busy] svg`: Turbo ставит aria-busy на <html>, и такой селектор пересчитывал всю страницу. */
+  .btn[aria-busy="true"] { position: relative; color: transparent; opacity: 1; --spin: var(--color-accent); --busy-part: hidden; }
+  .btn[aria-busy="true"]::after { content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; @apply spin-ring; }
+  .btn .badge, .btn svg { visibility: var(--busy-part, inherit); }
+  @media (prefers-reduced-motion: reduce) {
+    .btn[aria-busy="true"]::after { animation: none; border-top-color: var(--spin); opacity: .5; }
+  }
+  .btn.is-busy { opacity: .6; pointer-events: none; }
+  .is-vat-wait .btn:disabled { @apply bg-surface-3 text-ink-muted; opacity: 1; font-weight: 400; }
+  /* Кнопка ответа под строкой «Ваш ход» (`cabinet/deals/row`): под текстом, после кадра, без своей линии. */
+  @media (max-width: 639.98px) { .btn.todo-btn { width: 5.75rem; height: 2rem; min-height: 0; padding-inline: .5rem; font-size: var(--text-sm); justify-content: center; } }
   /* Обычная кнопка — 36 на любом экране, пальцу 44 даёт зона касания; рядом с полем ввода — ростом с поле. */
   .btn-s { @apply px-[1.125rem] text-sm; height: var(--btn-s); }
+  /* Так же у кнопок в строке заголовка («Написать» почты, «+ Закупка»): кружок своей высоты. */
+  @media (max-width: 639.98px) { .btn-s:has(> .hidden.sm\:inline):not(.toolbar .btn) { aspect-ratio: 1; padding: 0; } }
   .btn-xs { @apply px-2.5 text-sm; height: 1.75rem; border-radius: var(--radius-pill); }
   .btn-hero { @apply px-12 text-lg; height: 4rem; }
   @media (min-width: 640px) { .btn-hero { @apply text-xl; height: 4.375rem; } }
@@ -35,23 +54,8 @@
   .btn-get-burning { background: var(--color-urgent); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
   .btn-get-done { @apply bg-surface-3 text-ink-muted; }
   .btn-icon { @apply icon-btn; color: var(--control-ink); --icon-inset: .4375rem; }
-  /* Бейдж — в углу значка, а не пустого поля вокруг него. */
-  .btn.btn-icon .badge { top: calc(var(--icon-inset) - .5rem); inset-inline-end: calc(var(--icon-inset) - .5rem); }
   .btn-fire { background: var(--color-fire); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
-  .btn.is-off { opacity: .45; box-shadow: none; cursor: default; }
-  .btn .badge { position: absolute; top: -.25rem; inset-inline-end: -.25rem; }
-  /* Тон кнопки под пальцем — вуаль двери (`press-veil`), здесь только «вдавливание». */
-  .btn:active, .btn.is-pending { scale: .97; transition: scale 0s 60ms; }
-  /* Занятость кнопки — переменной, а не селектором `[aria-busy] svg`: Turbo ставит aria-busy на <html>, и такой селектор пересчитывал всю страницу. */
-  .btn[aria-busy="true"] { position: relative; color: transparent; opacity: 1; --spin: var(--color-accent); --busy-part: hidden; }
   .btn-accent[aria-busy="true"], .btn-glass[aria-busy="true"] { --spin: var(--color-on-tint); }
-  .btn[aria-busy="true"]::after { content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; @apply spin-ring; }
-  .btn .badge, .btn svg { visibility: var(--busy-part, inherit); }
-  @media (prefers-reduced-motion: reduce) {
-    .btn[aria-busy="true"]::after { animation: none; border-top-color: var(--spin); opacity: .5; }
-  }
-  .btn.is-busy { opacity: .6; pointer-events: none; }
-  .is-vat-wait .btn:disabled { @apply bg-surface-3 text-ink-muted; opacity: 1; font-weight: 400; }
   .copy-field { @apply flex w-full items-start gap-2 rounded-(--radius-m) bg-surface-3 px-4 py-2.5 text-left text-ink; }
   @media (hover: hover) { .copy-field:hover { @apply text-accent-text; } }
   .choice input:focus-visible + span,
@@ -68,15 +72,11 @@
   /* Человек чипом: аватар слева, имя. */
   .chip.person { @apply max-w-full items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-0.5; }
   .chip.person-current { @apply bg-accent-soft text-accent-text; }
+  .chip[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
   /* Название, что копируется нажатием (`x-ui.copy-text`): текст остаётся текстом, курсор и подсветка — что нажимается. */
   .copy-text { cursor: pointer; border-radius: var(--radius-xs); transition: color var(--dur) var(--ease-out); }
   @media (hover: hover) { .copy-text:hover { color: var(--color-accent-text); } }
-  /* Так же у кнопок в строке заголовка («Написать» почты, «+ Закупка»): кружок своей высоты. */
-  @media (max-width: 639.98px) { .btn-s:has(> .hidden.sm\:inline):not(.toolbar .btn) { aspect-ratio: 1; padding: 0; } }
   .sf-draw { animation: sf-draw .5s ease-out both; }
-  .chip[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
-  /* Кнопка ответа под строкой «Ваш ход» (`cabinet/deals/row`): под текстом, после кадра, без своей линии. */
-  @media (max-width: 639.98px) { .btn.todo-btn { width: 5.75rem; height: 2rem; min-height: 0; padding-inline: .5rem; font-size: var(--text-sm); justify-content: center; } }
 }
 
 /* «Скопировать» в поле (x-ui.copy-button): белый кружок 32 внутри поля. Вне слоёв: перебивает цвет surface-control. */

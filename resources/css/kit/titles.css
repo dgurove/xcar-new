@@ -21,7 +21,6 @@
  .title-row:has(> .big-tabs) > .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
   .title-row:has(> .big-tabs) > .big-tabs::-webkit-scrollbar { display: none; }
   .title-row:has(> .big-tabs) > .title-actions { flex-shrink: 0; }
-  @media (max-width: 639px) { }
   .big-tab { color: var(--color-ink-muted); transition: color var(--dur-fast); -webkit-tap-highlight-color: transparent; }
   .big-tab[aria-current] { color: var(--color-ink); }
   /* Нажали — сразу цветом, вес меняет уже новая страница: иначе ряд дёргался до перехода (600 шире 400). */

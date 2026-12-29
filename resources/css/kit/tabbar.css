@@ -9,10 +9,10 @@
   .tabbar.is-few { inset-inline: auto; left: 50%; width: calc(1rem + 5.375rem * var(--tabs)); translate: -50% 0; }
   @media (min-width: 768px) { .tabbar { display: none; } }
   /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
-  @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
+  @media (max-width: 359px) { .tabbar { padding-inline: 2px; } }
   /* Табы — равными долями, но не уже подписи с полем 8. */
   .tabbar.is-six .tab { flex: 1 1 auto; min-width: 44px; padding-inline: 2px; }
-  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; }
+  @media (max-width: 359px) { .tabbar .tab { padding-inline: 0; flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; }
   /* Шесть табов на 320: у «Поиска» только значок. */ .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
 
   .tab {

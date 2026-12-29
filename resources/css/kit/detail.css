@@ -42,6 +42,8 @@
     .split-detail, .docs { background-color: var(--color-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--lift-sheet); }
   }
   .split-detail:empty { display: none; }
+  .split-detail.is-sending > * { pointer-events: none; }
+  .split-detail.is-sending .detail-body { opacity: .5; transition: opacity var(--dur-fast); }
   .detail-card { @apply flex flex-col bg-surface text-ink; }
   /* Полоса карточки: ручка листа (телефон), кнопки строки, «Открыть страницу», «Закрыть». Липнет к верху карточки. */
   .detail-bar { @apply sticky top-0 z-10 flex shrink-0 items-center gap-1 bg-surface px-3 pb-1 pt-2; }
@@ -69,8 +71,6 @@
   .detail-ghost .ghost-fill { background: var(--color-surface-3) !important; }
   .detail-ghost .ghost-line { border-color: var(--color-line) !important; box-shadow: none !important; outline: none !important; }
   .detail-blank-title { font-size: var(--text-lg); line-height: 1.375; @apply truncate; }
-  .split-detail.is-sending > * { pointer-events: none; }
-  .split-detail.is-sending .detail-body { opacity: .5; transition: opacity var(--dur-fast); }
   @media (min-width: 1024px) {
     /* Липкое окно держится в пределах `.split`: нижний отступ — раскладкой (поля липкого Safari 18 и Chrome считают по-разному). */
     .split { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: -3.5rem; }
@@ -193,9 +193,9 @@
   /* Поля в карточке строки: плотнее, чем в редакторе, и не шире своей колонки (дата-время и VIN распирали её). */
   .detail-edit .field { min-width: 0; gap: .25rem; }
   .detail-edit .field-input { min-width: 0; width: 100%; min-height: 2.5rem; padding-block: .375rem; padding-inline: .625rem; }
-  .detail-edit .date-input { padding-right: 2.25rem; background-position-x: right .5rem; }
   .detail-edit select.field-input { padding-right: 1.75rem; background-position: right 8px center; }
   .detail-edit textarea.field-input { min-height: 4.5rem; }
+  .detail-edit .date-input { padding-right: 2.25rem; background-position-x: right .5rem; }
   .detail-edit .vin-box .field-input { padding-right: 3rem; }
   .detail-edit .choice > span, .detail-edit .choice-add, .detail-edit .choice-input { --pill-h: 1.75rem; }
   .detail-card .proposal, .box .proposal, .sheet .proposal { background: var(--color-surface-2); }

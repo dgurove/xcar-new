@@ -13,7 +13,7 @@
   .sheet-actions[popover] { width: 16rem; }
   .sheet:popover-open { display: block; }
   .sheet:not(.sheet-actions):popover-open, .date-pop:popover-open { animation: dialog-in var(--dur) var(--ease-out); }
-  @media (min-width: 640px) { .sheet-tall.sheet-act { max-width: 36rem; } }
+  @media (min-width: 640px) { .sheet-tall.sheet-act { max-width: 36rem; } .sheet-tall .sheet-back { display: none; } .sheet-tall.sheet-compact { max-width: 28rem; } }
   /* Шторки белые: модальное окно — `.sheet`, лист поверх живой страницы — `.split-detail` (карточка строки) и `.docs` (документ), с тенью
      вверх и ручкой, высоту тянут за шапку. Строки и поля — прямо на белом, без плашек: одно правило на окна и блоки ниже, вне слоёв.
      Общее — селектором на всех, не через @apply: тот копирует правила в сборку. */
@@ -58,8 +58,15 @@
   /* Заголовок высокого окна переносится целиком; «‹» и «×» — по первой строке. */
   .sheet-bar .sheet-title { padding-top: .5rem; @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
   .sheet-bar .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
-  @media (min-width: 640px) { .sheet-tall .sheet-back { display: none; } .sheet-tall.sheet-compact { max-width: 28rem; } }
-  @media (max-width: 767.98px) { html.sheet-open { overflow: hidden; } }
+  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1rem 0 1.25rem; background: var(--color-surface); }
+  /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */
+  .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--color-surface), transparent); pointer-events: none; }
+  /* «×» — над растушёвкой: иначе её край срезал тень кружка ровной линией. */
+  .sheet-bar > .sheet-close { position: relative; z-index: 1; }
+  .sheet:modal > .sheet-bar--bare { background: none; pointer-events: none; }
+  .sheet:modal > .sheet-bar--bare > * { pointer-events: auto; }
+  @media (max-width: 767.98px) { html.sheet-open { overflow: hidden; }
+  /* Шторка и окно замка держат фон: листать под ними нечего. */ html.sheet-open .app-scroll { overflow: hidden; } }
   @media (min-width: 640px) {
     .sheet { margin: auto; width: calc(100% - 2rem); max-width: 28rem; border-radius: var(--radius-xl); --sheet-pad-b: 1.25rem; }
     .sheet-wide { max-width: 42rem; }
@@ -100,13 +107,6 @@
   .sheet-actions:popover-open .sheet-actions-cancel { display: none; }
   /* «×» и «‹» окна — кружком 36, как кнопки полосы окна; пальцу 44 даёт зона касания `icon-btn`. */
   .sheet-close { @apply icon-btn surface-glass; }
-  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1rem 0 1.25rem; background: var(--color-surface); }
-  /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */
-  .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--color-surface), transparent); pointer-events: none; }
-  /* «×» — над растушёвкой: иначе её край срезал тень кружка ровной линией. */
-  .sheet-bar > .sheet-close { position: relative; z-index: 1; }
-  .sheet:modal > .sheet-bar--bare { background: none; pointer-events: none; }
-  .sheet:modal > .sheet-bar--bare > * { pointer-events: auto; }
   /* Поле в фокусе (keyboard.js reveal) не встаёт под липкую шапку и кнопку. */
   .sheet:modal { scroll-padding-block: 4.5rem; }
   .sheet:modal:has(.sheet-foot) { scroll-padding-bottom: 6rem; }
@@ -121,8 +121,6 @@
   .sheet :is(form, div):has(~ :not([hidden], [type="hidden"], .toasts)) > :is(form, div) > .sheet-foot { margin-bottom: 0; padding-bottom: .75rem; }
   .sheet:not(:modal) .sheet-foot { position: static; margin: 0; padding: 0; }
   .sheet .notice-card { border-radius: 0; padding-inline: 0; }
-  /* Шторка и окно замка держат фон: листать под ними нечего. */
-  @media (max-width: 767.98px) { html.sheet-open .app-scroll { overflow: hidden; } }
   .sheet-deal.sheet:modal > .sheet-bar::after, .sheet.pay-sbp--plain:modal > .sheet-bar::after { content: none; }
   .sheet .search-rows { background: none; border-radius: 0; }
   /* Машина письма в шапке окна — справа, на линии заголовка, не ужата до «Porsc…». */

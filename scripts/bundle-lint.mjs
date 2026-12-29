@@ -39,12 +39,21 @@ const MEMBER_CONTROLLERS = ['back', 'detail'];
 /** Стоят в общей обёртке, но поставщику не рисуются: ни поиска, ни чатов, ни Telegram, ни сделок у него нет. */
 const NOT_FOR_B2B = ['ask-sheet', 'deal-sheet', 'extra-pick', 'global-search', 'ice', 'lots-island', 'purchase-intro', 'share', 'lock', 'me-sheet', 'notifications',
     'offers-feed', 'push-offer', 'tabbar', 'take-sheet', 'task-count', 'telegram', 'photo-strip'];
+/** Слова, что в шаблонах и скриптах приложения звучат, а блока такого на его экранах нет: чатов, сделки сайта, карточек. */
+const CHATS = 'chat|chat-(open|page|head|screen|car|rows[\\w-]*)|chats-wide|with-car|like';
+const NOT_THEIRS = {
+    crm: /^pass-(card|state|qr)/,
+    park: new RegExp(`^(${CHATS}|btn-ice|btn-ice-quiet|ice-line-dot)$`),
+    logistics: new RegExp(`^(${CHATS}|chat-row|cards?|card-(check|title)|btn-ice|btn-ice-quiet)$`),
+    partner: new RegExp(`^(${CHATS}|cards?|card-title|letter|steps?|chain|route|step-check-state--\\w+|slot|lock|tg-tag|banner|banner-\\w+|island|search-mark|qr-scanner[\\w-]*)$`),
+};
 const has = (app, c) => (app === 'guest' ? guest.classes(c) : known.get(c)?.has(app));
 const need = (app, selector) => postcss.list.comma(selector).some((s) => {
     const own = [...s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '').matchAll(/\.((?:\\.|[\w-])+)/g)].map((m) => m[1].replace(/\\/g, ''));
     if (app === 'guest' && own.some((c) => MEMBERS.test(c))) return false;
+    if (NOT_THEIRS[app] && own.some((c) => NOT_THEIRS[app].test(c))) return false;
     const real = own.filter((c) => !STATE.test(c));
-const skin = s.match(/\.surface-([a-z]+)/)?.[1];
+    const skin = s.match(/\.surface-([a-z]+)/)?.[1];
     if (skin && app !== 'guest' && skin !== app) return false;
     return real.length > 0 && real.every((c) => has(app, c));
 });
@@ -52,6 +61,13 @@ for (const file of files(css, /\.css$/)) {
     const name = file.slice(css.length).replace('.css', '');
     if (name.startsWith('entries/')) continue;
     const without = APPS.filter((a) => !lists[a].includes(name));
+    // Обратное: файл в списке, а приложению из него не нужно ни одного правила — лишний вес.
+    const spare = new Set(APPS.filter((a) => lists[a].includes(name) && !/^(base|guest)\//.test(name) && !(a === 'guest' && name === 'kit/tabbar'))); // панель внизу гостю рисует сама оболочка
+    if (spare.size) postcss.parse(readFileSync(file, 'utf8')).walkRules((rule) => {
+        if (rule.parent.type === 'atrule' && /keyframes/.test(rule.parent.name)) return;
+        for (const a of spare) if (need(a, rule.selector) || !/\.(?!is-)/.test(rule.selector)) spare.delete(a);
+    });
+    for (const a of spare) errors.push(`${a}: ${name}.css в списке, а его экранам не нужно ни одного правила`);
     if (without.length === APPS.length) { errors.push(`${name}.css не подключён ни в одном списке entries`); continue; }
     if (!without.length) continue;
     const lost = Object.fromEntries(without.map((a) => [a, []]));

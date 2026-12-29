@@ -1,14 +1,12 @@
 @layer components {
   .list.signing-days .row { min-height: 3rem; padding: .5rem .875rem; gap: .75rem; }
   .list.signing-days > * + *::after { left: 3.625rem; }
+  .list.signing-days .row:has(input:checked) { @apply font-semibold; }
+  .list.signing-days .check input { --tick: 1.25rem; }
   .signing-day-dot { display: flex; width: 2rem; height: 2rem; flex: none; align-items: center; justify-content: center; border-radius: var(--radius-pill);
     background: color-mix(in oklab, var(--color-ink) 7%, transparent); font-size: var(--text-xs); line-height: 1; color: var(--color-ink-muted); }
   .signing-days-cap { padding-inline: .875rem; @apply t-footnote; }
   .signing-city-plain { display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; @apply text-base; color: var(--color-ink); }
-  .list.signing-days .row:has(input:checked) { @apply font-semibold; }
-  .list.signing-days .check input { --tick: 1.25rem; }
-  .route-contact { display: flex; align-items: center; gap: .25rem; }
-  .route-contact-x { @apply icon-btn icon-btn-s icon-btn-bare; margin-right: -.375rem; }
   .signing-city-q { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
   .signing-city-q.is-off { color: var(--color-ink-faint); }
   .signing-city-num { display: inline-flex; align-items: center; justify-content: center; width: 1.375rem; height: 1.375rem; flex: none;
@@ -21,6 +19,8 @@
   .signing-city-chip.is-on small { color: color-mix(in oklab, var(--color-pick-ink) 70%, transparent); }
   .signing-city-means { display: flex; align-items: flex-start; gap: .5rem; margin-top: .625rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .signing-city-means svg { margin-top: .125rem; }
+  .route-contact { display: flex; align-items: center; gap: .25rem; }
+  .route-contact-x { @apply icon-btn icon-btn-s icon-btn-bare; margin-right: -.375rem; }
 
   /* Прошедшая фаза дела: строка-заголовок раскрывается стрелкой, тело — под ней в той же карточке. */
   .phase { @apply surface-group; }
@@ -41,14 +41,19 @@
   .step--ask .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-accent); }
   .step--ask .step-title { color: var(--color-ink); font-weight: 400; }
   .step--current::before { background: var(--color-line); }
+  .step--next .step-title, .step--todo .step-title, .step--done .step-title { color: var(--color-ink-muted); font-weight: 400; }
+  .step--current .step-title { font-size: var(--text-base); font-weight: 400; }
+  .step--next .step-body, .step--todo .step-body { padding-bottom: .625rem; }
+  .step--done .step-body { padding-bottom: .5rem; }
+  .step--open .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-urgent); }
+  .step--current .list.signing-days { background: transparent; border-radius: 0; }
+  .step--current .list.signing-days .row { padding-inline: 0; }
+  .step--current .list.signing-days > * + *::after { left: 2.75rem; }
+  .step--current .signing-days-cap { padding-inline: 0; }
   .step-body { min-width: 0; padding-bottom: 1rem; }
   .step-head { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: .25rem .5rem; min-height: var(--hit); margin-block: -.4375rem; }
   .step-title { font-weight: 400; font-size: var(--text-base); }
-  .step--next .step-title, .step--todo .step-title, .step--done .step-title { color: var(--color-ink-muted); font-weight: 400; }
-  .step--current .step-title { font-size: var(--text-base); font-weight: 400; }
   .step-hint { margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .step--next .step-body, .step--todo .step-body { padding-bottom: .625rem; }
-  .step--done .step-body { padding-bottom: .5rem; }
   .steps--compact > .step--done, .steps--compact > .step--next, .steps--compact > .step--todo, .steps--compact > .step--later { display: none; }
   .steps--compact > .step::before { display: none; }
   .steps--compact:not(:has(> .step--current)):not(:has(> .step--ask)) > .step { display: grid; }
@@ -56,7 +61,6 @@
   .steps--compact:has(> .step--ask) > .step { grid-template-columns: minmax(0, 1fr); }
   .steps--compact:has(> .step--current) > .step > .step-dot { display: none; }
   .steps--compact:has(> .step--ask) > .step > .step-dot { display: none; }
-  .step--open .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-urgent); }
 
   .step-who { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: .5rem .625rem; margin-top: .625rem; }
   .step-who-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -117,20 +121,16 @@
   .step-check-body .file-row { padding-block: 0; gap: .75rem; }
   .step-check-link { display: flex; align-items: center; gap: .75rem; min-height: 2.25rem; width: 100%; @apply text-base; color: var(--color-accent-text); text-align: left; }
   .step-check-link--plain { min-height: 0; padding-left: 3rem; @apply text-sm; }
+  .step-check-body .step-task { margin-top: 0; }
   /* Строка дела (`x-route.task-row`): значок 36 и текст 15, как строки секций; внутри секции отступы — у секции. */
   .step-task { margin-top: .5rem; display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; @apply text-base; color: var(--color-ink); }
-  .step-check-body .step-task { margin-top: 0; }
   .step-task-sub { display: block; @apply text-sm; color: var(--color-ink-muted); }
   .step-task + .step-task { margin-top: .625rem; }
-  .step--current .list.signing-days { background: transparent; border-radius: 0; }
-  .step--current .list.signing-days .row { padding-inline: 0; }
-  .step--current .list.signing-days > * + *::after { left: 2.75rem; }
-  .step--current .signing-days-cap { padding-inline: 0; }
-  .step--current .slot-days > .btn { height: auto; min-height: var(--btn-s); margin-top: .5rem; padding-block: .375rem; font-size: var(--text-sm); line-height: 1.25; }
-  .step-wish > .block + .block { margin-top: .125rem; @apply text-sm; }
   .step-task-count { @apply badge-box badge-accent; --badge-h: 1.375rem; min-width: 2.125rem; padding-inline: .45rem; font-size: var(--text-xs); font-weight: 600; }
   .step-task-dot { position: absolute; top: 0; right: 0; width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--color-urgent); }
   .step-task-dot--danger { background: var(--color-danger); }
+  .step--current .slot-days > .btn { height: auto; min-height: var(--btn-s); margin-top: .5rem; padding-block: .375rem; font-size: var(--text-sm); line-height: 1.25; }
+  .step-wish > .block + .block { margin-top: .125rem; @apply text-sm; }
   .route > li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto auto; column-gap: .75rem; align-items: center; }
   .route .sortable-ghost { opacity: .4; }
   .chain .letter-face, .chain .letter-dot { cursor: pointer; }

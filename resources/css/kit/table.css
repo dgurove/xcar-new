@@ -1,31 +1,18 @@
 @layer components {
   .table td.col-photo { width: 1%; padding-block: .375rem !important; padding-right: 0; }
   .table td.col-photo + td { padding-left: .75rem !important; }
-  tr.is-gone { opacity: 0; transition: opacity var(--dur) var(--ease-out); pointer-events: none; }
-  tr[data-controller~="price-row"] { cursor: pointer; }
 
   @media (min-width: 640px) { .surface-partner .table-wrap .table td.grow .cell-name { font-size: var(--text-base); } }
-  /* «Назад» и «Вперёд» полосы страниц: на телефоне одним шевроном, круглые. */
-  @media (max-width: 639.98px) { .pager-step { width: var(--btn-s); padding: 0; } }
   .table td .place > .place-text { @apply truncate; }
   .table td .vincode > .vincode-text { @apply min-w-0 truncate; }
-  .table-group.is-ours .table-group-name { color: var(--color-ink); }
-  .table-group.is-danger .table-group-name { color: var(--color-danger); }
   /* Справа в заголовке группы получателя «Мы должны»: «реквизитов нет» и сколько ему всего. */
   .table tr.table-group .table-group-aside { @apply ml-auto inline-flex items-baseline gap-3 font-normal; }
-  .cell-car { display: inline-block; max-width: 100%; @apply truncate; vertical-align: bottom; }
-
-  /* Таблица устроена как список iOS: название в два этажа, справа главное число; на телефоне без шапки. */
-  .table-wrap { @apply min-w-0; }
-  /* Столбцы не влезли — плашка листается вбок (table_scroll_controller ставит is-scroll только тогда). */
-  .table-box.is-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
   /* Блоки таблицы — как группы Настроек iOS: шапка и заголовок группы над блоком; фон строки через :where — наведение его перебивает. */
   .table { @apply w-full border-collapse; table-layout: auto; font-size: var(--text-base); line-height: 1.25; border-collapse: separate; border-spacing: 0; }
   /* Режется только название: столбец .grow забирает остаток ширины, цифры — ровно по содержимому. */
   .table th.grow { width: 100%; }
   .table td.grow { max-width: 0; }
   @media (max-width: 639.98px) { .table td.grow { width: 100%; } }
-  .table-wrap[style*="--title-"] { container-type: inline-size; }
   @media (min-width: 640px) {
     .table th.grow.title-cap {
       /* Буква названия (15px SF Pro) в среднем .5rem — не ch: у шапки свой мелкий шрифт; 3.5rem — иконка типа ТС и поля. */
@@ -89,6 +76,52 @@
   @media (hover: hover) {
     .table tr.table-group .table-group-link:hover { @apply text-accent-text; }
   }
+  .table .pick-cell { width: 1%; padding-right: 0; }
+  .table .pick-cell + td, .table .pick-cell + th { padding-left: .75rem !important; }
+  [data-pick-mode]:not([data-selecting]) .table { --pick-w: 0px; }
+  @media (max-width: 639.98px) { [data-pick-mode]:not([data-selecting]) .table:not(.is-grid) .pick-cell { display: none; } }
+  .table td.grow > .cell-sub { white-space: normal; }
+  .table td.grow > .cell-sub.cell-sub--one { display: flex; gap: .5rem; white-space: nowrap; overflow: hidden; }
+  @media (width < 640px) {
+    .table td.grow > .cell-sub.cell-sub--one, .table td.grow:has(> .cell-sub--one) .cell-title { contain: inline-size; }
+  }
+  .table td.grow .cell-title:has(> .cell-name) { display: flex; align-items: baseline; }
+  .table td.grow:has(> a > .cell-title) { text-overflow: clip; }
+  .table td.grow > a > .cell-title:has(> .cell-name) { max-width: 100%; }
+  @media (min-width: 640px) {
+    .table td.grow .cell-title, .table td.grow > .cell-sub { display: inline; }
+    .table td.grow .cell-title:has(> .cell-name) { display: inline-flex; max-width: 100%; vertical-align: baseline; }
+    .table td.grow > .cell-sub { display: inline; white-space: nowrap; margin-left: .375rem; }
+    .table td.grow > .cell-sub > :not(:last-child) { margin-right: 0; }
+    .table td.grow > .cell-sub > * + * { margin-left: .375rem; }
+    .table td.grow > .cell-sub:empty { display: none; }
+    .table td.grow > .cell-sub.cell-sub--one { display: inline; }
+  }
+  tr.is-gone { opacity: 0; transition: opacity var(--dur) var(--ease-out); pointer-events: none; }
+  tr[data-controller~="price-row"] { cursor: pointer; }
+  /* «Назад» и «Вперёд» полосы страниц: на телефоне одним шевроном, круглые. */
+  @media (max-width: 639.98px) { .pager-step { width: var(--btn-s); padding: 0; } }
+  .table-group.is-ours .table-group-name { color: var(--color-ink); }
+  .table-group.is-danger .table-group-name { color: var(--color-danger); }
+  .table-group .row-check { margin-right: .75rem; }
+  .cell-car { display: inline-block; max-width: 100%; @apply truncate; vertical-align: bottom; }
+
+  /* Таблица устроена как список iOS: название в два этажа, справа главное число; на телефоне без шапки. */
+  .table-wrap { @apply min-w-0; }
+  /* Столбцы не влезли — плашка листается вбок (table_scroll_controller ставит is-scroll только тогда). */
+  .table-box.is-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+
+  @media (min-width: 640px) and (max-width: 1023.98px) { .table-box { overscroll-behavior-x: contain; } }
+  @media (min-width: 640px) {
+    :where(.table-wrap.is-grid .table-box.is-scroll .table tr) { background-color: var(--color-surface); }
+    .table-wrap.is-grid .table-box.is-scroll .table tr > .col-title { position: sticky; left: 0; z-index: 2; background-color: inherit; }
+  }
+
+  .table-box { overflow: clip; }
+  .table-box .table tbody { --r: var(--radius-group); }
+  /* Листается вбок: шапка и заголовки групп — на фоне страницы, и закреплённое название в них тоже. */
+  .table-wrap.is-grid .table-box.is-scroll .table :is(thead tr, tr.table-group) { background-color: var(--color-ground); }
+  .table-wrap[style*="--title-"] { container-type: inline-size; }
   @media (min-width: 640px) {
     .table-wrap .table { font-size: var(--text-sm); }
     .table-wrap .table tbody tr:not(.table-group) { height: 1.75rem; }
@@ -105,42 +138,11 @@
     .surface-park .table-wrap.is-wide .table { width: max-content; min-width: 100%; }
     .surface-park .table-wrap.is-wide .table .grow { width: auto; min-width: 14rem; max-width: 20rem; }
   }
-  .table .pick-cell { width: 1%; padding-right: 0; }
-  .table .pick-cell + td, .table .pick-cell + th { padding-left: .75rem !important; }
-  .table-group .row-check { margin-right: .75rem; }
-  [data-pick-mode]:not([data-selecting]) .table { --pick-w: 0px; }
-  @media (max-width: 639.98px) { [data-pick-mode]:not([data-selecting]) .table:not(.is-grid) .pick-cell { display: none; } }
   /* Ячейка в два этажа; от 640 второй этаж встаёт в линию за названием. */
   .cell-title, .cell-sub { display: block; @apply truncate; }
-  .table td.grow > .cell-sub { white-space: normal; }
   .cell-sub { margin-top: 0; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .table td.grow > .cell-sub.cell-sub--one { display: flex; gap: .5rem; white-space: nowrap; overflow: hidden; }
-  @media (width < 640px) {
-    .table td.grow > .cell-sub.cell-sub--one, .table td.grow:has(> .cell-sub--one) .cell-title { contain: inline-size; }
-  }
-  /* Ровный шаг строк ячейки: иконка и логотип её не распирают. */
-  .cell-title { line-height: 1.25rem; }
-  .cell-sub, .cell-extra { line-height: 1.125rem; }
-  .cell-title > .title-plate { display: inline; flex-shrink: 0; margin-left: .3em; font-size: var(--text-sm); }
   .cell-sub .sub-plate { display: none; }
-  .table td.grow .cell-title:has(> .cell-name) { display: flex; align-items: baseline; }
-  /* Флекс-строки с иконкой — по буквам: значки по центру, базовая линия у текста. */
-  /* Без `:has(> .cell-name)` перед `>`: такое правило пересчитывало стили всей страницы на каждую вставку узла. */
-  .cell-title > :not(.cell-name), .ref-line > :is(svg, img, .vendor-logo), .chip.person > .avatar { align-self: center; }
-  .cell-title > .cell-name { min-width: 0; @apply truncate; }
-  .cell-year { color: var(--color-ink-muted); }
-  .table td.grow:has(> a > .cell-title) { text-overflow: clip; }
-  .table td.grow > a > .cell-title:has(> .cell-name) { max-width: 100%; }
-  /* Иконка типа ТС перед названием не ужимается: в широкой таблице («Все» логистики) flex сжимал её до 9 px. */
-  .cell-title > .cell-name ~ *, .cell-title > .cat-icon { flex-shrink: 0; }
-  .num-meta { display: inline-flex; align-items: center; gap: .375rem; margin-right: .5rem; vertical-align: middle; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  @media (max-width: 639.98px) {
-    .cell-title > .title-plate { display: inline; flex-shrink: 0; margin-left: .3em; font-size: var(--text-sm); }
-    .cell-sub .sub-plate { display: none; }
-    .table td.grow .cell-title > .cell-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }
-  }
   .cell-sub .fit-core, .cell-sub .plate, .cell-sub .ref-line { vertical-align: middle; }
-  .cell-title .cat-icon { vertical-align: -.28em; }
   .cell-sub > :not(:last-child) { margin-right: .375rem; }
   @media (max-width: 639.98px) {
     .cell-sub--wrap { display: flex; flex-wrap: wrap; align-items: center; column-gap: .375rem; white-space: normal; text-overflow: clip; }
@@ -148,6 +150,26 @@
     .cell-sub--wrap > :not(:last-child) { margin-right: 0; }
     /* Фраза этапа («В гараж: забрать автомобиль, Виктор Карякин») — своя: переносится, а не обрывается на полуслове. */
     .cell-sub--wrap > .sub-phrase { white-space: normal; }
+  }
+  /* Ровный шаг строк ячейки: иконка и логотип её не распирают. */
+  .cell-title { line-height: 1.25rem; }
+  .cell-title > .title-plate { display: inline; flex-shrink: 0; margin-left: .3em; font-size: var(--text-sm); }
+  .cell-title > .cell-name { min-width: 0; @apply truncate; }
+  /* Иконка типа ТС перед названием не ужимается: в широкой таблице («Все» логистики) flex сжимал её до 9 px. */
+  .cell-title > .cell-name ~ *, .cell-title > .cat-icon { flex-shrink: 0; }
+  .cell-title .cat-icon { vertical-align: -.28em; }
+  .cell-title > .req-type { margin-right: .375rem; align-self: center; }
+  @media (max-width: 639.98px) { :is(.cell-title, .surface-crm .cards) .tag-await { padding-inline: .3rem; } :is(.cell-title, .surface-crm .cards) .tag-await-text { display: none; } }
+  .cell-sub, .cell-extra { line-height: 1.125rem; }
+  /* Флекс-строки с иконкой — по буквам: значки по центру, базовая линия у текста. */
+  /* Без `:has(> .cell-name)` перед `>`: такое правило пересчитывало стили всей страницы на каждую вставку узла. */
+  .cell-title > :not(.cell-name), .ref-line > :is(svg, img, .vendor-logo), .chip.person > .avatar { align-self: center; }
+  .cell-year { color: var(--color-ink-muted); }
+  .num-meta { display: inline-flex; align-items: center; gap: .375rem; margin-right: .5rem; vertical-align: middle; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  @media (max-width: 639.98px) {
+    .cell-title > .title-plate { display: inline; flex-shrink: 0; margin-left: .3em; font-size: var(--text-sm); }
+    .cell-sub .sub-plate { display: none; }
+    .table td.grow .cell-title > .cell-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }
   }
   .cell-extra { display: none; }
   @media (min-width: 640px) {
@@ -158,18 +180,7 @@
     .table-wrap:not(.is-wide) .cell-extra .tag { padding: 0 .4375rem; line-height: 1.35; }
     .table-wrap:not(.is-wide) .alerts-inline { display: none; }
     .table-wrap.is-wide .alerts-inline > * { margin-left: .375rem; }
-  }
-  @media (min-width: 640px) {
-    .table td.grow .cell-title, .table td.grow > .cell-sub { display: inline; }
-    .table td.grow .cell-title:has(> .cell-name) { display: inline-flex; max-width: 100%; vertical-align: baseline; }
-    .table td.grow > .cell-sub { display: inline; white-space: nowrap; margin-left: .375rem; }
-    .table td.grow > .cell-sub > :not(:last-child) { margin-right: 0; }
-    .table td.grow > .cell-sub > * + * { margin-left: .375rem; }
-    .table td.grow > .cell-sub:empty { display: none; }
-    .table td.grow > .cell-sub.cell-sub--one { display: inline; }
-  }
   /* Строка таблицы на телефоне: этажи 15/20 и 13/18, иконка и логотип — коробки одной ширины --lead-w, полоса от текста. */
-  @media (max-width: 639.98px) {
     .table-wrap:not(.is-wide) .table { --lead-w: 1.25rem; --lead-gap: .375rem; --sep: var(--color-hairline); }
     .table-wrap:not(.is-wide) .table tbody tr:not(.table-group) { height: auto; }
     .table-wrap:not(.is-wide) .table tbody tr:not(.table-group) > td { vertical-align: top; padding-block: .25rem; line-height: 1.25rem; --lc: var(--hc); }
@@ -251,7 +262,32 @@
   /* Копирование номера — по наведению: иконка в каждой строке была шумом. На телефоне — в карточке. */
   .table td .vincode > svg { opacity: 0; transition: opacity var(--dur-fast); }
   @media (hover: hover) { .table tr:hover td .vincode > svg { opacity: 1; } }
+  :where(.table tbody tr:not(.table-group)) { background-color: var(--color-surface); }
+  /* Только цвет: линия между строками — фоновая картинка ячейки («полоса — фоном ячеек»), её не трогаем. */
+  .table tbody tr:not(.table-group) > td { background-color: inherit; }
+  .table tbody tr.table-group, .table tbody tr.table-group:hover { height: auto; cursor: default; background: transparent; }
+  /* Низ блока перед следующей группой — уголками над заголовком: выбрать строку «перед» можно только :has(). */
+  .table tr.table-group > th { @apply t-footnote; white-space: normal; background: var(--color-ground); padding-top: .875rem; padding-bottom: .375rem; padding-inline: 1rem; position: relative; overflow: visible; }
+  .table tbody tr.table-group:first-child > th { padding-top: .25rem; }
+  /* Высота заголовка группы — целая: с дробной значки строк под ним вставали на полпикселя иначе. */
+  @media (max-width: 639.98px) { .table tr.table-group > th { line-height: 1.125rem; } }
+  /* ПК: заголовок группы — тем же мелким серым, что на телефоне, с воздухом над блоком. */
   @media (min-width: 640px) {
+    .table-wrap .table tr.table-group > th { font-size: var(--text-sm); padding-top: .75rem; padding-bottom: .375rem; }
+    .table-wrap .table tbody tr.table-group:first-child > th { padding-top: .25rem; }
+  }
+  .table tbody:first-of-type > tr:first-child:not(.table-group) > td:first-child, .table tr.table-group + tr > td:first-child { border-top-left-radius: var(--r); }
+  .table tbody:first-of-type > tr:first-child:not(.table-group) > td:nth-last-child(1 of :not(.hidden, .phone-off)), .table tr.table-group + tr > td:nth-last-child(1 of :not(.hidden, .phone-off)) { border-top-right-radius: var(--r); }
+  .table tbody:last-of-type > tr:last-child:not(.table-group) > td:first-child { border-bottom-left-radius: var(--r); }
+  .table tbody:last-of-type > tr:last-child:not(.table-group) > td:nth-last-child(1 of :not(.hidden, .phone-off)) { border-bottom-right-radius: var(--r); }
+  .table tr.table-group > th::before, .table tr.table-group > th::after { content: ''; position: absolute; bottom: 100%; width: var(--r); height: var(--r); pointer-events: none; }
+  .table tr.table-group > th::before { left: 0; background: radial-gradient(circle at 100% 0, transparent calc(var(--r) - .5px), var(--color-ground) var(--r)); }
+  .table tr.table-group > th::after { right: 0; background: radial-gradient(circle at 0 0, transparent calc(var(--r) - .5px), var(--color-ground) var(--r)); }
+  @media (min-width: 640px) {
+    /* ПК: строка — сетка (`is-grid`), углы — у неё, ячейки внутри обрезаются. */
+    .table-wrap.is-grid:not(.is-wide) .table tbody tr:not(.table-group) { overflow: clip; }
+    .table-wrap.is-grid:not(.is-wide) .table tbody:first-of-type > tr:first-child:not(.table-group), .table-wrap.is-grid:not(.is-wide) .table tr.table-group + tr { border-top-left-radius: var(--r); border-top-right-radius: var(--r); }
+    .table-wrap.is-grid:not(.is-wide) .table tbody:last-of-type > tr:last-child:not(.table-group) { border-bottom-left-radius: var(--r); border-bottom-right-radius: var(--r); }
     .table-wrap.is-wide .table-box { overflow-x: auto; overscroll-behavior-x: contain; }
     .table-wrap.is-wide .table { width: max-content; min-width: 100%; }
     .table-wrap.is-wide .table .grow { width: auto; min-width: 12rem; max-width: none; }
@@ -270,8 +306,6 @@
     .table-wrap.is-wide .table-group-name { display: inline-block; position: sticky; left: .75rem; }
     .table-wrap.is-wide .table td.cell-dim { max-width: 12rem; }
   }
-
-  @media (min-width: 640px) and (max-width: 1023.98px) { .table-box { overscroll-behavior-x: contain; } }
 
   @media (min-width: 640px) {
     .table-wrap.is-grid:not(.is-wide) {
@@ -295,46 +329,9 @@
     }
   }
   .table-wrap.is-grid { container-type: inline-size; }
-  @media (min-width: 640px) {
-    :where(.table-wrap.is-grid .table-box.is-scroll .table tr) { background-color: var(--color-surface); }
-    .table-wrap.is-grid .table-box.is-scroll .table tr > .col-title { position: sticky; left: 0; z-index: 2; background-color: inherit; }
-  }
   /* «Кто продаёт» в «Деньгах» (`x-deal.scheme`): до четырёх вариантов в узкой колонке ПК — плотнее и без переносов. */
   /* Сортировка не по умолчанию — кнопка лаймовая, как выбранный чип фильтра рядом. */
   .sort-btn[aria-current] { @apply surface-tint; }
-  .cell-title > .req-type { margin-right: .375rem; align-self: center; }
-
-  .table-box { overflow: clip; }
-  :where(.table tbody tr:not(.table-group)) { background-color: var(--color-surface); }
-  /* Только цвет: линия между строками — фоновая картинка ячейки («полоса — фоном ячеек»), её не трогаем. */
-  .table tbody tr:not(.table-group) > td { background-color: inherit; }
-  .table tbody tr.table-group, .table tbody tr.table-group:hover { height: auto; cursor: default; background: transparent; }
-  /* Низ блока перед следующей группой — уголками над заголовком: выбрать строку «перед» можно только :has(). */
-  .table tr.table-group > th { @apply t-footnote; white-space: normal; background: var(--color-ground); padding-top: .875rem; padding-bottom: .375rem; padding-inline: 1rem; position: relative; overflow: visible; }
-  .table tbody tr.table-group:first-child > th { padding-top: .25rem; }
-  /* Высота заголовка группы — целая: с дробной значки строк под ним вставали на полпикселя иначе. */
-  @media (max-width: 639.98px) { .table tr.table-group > th { line-height: 1.125rem; } }
-  /* ПК: заголовок группы — тем же мелким серым, что на телефоне, с воздухом над блоком. */
-  @media (min-width: 640px) {
-    .table-wrap .table tr.table-group > th { font-size: var(--text-sm); padding-top: .75rem; padding-bottom: .375rem; }
-    .table-wrap .table tbody tr.table-group:first-child > th { padding-top: .25rem; }
-  }
-  .table-box .table tbody { --r: var(--radius-group); }
-  .table tbody:first-of-type > tr:first-child:not(.table-group) > td:first-child, .table tr.table-group + tr > td:first-child { border-top-left-radius: var(--r); }
-  .table tbody:first-of-type > tr:first-child:not(.table-group) > td:nth-last-child(1 of :not(.hidden, .phone-off)), .table tr.table-group + tr > td:nth-last-child(1 of :not(.hidden, .phone-off)) { border-top-right-radius: var(--r); }
-  .table tbody:last-of-type > tr:last-child:not(.table-group) > td:first-child { border-bottom-left-radius: var(--r); }
-  .table tbody:last-of-type > tr:last-child:not(.table-group) > td:nth-last-child(1 of :not(.hidden, .phone-off)) { border-bottom-right-radius: var(--r); }
-  .table tr.table-group > th::before, .table tr.table-group > th::after { content: ''; position: absolute; bottom: 100%; width: var(--r); height: var(--r); pointer-events: none; }
-  .table tr.table-group > th::before { left: 0; background: radial-gradient(circle at 100% 0, transparent calc(var(--r) - .5px), var(--color-ground) var(--r)); }
-  .table tr.table-group > th::after { right: 0; background: radial-gradient(circle at 0 0, transparent calc(var(--r) - .5px), var(--color-ground) var(--r)); }
-  /* Листается вбок: шапка и заголовки групп — на фоне страницы, и закреплённое название в них тоже. */
-  .table-wrap.is-grid .table-box.is-scroll .table :is(thead tr, tr.table-group) { background-color: var(--color-ground); }
-  @media (min-width: 640px) {
-    /* ПК: строка — сетка (`is-grid`), углы — у неё, ячейки внутри обрезаются. */
-    .table-wrap.is-grid:not(.is-wide) .table tbody tr:not(.table-group) { overflow: clip; }
-    .table-wrap.is-grid:not(.is-wide) .table tbody:first-of-type > tr:first-child:not(.table-group), .table-wrap.is-grid:not(.is-wide) .table tr.table-group + tr { border-top-left-radius: var(--r); border-top-right-radius: var(--r); }
-    .table-wrap.is-grid:not(.is-wide) .table tbody:last-of-type > tr:last-child:not(.table-group) { border-bottom-left-radius: var(--r); border-bottom-right-radius: var(--r); }
-  }
   /* Срок приёма в строке: секундомер и число вплотную, без слова «осталось». */
   .cell-timer { white-space: nowrap; }
   /* Строчно, не флексом: у inline-flex базовая линия бралась от иконки, и число вставало выше соседнего текста. */
@@ -348,7 +345,6 @@
   .table tbody tr.table-group.is-foldable, .table tbody tr.table-group.is-foldable:hover { cursor: pointer; }
   .table tr.table-group .fold-chevron { display: inline-block; margin-left: .375rem; vertical-align: -.1em; color: var(--color-ink-dim); transition: rotate var(--dur-fast); }
   .table tr.table-group.is-folded .fold-chevron { rotate: -90deg; }
-  @media (max-width: 639.98px) { :is(.cell-title, .surface-crm .cards) .tag-await { padding-inline: .3rem; } :is(.cell-title, .surface-crm .cards) .tag-await-text { display: none; } }
 }
 
 /* Статус в строке — серым, красным только просроченное. Вне слоёв: цвет статуса — утилита, слой utilities перебил бы правило любой силы. */

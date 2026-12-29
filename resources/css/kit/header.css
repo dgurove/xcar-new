@@ -93,8 +93,6 @@
   @media (max-width: 1023.98px) {
     html.kb-open .docs { --dock-room: .75rem; }
     html.kb-open .docs-dock { display: none; }
-  }
-  @media (max-width: 1023.98px) {
     html.kb-open .chat-screen { --home-gap: 0px; }
   }
   .tg-ch { position: relative; display: inline-block; }
