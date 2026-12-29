@@ -43,7 +43,7 @@ final class LogistAssign
     public function __invoke(Transport $t, array $data, User $by): Transport
     {
         if ($t->channel !== Channel::Logist || ! ($t->hasLogist($by) || $by->leadsLogistics())) {
-            throw ValidationException::withMessages(['executor_id' => 'Задача не у вас']);
+            throw ValidationException::withMessages(['executor_id' => 'Эту задачу ведёт другой логист']);
         }
         $planned = $t->state === TransportState::Planned;
         if (! ($t->isOpen() || $planned) || $t->state->picked()) {

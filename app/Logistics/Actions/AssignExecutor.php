@@ -180,7 +180,7 @@ final class AssignExecutor
     public function cdek(Transport $t, bool $cdek, User $by): Transport
     {
         if (! $by->leadsLogistics() || ! ($t->executor_id || $t->logist_id) || ! $t->isPickup() || $t->state->picked()) {
-            throw ValidationException::withMessages(['docs_by_cdek' => 'Поздно менять']);
+            throw ValidationException::withMessages(['docs_by_cdek' => 'Изменить уже нельзя']);
         }
         $t->update(['docs_by_cdek' => $cdek] + ($cdek ? [] : ['docs_track' => null, 'docs_sent_at' => null, 'docs_sent_by' => null, 'docs_received_at' => null]));
         // Шаг без истории и уведомлений — только экраны: «Документы» у Лизы, «Забрал» исполнителя ждёт или нет.

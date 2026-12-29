@@ -218,7 +218,7 @@ class NotificationController
             $ok->isNotEmpty() ? 'пуш на '.$ok->count().' '.Plural::of($ok->count(), ['устройство', 'устройства', 'устройств']) : null]);
         $toast = 'Отправили: '.implode(', ', $went);
         if ($tg && $tg->status !== 'sent') {
-            return back()->with('toast-danger', $toast.'. В Telegram не ушло');
+            return back()->with('toast-danger', $toast.'. Сообщение в Telegram не отправилось');
         }
         if ($user->isStaff() && ! $crm) {
             return back()->with('toast-danger', $toast.'. В CRM пуши не включены ни на одном устройстве');

@@ -432,7 +432,7 @@ final class Docx
         try {
             $zip = new ZipArchive;
             if ($zip->open($path) !== true) {
-                throw new RuntimeException('Оболочка договора не открылась');
+                throw new RuntimeException('Шаблон договора не открылся');
             }
             $zip->addFromString('word/document.xml', $pdf ? $this->pdfXml() : $this->xml());
             if (($core = $zip->getFromName('docProps/core.xml')) !== false) {

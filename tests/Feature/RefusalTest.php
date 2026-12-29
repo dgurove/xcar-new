@@ -420,7 +420,7 @@ class RefusalTest extends TestCase
 
         $offer = $offer->fresh();
         $this->assertSame('Отказ от сделки', $offer->crmTab($this->admin));
-        $this->assertSame('Поставщику уже заплатили, от машины не отказаться', \App\Offers\Actions\RefuseDeal::dropError($offer, null, $this->admin));
+        $this->assertSame('Поставщику уже заплатили, от ТС не отказаться', \App\Offers\Actions\RefuseDeal::dropError($offer, null, $this->admin));
         // И «Отказаться…» без письма — тоже нет.
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/refuse', ['next' => 'drop'])->assertSessionHasErrors('refuse');
         $this->assertSame(OfferState::Open, $offer->fresh()->state);

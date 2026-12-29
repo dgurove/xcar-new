@@ -67,7 +67,7 @@ final class ChooseRequisites
     public function __invoke(Deal $deal, string $who, User $by): Deal
     {
         if (! self::offers($deal)) {
-            throw ValidationException::withMessages(['requisites' => 'Схему этой сделки уже не выбрать: по деньгам двигались']);
+            throw ValidationException::withMessages(['requisites' => 'Схему этой сделки уже нельзя изменить']);
         }
         $pick = collect(self::options($deal))->firstWhere('who', $who) ?? throw ValidationException::withMessages(['requisites' => 'Нет такого варианта']);
         if ($pick['gap']) {

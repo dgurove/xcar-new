@@ -223,7 +223,7 @@ export default class extends Controller {
             await Promise.all([worker(), worker()]);
             return seq === this.seq;
         } catch (e) {
-            if (seq === this.seq) this.fail('warm', e, 'Фото не подготовились');
+            if (seq === this.seq) this.fail('warm', e, 'Фото не загрузились');
             return false;
         }
     }
@@ -293,13 +293,13 @@ export default class extends Controller {
                     if (seq === this.seq) this.preparePdf(seq, photos, true);
                     return;
                 }
-                this.status('PDF не собрался');
+                this.status('PDF не сформировался');
                 this.beacon('prepare', { name: 'request', message: '' });
                 return;
             }
             if (!r.ok) {
                 const d = await r.json().catch(() => ({}));
-                this.fail('prepare', { name: `http ${r.status}`, message: d.message || '' }, d.message || 'PDF не собрался');
+                this.fail('prepare', { name: `http ${r.status}`, message: d.message || '' }, d.message || 'PDF не сформировался');
                 return;
             }
             const blob = await r.blob();
@@ -418,9 +418,9 @@ export default class extends Controller {
             if (e.name === 'AbortError') return;
             // Первый share() израсходовал жест: PDF — новым нажатием, кнопкой в тосте.
             this.beacon('photos', e, facts);
-            this.status('Браузер не отдаёт фото пачкой');
-            if (this.pdf) window.toast?.('Браузер не отдаёт фото пачкой', { action: { label: 'Отправить PDF', run: () => this.send() } });
-            else window.toast?.('Браузер не отдаёт фото пачкой', 'danger');
+            this.status('Браузер не поддерживает отправку нескольких фото');
+            if (this.pdf) window.toast?.('Браузер не поддерживает отправку нескольких фото', { action: { label: 'Отправить PDF', run: () => this.send() } });
+            else window.toast?.('Браузер не поддерживает отправку нескольких фото', 'danger');
         } finally {
             this.sending = false;
         }
@@ -429,11 +429,11 @@ export default class extends Controller {
     // Больше 10 фото — одним архивом: лист, где он умеет ZIP (iPhone), иначе скачать (Chrome архив в лист не пускает).
     async sendZip() {
         if (this.photosError) {
-            this.fail('zip-prepare', this.photosError, 'Архив не собрался');
+            this.fail('zip-prepare', this.photosError, 'Архив не сформировался');
             this.prepare();
             return;
         }
-        if (!this.zip) { window.toast?.('Архив ещё собирается'); return; }
+        if (!this.zip) { window.toast?.('Архив ещё формируется'); return; }
         const files = [this.zip];
         const facts = { files: 1, bytes: this.zip.size, canshare: !!navigator.canShare?.({ files }) };
         if (!navigator.share || !facts.canshare || this.broken()) { this.download(files); return; }

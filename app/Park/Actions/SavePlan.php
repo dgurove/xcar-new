@@ -92,19 +92,19 @@ final class SavePlan
     {
         $fail = fn (string $m) => throw ValidationException::withMessages(['plan' => $m]);
         if (count($rows) > 100) {
-            $fail('Рядов больше сотни');
+            $fail('Не больше 100 рядов');
         }
         $snap = fn ($v) => round(((float) $v) * 4) / 4;
         $out = [];
         $ids = [];
         foreach (array_values($rows) as $r) {
             if (! is_array($r)) {
-                $fail('Схема не прочиталась');
+                $fail('Схема не сохранилась, нужно обновить страницу');
             }
             $id = (string) ($r['id'] ?? '');
             $name = mb_strtoupper(trim((string) ($r['name'] ?? '')));
             if (! preg_match('/^[\w-]{1,16}$/', $id) || isset($ids[$id])) {
-                $fail('Схема не прочиталась');
+                $fail('Схема не сохранилась, нужно обновить страницу');
             }
             $ids[$id] = true;
             if (! preg_match('/^[\p{Lu}\d]{0,3}$/u', $name)) {

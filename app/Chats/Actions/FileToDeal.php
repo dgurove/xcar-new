@@ -119,7 +119,7 @@ final class FileToDeal
         }
         $uploads = $fresh->map(fn (File $f) => ChatFiles::upload($f))->filter()->values()->all();
         if (! $uploads) {
-            throw ValidationException::withMessages(['file' => 'Файл не нашёлся']);
+            throw ValidationException::withMessages(['file' => 'Файл не найден']);
         }
         $deal->loadMissing(['offer', 'buyer']);
         try {

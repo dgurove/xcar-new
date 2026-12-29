@@ -300,7 +300,7 @@ class RouteController
         $due = PickupLetters::due($offer);
         // Акта среди документов не узнали (`waitsAct`) — отметить руками можно и так.
         $trip = $due && $due['kind'] === $kind ? $due['transport'] : ($kind === 'act' ? PickupLetters::waitsAct($offer) : null);
-        abort_unless((bool) $trip, 409, 'Это письмо уже не ждёт');
+        abort_unless((bool) $trip, 409, 'Письмо уже отмечено или не нужно');
         app(MarkPickupLetter::class)($trip, $kind, $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Без письма: отмечено');
@@ -378,7 +378,7 @@ class RouteController
     {
         abort_unless($request->user()->canEditDeals(), 403);
         $t = $offer->pickup() ?? abort(404);
-        abort_unless($t->isSelfPickup() && $t->executor && ! $t->state->picked(), 409, 'Вывоз уже не ждёт «Забрал»');
+        abort_unless($t->isSelfPickup() && $t->executor && ! $t->state->picked(), 409, '«Забрал» уже отмечено или вывоз отменён');
         $self($offer, $t->executor, $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', $t->executor->shortName().' забрал ТС')->with('toast-undo', 'transport');

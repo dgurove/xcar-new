@@ -25,7 +25,7 @@ final class SkipLetter
     {
         $position = $offer->position(Track::Sale);
         if (! $position || ! in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true)) {
-            throw ValidationException::withMessages(['exit' => 'Письмо этого шага уже не ждёт']);
+            throw ValidationException::withMessages(['exit' => 'Письмо этого шага уже отправлено или не нужно']);
         }
         if ($credit && ($letter = self::sentSince($position))) {
             $at = $letter->sent_at ?? $letter->date_at;

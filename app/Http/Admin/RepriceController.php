@@ -162,7 +162,7 @@ class RepriceController
         $until = Carbon::parse($data['until']);
         $offer->loadMissing('deal');
         if (! PublishDeal::allows($offer)) {
-            throw ValidationException::withMessages(['until' => 'Опубликовать так можно только машину в идущей сделке']);
+            throw ValidationException::withMessages(['until' => 'Опубликовать для других можно только ТС в идущей сделке']);
         }
         if ($error = Binding::closeError($offer, $until)) {
             throw ValidationException::withMessages(['until' => $error]);

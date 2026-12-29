@@ -30,7 +30,7 @@ final class DropValuation
     public function __invoke(Offer $offer, ?User $by, string $why): Offer
     {
         if (! self::allows($offer)) {
-            throw ValidationException::withMessages(['value' => 'Оценочную сейчас не снять: машина не черновик или по ней есть подтверждения']);
+            throw ValidationException::withMessages(['value' => 'Оценочную можно убрать только у черновика без подтверждений']);
         }
         $value = (int) $offer->value;
         $floor = $offer->floor_price ? (int) $offer->floor_price : null;

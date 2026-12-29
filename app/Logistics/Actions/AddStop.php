@@ -36,7 +36,7 @@ final class AddStop
             throw ValidationException::withMessages(['depot_id' => 'Какая стоянка']);
         }
         if ($leg->destination === Point::Depot && $leg->depot_id === $depot->id) {
-            throw ValidationException::withMessages(['depot_id' => 'Отрезок и так на эту стоянку']);
+            throw ValidationException::withMessages(['depot_id' => 'Маршрут уже ведёт на эту стоянку']);
         }
 
         $next = DB::transaction(function () use ($leg, $depot, $by) {

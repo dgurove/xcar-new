@@ -139,7 +139,7 @@ export default class extends Controller {
         const images = this.files.filter((f) => f.kind === 'image').length;
         const word = this.files.some((f) => f.kind === 'word');
         const mixed = word && n > 1 && !this.many;
-        if (mixed) this.fail('Word одним файлом с другими не собрать, нужно «Отдельными файлами» или убрать лишнее');
+        if (mixed) this.fail('Word не объединить с другими файлами: нужно выбрать «Отдельными файлами» или убрать его');
         else if (this.errorTarget.textContent.startsWith('Word')) this.errorTarget.hidden = true;
         this.saveTarget.disabled = !n || mixed;
         this.saveTarget.textContent = this.many ? `Сохранить ${n} ${plural(n, 'документ', 'документа', 'документов')}`
@@ -207,7 +207,7 @@ export default class extends Controller {
                 this.files.splice(0, done).forEach((f) => f.url && URL.revokeObjectURL(f.url));
                 this.render();
             }
-            this.fail(err.message || 'PDF не собрался');
+            this.fail(err.message || 'PDF не сформировался');
         } finally {
             this.busy = false;
             this.progress(null);
@@ -270,10 +270,10 @@ function plural(n, one, few, many) {
 
 // Почему сервер не принял: ошибка поля и своё слово сервера — как есть (422), остальное — по коду.
 function refusal(status, answer) {
-    if (status === 422) return answer?.errors?.name?.[0] || Object.values(answer?.errors ?? {})[0]?.[0] || answer?.message || 'PDF не собрался';
+    if (status === 422) return answer?.errors?.name?.[0] || Object.values(answer?.errors ?? {})[0]?.[0] || answer?.message || 'PDF не сформировался';
     if (status === 413) return 'Файлы слишком большие';
     if (status === 403 || status === 404 || status === 419) return 'Сюда приложить нельзя, нужно обновить страницу';
-    return 'PDF не собрался, можно повторить';
+    return 'PDF не сформировался, можно повторить';
 }
 
 // Фото (и HEIC без типа), PDF, Word; остальное не берём.

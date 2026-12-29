@@ -221,7 +221,7 @@ export default class extends Controller {
         if (this.pending) {
             this.submitTarget.textContent = `Загружается ${this.pending} ${plural(this.pending, ['файл', 'файла', 'файлов'])}`;
         } else if (failed) {
-            this.submitTarget.textContent = `Не загрузилось ${failed}: красное нажать, чтобы повторить, или убрать крестиком`;
+            this.submitTarget.textContent = `Не загрузилось ${failed}, нужно повторить или убрать`;
         } else {
             const parts = [photos ? `${photos} фото` : '', docs ? `${docs} ${plural(docs, ['документ', 'документа', 'документов'])}` : ''].filter(Boolean);
             this.submitTarget.textContent = parts.length ? `Отправить ${parts.join(' и ')}` : 'Отправить отчёт';

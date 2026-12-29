@@ -531,7 +531,7 @@ class DealContractController
     /**
      * «Сформировать счёт» шторки `x-deal.invoice-gaps`, когда мешать нечему, а счёта за ТС нет (16.12.2026): счета сделки
      * пересчитываются той же дверью, что после любой правки (`SyncDealInvoices`). Ручного счёта за ТС больше нет (835137/2026:
-     * «Ещё счёт» ставил 5 % ПРАЙМ при договоре комиссии без НДС и жил рядом с автоматическим). Не встал — словами и в лог.
+     * «Ещё счёт» ставил 5 % ПРАЙМ при договоре комиссии без НДС и жил рядом с автоматическим). Не сформировался — словами, причина неизвестна — ещё и в лог.
      */
     public function syncInvoices(Request $request, Deal $deal, \App\Offers\Actions\SyncDealInvoices $sync)
     {
@@ -540,9 +540,14 @@ class DealContractController
         if ($deal->fresh()->hasSaleInvoice()) {
             return back()->with('toast', 'Счёт сформирован');
         }
-        \Illuminate\Support\Facades\Log::warning('Счёт за ТС не встал', ['deal' => $deal->id, 'gap' => $deal->fresh()->invoiceGap()]);
+        // Чего не хватает, называем словами (29.12.2026, Tenet BKS-26-997035: не было адреса покупателя, а ошибка звала разбираться).
+        $fresh = $deal->fresh();
+        if ($gaps = $fresh->invoiceBlockers()) {
+            return back()->withErrors(['invoice' => 'Счёт не сформирован, не указано: '.mb_strtolower(implode(', ', $gaps))]);
+        }
+        \Illuminate\Support\Facades\Log::warning('Счёт за ТС не сформировался', ['deal' => $deal->id, 'gap' => $fresh->invoiceGap()]);
 
-        return back()->withErrors(['invoice' => 'Счёт за ТС не встал, нужен разбор: напишите в чат разработки']);
+        return back()->withErrors(['invoice' => 'Счёт не сформировался, нужно написать разработчику']);
     }
 
     /**
@@ -667,7 +672,7 @@ class DealContractController
             $pdf = Contract::pdf($deal, $lines);
         } catch (\RuntimeException|LockTimeoutException $e) {
             report($e);
-            abort(503, 'PDF сейчас не собрать, есть Word');
+            abort(503, 'PDF не сформировался, можно скачать Word');
         }
 
         return self::download($pdf, $name.'.pdf', 'application/pdf', $attachment);

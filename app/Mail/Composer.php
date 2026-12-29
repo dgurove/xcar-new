@@ -317,7 +317,7 @@ final class Composer
             // Пересылаемый файл не копируется: тот же blob, что у исходного письма.
             foreach ($parent->attachments()->whereIn('id', (array) $data['forward'])->get() as $original) {
                 if (($contents = $original->contents()) === null) {
-                    throw ValidationException::withMessages(['files' => 'Файл «'.$original->filename.'» не достать из ящика, нужно приложить его заново']);
+                    throw ValidationException::withMessages(['files' => 'Файл «'.$original->filename.'» не загрузился из почты, нужно приложить его заново']);
                 }
                 $message->attachments()->create(['filename' => $original->filename, 'mime' => $original->mime, 'size' => strlen($contents), 'blob_sha' => Blobs::put($contents), 'pinned_at' => now(), 'position' => $position++]);
             }

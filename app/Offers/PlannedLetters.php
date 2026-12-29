@@ -195,7 +195,7 @@ final class PlannedLetters
                 $message = app(Composer::class)->create($planned->account, $data, $parent, $planned->author, $thread, dispatch: false);
             } catch (ValidationException $ex) {
                 // Не повторяется само (файла нет) — сразу «не ушло», шаг письма остаётся «Написать поставщику».
-                $this->fail($planned, collect($ex->errors())->flatten()->first() ?? 'письмо не завелось');
+                $this->fail($planned, collect($ex->errors())->flatten()->first() ?? 'письмо не создано');
 
                 return null;
             }

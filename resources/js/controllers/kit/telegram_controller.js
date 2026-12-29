@@ -170,7 +170,7 @@ export default class extends Controller {
             location.href = (await r.json()).href;
         } else if (r.status === 422) {
             this.cancel();
-            window.toast?.('Браузер не дал ключ устройства, нужно обновить браузер', 'danger');
+            window.toast?.('Браузер не поддерживает вход, нужно его обновить', 'danger');
         } else if (r.status === 410) {
             // «Это не я» или ссылка устарела — страница входа выдаст новую.
             Turbo.visit(location.href, { action: 'replace' });

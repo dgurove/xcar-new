@@ -36,7 +36,7 @@ final class UndoArrival
     public function __invoke(Car $car, User $by): Car
     {
         if (! $by->isAdmin() || ! self::allows($car)) {
-            throw ValidationException::withMessages(['car' => 'ТС уже готовят или везут: так не вернуть']);
+            throw ValidationException::withMessages(['car' => 'ТС уже готовят или везут, вернуть нельзя']);
         }
         DB::transaction(function () use ($car, $by) {
             ($this->place)($car->offer, CarPlace::Owner, $by);

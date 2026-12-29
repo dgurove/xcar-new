@@ -28,7 +28,7 @@ final class DropRoute
             $moved = $offer->events()->where('type', OfferEventType::StageEntered)
                 ->where('payload->track', $track->value)->where('payload->to', '!=', $position->stage->name)->exists();
             if ($moved || $position->stage->isNot($position->stage->workflow->startStage())) {
-                throw ValidationException::withMessages(['exit' => 'По этой ветке уже есть движение']);
+                throw ValidationException::withMessages(['exit' => 'По этому маршруту уже есть пройденные шаги']);
             }
             $position->delete();
             $offer->unsetRelation('positions');

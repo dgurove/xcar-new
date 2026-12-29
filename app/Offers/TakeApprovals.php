@@ -103,7 +103,7 @@ final class TakeApprovals
         if ($kind === TakeApproval::EXTRA) {
             $extra = ExtraAsk::open()->where('deal_id', $deal->id)->where('asks_manager', true)->latest('id')->first();
             if (! $extra) {
-                throw ValidationException::withMessages(['take' => 'Решать уже нечего']);
+                throw ValidationException::withMessages(['take' => 'Ответ уже не нужен']);
             }
         } else {
             if (! $exit || ! $stage || $exit->stage_id !== $stage->id) {

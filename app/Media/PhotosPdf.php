@@ -139,7 +139,7 @@ final class PhotosPdf
         } catch (DocumentRefused $e) {
             throw \Illuminate\Validation\ValidationException::withMessages(['name' => $e->getMessage()]);
         } catch (\RuntimeException $e) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Не собрался документ: '.$e->getMessage()]);
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Документ не сформировался: '.$e->getMessage()]);
         }
     }
 

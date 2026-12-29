@@ -84,7 +84,7 @@ final class RefuseDeal
     public function __invoke(Offer $offer, User $by, array $refuse, string $next, ?int $hours = null): Offer
     {
         if (! in_array($next, ['resale', 'later'], true) || ($next === 'resale' && SaleTerm::refusalLapses($offer) && ! in_array($hours, ResaleRefused::HOURS, true))) {
-            throw ValidationException::withMessages(['refuse' => 'Что сделать с машиной']);
+            throw ValidationException::withMessages(['refuse' => 'Что сделать с ТС']);
         }
         // В продажу без цены и фото не выйти — до отмены сделки, а не после неё (`ResaleRefused` проверит ещё раз).
         if ($next === 'resale') {
@@ -114,7 +114,7 @@ final class RefuseDeal
             // Платёж поставщику мог прийти между проверкой `dropError` и нажатием (выписка) — под замком ещё раз.
             $paidDeal = $offer->state === OfferState::Sold ? $offer->deal : self::lastRefused($offer);
             if ($paidDeal && self::supplierPaid($paidDeal)) {
-                throw ValidationException::withMessages(['refuse' => 'Поставщику уже заплатили, от машины не отказаться']);
+                throw ValidationException::withMessages(['refuse' => 'Поставщику уже заплатили, от ТС не отказаться']);
             }
             if ($offer->state === OfferState::Sold) {
                 $deal = $this->deal($offer, $by);
@@ -125,7 +125,7 @@ final class RefuseDeal
                 $this->mark($deal->fresh(), $by, $refuse);
             }
             if ($offer->state !== OfferState::Open || ! $offer->refused_at) {
-                throw ValidationException::withMessages(['refuse' => 'Отказаться от машины уже нельзя']);
+                throw ValidationException::withMessages(['refuse' => 'Отказаться от ТС уже нельзя']);
             }
             $offer = ($this->change)($offer, OfferState::Archived, $by);
             $offer->log(OfferEventType::Note, $by, ['text' => $letter ? 'Отказались от машины, поставщику: «не актуально»' : 'Отказались от машины без письма поставщику']);
@@ -141,18 +141,18 @@ final class RefuseDeal
             return match (true) {
                 ! self::allows($offer, $by) => 'Отказ от этой сделки так не оформить',
                 ! $refuse => 'Не выбрана причина отказа',
-                self::supplierPaid($offer->deal) => 'Поставщику уже заплатили, от машины не отказаться',
+                self::supplierPaid($offer->deal) => 'Поставщику уже заплатили, от ТС не отказаться',
                 default => null,
             };
         }
 
         if ($offer->state !== OfferState::Open || ! $offer->refused_at || ! $by->canManageCrm()) {
-            return 'Отказаться от машины уже нельзя';
+            return 'Отказаться от ТС уже нельзя';
         }
         // Во вкладке «Отказ от сделки» сделки уже нет — платили ли поставщику, говорит сорвавшаяся.
         $last = self::lastRefused($offer);
 
-        return $last && self::supplierPaid($last) ? 'Поставщику уже заплатили, от машины не отказаться' : null;
+        return $last && self::supplierPaid($last) ? 'Поставщику уже заплатили, от ТС не отказаться' : null;
     }
 
     /** Сорвавшаяся сделка машины во вкладке «Отказ от сделки» — последняя отменённая с причиной `refused`. */

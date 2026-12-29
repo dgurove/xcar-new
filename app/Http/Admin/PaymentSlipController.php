@@ -26,7 +26,7 @@ final class PaymentSlipController
             : $invoice->claims()->where('source', PaymentSource::Bank)->reorder('id', 'desc')->first();
         $left = round($invoice->remaining() - $invoice->claimed(fresh: true), 2);
         if (! $payment && ! AttachPaymentSlip::opensFor($invoice)) {
-            return response()->json(['message' => $left <= 0 ? 'Платить по счёту нечего' : 'Счёт ещё не у менеджера'], 422);
+            return response()->json(['message' => $left <= 0 ? 'Счёт уже оплачен' : 'Счёт ещё не отправлен менеджеру'], 422);
         }
         // Новая заявка двигает шаг оплаты — как у менеджера и у «за менеджера» шага, сначала город подписания (25.11.2026).
         $deal = $invoice->deal;

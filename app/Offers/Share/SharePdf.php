@@ -118,7 +118,7 @@ final class SharePdf
             $tmp = $disk->path($path).'.'.getmypid().'.tmp';
             $zip = new ZipArchive;
             if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-                throw new RuntimeException('Архив не собрался');
+                throw new RuntimeException('Архив не сформировался');
             }
             $n = 0;
             foreach ($groups as $g) {

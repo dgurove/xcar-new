@@ -58,7 +58,7 @@ final class OfferEstimateController
                 $new->isNotEmpty() && $done++;
                 $created = $created->concat($new);
             } catch (ValidationException $e) {
-                $failed[] = $offer->number.': '.mb_strtolower((string) (collect($e->errors())->flatten()->first() ?? 'не вышло'));
+                $failed[] = $offer->number.': '.mb_strtolower((string) (collect($e->errors())->flatten()->first() ?? 'не отправлено'));
             }
         }
         // Менеджеру — одно уведомление на пачку (22.11.2026, владелец), одна машина — как по одной.

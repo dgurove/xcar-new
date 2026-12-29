@@ -127,7 +127,7 @@ final class MarkSoldDeal
             // Ждём один подбор — его держит шаг (`FeeGate`), счёт для этого не нужен; деньги за ТС через нас без счёта — нужен.
             $carBill = $deal->paid_in_at || ! $deal->schemeOf()->paysCar() || $deal->issuedInvoices()->where('kind', ChargeKind::Sale)->where('state', '!=', InvoiceState::Void)->exists();
             if ($managerPaid === false && $bills->isEmpty() && ! ($carBill && FeeGate::holds($deal))) {
-                throw ValidationException::withMessages(['deal' => 'Счёта менеджеру по сделке нет, долгу не на чем висеть: нужен счёт в «Деньгах» сделки или ответ «Да»']);
+                throw ValidationException::withMessages(['deal' => 'У менеджера нет счёта, поэтому долг не записать. Нужно выставить счёт в «Деньгах» сделки или выбрать «Да»']);
             }
             // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): у остальных «Да» оплачивает счёт за ТС, а
             // подбор остаётся неоплаченным, и сделка встаёт на «Оплату подбора» (25.12.2026, `FeeGate`).

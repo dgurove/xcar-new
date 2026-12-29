@@ -424,7 +424,7 @@ class TransportController
         $toast = match (true) {
             $ok === 1 && ! $failed => $one,
             count($failed) === 1 => implode(', ', array_filter([$ok ? $done.' '.$ok : null, $failed[0]])),
-            default => implode(', ', array_filter([$ok ? $done.' '.$ok : null, $failed ? 'не вышло '.count($failed) : null])),
+            default => implode(', ', array_filter([$ok ? $done.' '.$ok : null, $failed ? 'с ошибкой '.count($failed) : null])),
         };
 
         return back()->with('toast', $toast);

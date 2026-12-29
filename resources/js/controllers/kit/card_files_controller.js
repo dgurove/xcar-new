@@ -172,7 +172,7 @@ export default class extends Controller {
         this.busy(true);
         const r = await request(`${this.urlValue}/${params.id}`, { method: 'POST', body, accept: 'text/html', quiet: true });
         this.busy(false);
-        if (!r) return this.fail('Не удалилось');
+        if (!r) return this.fail('Файл не удалён');
         this.replace(await r.text());
     }
 

@@ -104,10 +104,10 @@ final class UndoAuctionTransfer
                 }
             } else {
                 if (! $manager?->canBid()) {
-                    throw ValidationException::withMessages(['manager_id' => 'Кому: менеджер']);
+                    throw ValidationException::withMessages(['manager_id' => 'Нужно выбрать менеджера']);
                 }
                 if (! $amount || $amount < 1) {
-                    throw ValidationException::withMessages(['amount' => 'Цена сделки']);
+                    throw ValidationException::withMessages(['amount' => 'Нужна цена сделки']);
                 }
                 $bid = PlaceBid::record($offer, $manager, $by, $amount, null, BidKind::Buyer);
             }

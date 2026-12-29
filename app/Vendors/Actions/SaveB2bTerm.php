@@ -39,7 +39,7 @@ final class SaveB2bTerm
             }
             $active = (bool) ($data['active'] ?? false) || (bool) ($data['first'] ?? false);
             if (! $active && ! $all->where('active', true)->reject(fn (B2bTerm $t) => $t->is($term))->count()) {
-                throw ValidationException::withMessages(['active' => 'Хоть одно условие страховая должна видеть']);
+                throw ValidationException::withMessages(['active' => 'Страховая должна видеть хотя бы одно условие']);
             }
             $term->fill([
                 'name' => trim((string) $data['name']),

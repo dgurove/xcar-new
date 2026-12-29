@@ -56,7 +56,7 @@ final class ReportDelivery
             if ($report->messages) {
                 $n += (int) ($this->check($report) !== Report::QUEUED);
             } elseif (Report::whereKey($report->id)->where('state', Report::QUEUED)->whereNull('messages')->where('updated_at', $report->updated_at)
-                ->update(['state' => Report::FAILED, 'error' => 'Отчёт не собрался, нужно повторить', 'updated_at' => now()])) {
+                ->update(['state' => Report::FAILED, 'error' => 'Отчёт не сформировался, нужно повторить', 'updated_at' => now()])) {
                 $report->user?->notify(ParkNotice::reportFailed($report->vehicle, 'отчёт не собрался, нужно повторить'));
                 $n++;
             }

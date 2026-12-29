@@ -48,7 +48,7 @@ final class NudgeSupplier
         }
         if (! $data || blank($data['to'])) {
             if ($by) {
-                throw ValidationException::withMessages(['nudge' => 'Нет адреса поставщика, написать вручную']);
+                throw ValidationException::withMessages(['nudge' => 'Нет адреса поставщика, нужно написать вручную']);
             }
             $offer->log(OfferEventType::Note, null, ['text' => 'Напоминание поставщику не ушло: нет адреса, написать вручную']);
 

@@ -205,7 +205,7 @@ final class SettleExtraAsk
             $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             $ask = ExtraAsk::open()->where('deal_id', $deal->id)->where('asks_manager', true)->latest('id')->first();
             if (! $ask || ! $deal->isActive()) {
-                throw ValidationException::withMessages(['extra' => 'Решать уже нечего']);
+                throw ValidationException::withMessages(['extra' => 'Ответ уже не нужен']);
             }
             $offer = $deal->offer->unsetRelation('positions');
             $stage = $offer->position(Track::Sale)?->stage;

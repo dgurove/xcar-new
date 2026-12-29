@@ -231,6 +231,35 @@ class RosSchemeTest extends TestCase
     }
 
     /**
+     * Счёт за подбор есть и не отправлен, а счёт за ТС не вышел: у покупателя-ИП нет адреса (29.12.2026, Tenet BKS-26-997035). Строка
+     * счёта и ошибка называют, чего не хватает; вписали адрес — счёт есть.
+     */
+    public function test_ros_names_missing_buyer_address(): void
+    {
+        $deal = $this->deal(true);
+        app(ChangeDealScheme::class)($deal, DealScheme::Ros, $this->admin);
+        \App\Billing\Party::seller(\App\Billing\Seller::Ros)->forceFill(['inn' => '9704056013', 'bik' => '044525593', 'account' => '40702810701810001836', 'bank_name' => 'Банк', 'corr_account' => '30101810200000000593'])->save();
+        $deal = $deal->fresh();
+        app(\App\Offers\Actions\UpdateDealMoney::class)($deal, $this->admin, 50000);
+        // Прежний покупатель с данными — оба счёта стоят; сменили на ИП без адреса — счёт за ТС гаснет, подбор остаётся.
+        $buyer = fn (string $phone, array $data) => app(\App\Offers\Actions\SaveDealContract::class)(DealContract::for($deal->fresh()), ['buyer_id' => 'new', 'new_buyer' => ['phone' => $phone], 'buyer' => $data], $this->admin);
+        $buyer('+7 900 555-44-32', ['kind' => 'ip', 'name' => 'Поляков Юрий Александрович', 'inn' => '771234567890', 'ogrn' => '319619600017815', 'legal_address' => 'г. Москва']);
+        $this->assertTrue($deal->fresh()->hasSaleInvoice());
+        $buyer('+7 900 555-44-33', ['kind' => 'ip', 'name' => 'Журавлев Александр Иванович', 'inn' => '616600347826', 'ogrn' => '319619600017814']);
+        $deal = $deal->fresh();
+        $this->assertFalse($deal->hasSaleInvoice());
+        $this->assertTrue($deal->hasManagerInvoice(sent: false), 'счёт за подбор есть');
+        $this->assertSame(['legal_address' => 'Адрес'], $deal->invoiceBlockers());
+        $this->actingAs($this->admin);
+        $this->assertStringContainsString('не указано: адрес', \Illuminate\Support\Facades\Blade::render('<x-deal.invoice-gaps :deal="$deal"/>', ['deal' => $deal, 'errors' => new \Illuminate\Support\ViewErrorBag]));
+        $this->post('http://'.config('xcar.hosts.crm', 'crm.xcar.localhost').'/work/deals/'.$deal->id.'/invoices/sync')
+            ->assertSessionHasErrors(['invoice' => 'Счёт не сформирован, не указано: адрес']);
+        $deal->contract->buyer->party->forceFill(['legal_address' => 'г. Ростов-на-Дону'])->save();
+        app(\App\Offers\Actions\SyncDealInvoices::class)($deal->fresh(), $this->admin);
+        $this->assertTrue($deal->fresh()->hasSaleInvoice());
+    }
+
+    /**
      * Счёт Р.О.С. шкалой «в счёт | ссылкой» прямо в шторке «Принять» (18.12.2026, Мирошников: «1360 закупочная, 1400 счёт Р.О.С., 100 по
      * ссылке — как заполнить?»): вписанный — в договор, равный умолчанию — пустым, вне предела — ошибка, как в окне денег.
      */

@@ -1275,7 +1275,7 @@ class MailController
         if ($this->scope === Scope::Offers && ! empty($data['offer'])
             && ($unchecked = CheckBuyer::letterNeedsCheck(Offer::find($data['offer']), $request->input('template')))) {
             if (! $request->boolean('buyer_ok')) {
-                return redirect($retry ?: url()->previous())->withInput()->withErrors(['body' => 'Реквизиты покупателя не проверены, нажмите «Отправить» ещё раз']);
+                return redirect($retry ?: url()->previous())->withInput()->withErrors(['body' => 'Реквизиты покупателя не проверены, нужно нажать «Отправить» ещё раз']);
             }
             CheckBuyer::mark($unchecked, $request->user());
         }
@@ -1535,7 +1535,7 @@ class MailController
         try {
             $made = $photos->make($request->file('pages'), $data['name'], $vehicle);
         } catch (Throwable $e) {
-            return response()->json(['message' => 'PDF не собрался: '.$e->getMessage()], 422);
+            return response()->json(['message' => 'PDF не сформировался: '.$e->getMessage()], 422);
         }
         $path = $store->put($made['name'], $made['pdf']);
 
@@ -1814,7 +1814,7 @@ class MailController
         }
 
         return back()->with('toast', match (true) {
-            $failed => 'Ящик не ответил, попробуйте ещё раз',
+            $failed => 'Почта не ответила, можно повторить',
             $new > 0 => 'Новых писем: '.$new,
             default => 'Новых писем нет',
         });

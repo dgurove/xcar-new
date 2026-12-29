@@ -235,7 +235,7 @@ export default class extends Controller {
             signed = await proof(this.nonce);
         } catch {
             this.verifying = false;
-            this.note('Браузер не дал ключ устройства, нужно обновить браузер', true);
+            this.note('Браузер не поддерживает вход, нужно его обновить', true);
             return;
         }
         if (code) this.note('Проверяем');

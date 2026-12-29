@@ -76,7 +76,7 @@ export default class extends Controller {
         if (!this.nonce || this.verifying) return;
         this.verifying = true;
         let signed;
-        try { signed = await proof(this.nonce); } catch { this.verifying = false; this.note('Браузер не дал ключ устройства, нужно обновить браузер', true); return; }
+        try { signed = await proof(this.nonce); } catch { this.verifying = false; this.note('Браузер не поддерживает вход, нужно его обновить', true); return; }
         // 410 и 422 — отказ словами сервера. Проверка без кода (вернулись на вкладку) — в фоне, без тоста; набранный код
         // без ответа — тостом, иначе цифры просто висели бы.
         const r = await this.post('/login/code/verify', { ...signed, ...(code ? { code } : {}) }, { quiet: !code, statuses: [410, 422] });

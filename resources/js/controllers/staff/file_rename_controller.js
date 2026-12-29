@@ -63,7 +63,7 @@ export default class extends Controller {
         try {
             const r = await request(this.urlValue, { method: 'PATCH', json: { name }, statuses: [422, 403] });
             const answer = r ? await r.json().catch(() => ({})) : null;
-            if (!r?.ok || !answer?.name) throw new Error(answer?.message || 'Не переименовалось');
+            if (!r?.ok || !answer?.name) throw new Error(answer?.message || 'Файл не переименован');
             this.nameValue = answer.name;
             // Расширение — приглушённо, как в разметке (`x-ui.file-name`).
             if (this.label) {

@@ -32,16 +32,16 @@ final class TakeExit
             }
             // Сделка через поставщика: ответ менеджера — сотрудником (`Stage::staffForManager`).
             if ($exit->actor !== $as && ! ($exit->actor === Actor::Manager && $as === Actor::Staff && Stage::staffForManager($offer->deal()->first()))) {
-                throw ValidationException::withMessages(['exit' => 'Эта кнопка не для вас']);
+                throw ValidationException::withMessages(['exit' => 'Нет доступа к этому шагу']);
             }
             if (! $exit->fits($offer->deal()->first())) {
-                throw ValidationException::withMessages(['exit' => 'Эта кнопка не для этой сделки']);
+                throw ValidationException::withMessages(['exit' => 'В этой сделке такого шага нет']);
             }
             if ($exit->acceptsBid()) {
                 throw ValidationException::withMessages(['exit' => 'Подтверждение принимают кнопкой «Принять» у самого подтверждения']);
             }
             if (! $exit->to) {
-                throw ValidationException::withMessages(['exit' => 'Кнопка никуда не ведёт']);
+                throw ValidationException::withMessages(['exit' => 'Следующий шаг не настроен']);
             }
 
             // «Оплата получена» шага подбора — только когда подбор и правда оплачен (25.12.2026, `Billing\FeeGate`); человек, что его

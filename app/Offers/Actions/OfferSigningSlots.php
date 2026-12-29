@@ -25,7 +25,7 @@ final class OfferSigningSlots
             try {
                 return Carbon::parse($s);
             } catch (\Throwable) {
-                throw ValidationException::withMessages(['slots' => 'Не разобрать время: '.$s]);
+                throw ValidationException::withMessages(['slots' => 'Время не распознано: '.$s]);
             }
         })->filter(fn (Carbon $c) => $c->isFuture())->unique(fn (Carbon $c) => $c->format('Y-m-d H:i'))->sort()->values();
         if ($times->isEmpty()) {

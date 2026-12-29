@@ -21,7 +21,7 @@ final class ApplyPreset
     public function __invoke(Workflow $workflow, Preset $preset): void
     {
         if ($preset->track() !== $workflow->track) {
-            throw ValidationException::withMessages(['workflow' => 'Заготовка с другой ветки']);
+            throw ValidationException::withMessages(['workflow' => 'Этот шаблон для другого маршрута']);
         }
         if ($workflow->stages()->exists()) {
             throw ValidationException::withMessages(['workflow' => 'Маршрут уже заполнен']);

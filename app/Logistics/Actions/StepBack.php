@@ -115,7 +115,7 @@ final class StepBack
                 throw ValidationException::withMessages(['transport' => 'Отменять нечего']);
             }
             if (! self::allowed($t, $by, $step)) {
-                throw ValidationException::withMessages(['transport' => $step === 'delivered' ? '«Привёз» отменяет админ' : 'Этот шаг отменить не можете']);
+                throw ValidationException::withMessages(['transport' => $step === 'delivered' ? '«Привёз» может отменить только админ' : 'Нет доступа к отмене этого шага']);
             }
             $since = $t->picked_at;
             match ($step) {

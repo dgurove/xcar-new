@@ -30,7 +30,7 @@ final class AnswerRequirement
                 throw ValidationException::withMessages(['exit' => 'Ответ уже не нужен']);
             }
             if ($exit->stage_id !== $requirement->stage_id || $exit->actor !== Actor::Manager) {
-                throw ValidationException::withMessages(['exit' => 'Эта кнопка не отсюда']);
+                throw ValidationException::withMessages(['exit' => 'Шаг уже другой, нужно обновить страницу']);
             }
 
             // «Оплатил, документ приложен» — с городом подписания (25.11.2026, `Deal::signingCityGap`).

@@ -1571,7 +1571,7 @@ class Deal extends Model implements HasMedia
      * Почему этапу оплаты нечем платить: `buyer` — ПРАЙМ, а менеджер ещё не указал, кому счёт (ход его); `price` —
      * гаражной Совкомбанка не названа цена продажи (ход его); `commission` — ей не назначено вознаграждение (ход наш);
      * `share` — гаражной не вписана наша доля (ход наш); `passport` — у покупателя-физлица нет паспорта со сканом (ход
-     * менеджера); `invoice` — счёт не встал сам, выставить руками. Есть счёт — null.
+     * менеджера); `invoice` — счёт не сформировался сам, выставить руками. Есть счёт — null.
      */
     public function invoiceGap(): ?string
     {
@@ -1585,6 +1585,15 @@ class Deal extends Model implements HasMedia
             return $this->rewardBlocks() ? 'commission' : 'send';
         }
 
+        return $this->saleGap();
+    }
+
+    /**
+     * Почему нет счёта за ТС, что бы ни было с остальными счетами (29.12.2026, Tenet BKS-26-997035: у нового покупателя-ИП не было
+     * адреса, а неотправленный счёт за подбор давал `send`, и строка счёта молчала, чего не хватает).
+     */
+    private function saleGap(): string
+    {
         return match (true) {
             // Гаражная Совкомбанка: цену продажи и покупателя называет менеджер («Продаю»), вознаграждение — мы.
             $this->namesBuyer() && $this->amount === null => 'price',
@@ -1704,7 +1713,7 @@ class Deal extends Model implements HasMedia
      */
     public function invoiceBlockers(): array
     {
-        return match ($this->invoiceGap()) {
+        return match ($this->hasSaleInvoice() ? null : $this->saleGap()) {
             'passport', 'unread', 'files' => $this->invoiceGaps(),
             'buyer' => ['buyer' => 'Покупатель'],
             'price' => ['price' => 'Цена продажи'],

@@ -18,7 +18,7 @@
     $words = mb_strtolower(implode(', ', $blockers));
     // Паспорт приложен — так и сказать, и показать скан, чтобы вписать по нему (18.11.2026, владелец: «если паспорт приложен, надо
     // писать, что он приложен»; «не „нет прописки“, а „прописка не распозналась“»).
-    $unread = $deal->invoiceGap() === 'unread';
+    $unread = $fields && $deal->invoiceUnread();
     $reading = ! $unread && $party?->scanState() === 'reading';
     $lead = $unread ? 'паспорт приложен, не распознано: ' : ($reading ? 'паспорт распознаётся, пока нет: ' : 'не указано: ');
     // Цены продажи или вознаграждения нет — форма цены (`x-deal.money-sheet`); данных договору не хватает — строка в шторку данных.
@@ -37,7 +37,7 @@
         </span>
         <x-ui.chevron/>
     </button>
-    <x-ui.sheet :id="$id" title="Счёт невозможно сформировать" :open="$errors->hasAny(['buyer.*']) && old('_sheet') === $id">
+    <x-ui.sheet :id="$id" :title="$blockers ? 'Счёт невозможно сформировать' : 'Счёт за ТС'" :open="$errors->hasAny(['buyer.*']) && old('_sheet') === $id">
         @if ($blockers)
             <p class="mb-3 text-ink-muted">{{ \Illuminate\Support\Str::ucfirst($lead) }}{{ $words }}</p>
             @if ($scanPdf)
@@ -45,8 +45,6 @@
                     <x-ui.doc :doc="$scanPdf" class="row"><x-ui.file-icon name="skan.pdf"/><span class="min-w-0 flex-1">Скан паспорта</span><x-ui.chevron/></x-ui.doc>
                 </div>
             @endif
-        @else
-            <p class="mb-3 text-ink-muted">Счёт не встал сам</p>
         @endif
         @if ($fields && $canEdit)
             {{-- Вид покупателя — сегментом, поля счёта своего вида (18.11.2026, владелец: «тут же должно быть указание типа покупателя,

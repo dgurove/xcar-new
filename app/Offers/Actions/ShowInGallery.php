@@ -47,7 +47,7 @@ final class ShowInGallery
     public function extend(Offer $offer, \Illuminate\Support\Carbon $until, User $by): Offer
     {
         if (! $offer->isGallery()) {
-            throw ValidationException::withMessages(['until' => 'Машина уже не в галерее']);
+            throw ValidationException::withMessages(['until' => 'ТС уже не в галерее']);
         }
         if ($until->lte(now()) || $until->gt(now()->addDays(30))) {
             throw ValidationException::withMessages(['until' => 'Срок должен быть в будущем и не дальше 30 дней']);

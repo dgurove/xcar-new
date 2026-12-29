@@ -43,7 +43,7 @@ final class AnswerLetter
         $answer = LetterAnswer::for($offer, $letter, $topic);
         $attached = $files ? $answer?->attach($this->outbox, $files) : [];
         if ($attached === null) {
-            throw ValidationException::withMessages(['answer' => 'Документ не собрался, приложить его в письме']);
+            throw ValidationException::withMessages(['answer' => 'Документ не сформировался, нужно приложить его в письме']);
         }
         // Галку сняли, а текст остался готовый — «Паспорт во вложении» без паспорта (27.12.2026).
         if ($attached === [] && $answer?->files && preg_match('/во\s+вложени/iu', $text)) {
@@ -57,7 +57,7 @@ final class AnswerLetter
             }
             $data = $this->composer->reply($letter->load(['account.replyAccount', 'addresses', 'thread.vendor']));
             if (blank($data['to'])) {
-                throw ValidationException::withMessages(['answer' => 'Нет адреса поставщика, написать вручную']);
+                throw ValidationException::withMessages(['answer' => 'Нет адреса поставщика, нужно написать вручную']);
             }
             $message = $this->composer->create($account, ['body' => Template::html($text), 'files' => $attached] + $data, $letter, $by, dispatch: false);
             DB::afterCommit(fn () => $this->composer->dispatch($message));

@@ -23,14 +23,14 @@ final class MoveCar
         }
         if ($by->garageStaff()) {
             if (! $car->state->isWorking() || ! $to->isWorking() || $car->isFrozen()) {
-                throw ValidationException::withMessages(['car' => 'С этапа «'.$car->state->label().'» на «'.$to->label().'» так не перевести']);
+                throw ValidationException::withMessages(['car' => 'С этапа «'.$car->state->label().'» на «'.$to->label().'» перевести нельзя']);
             }
         } else {
             if ($car->manager_id !== $by->id) {
                 throw ValidationException::withMessages(['car' => 'Это чужое ТС']);
             }
             if (($car->state->advance()[0] ?? null) !== $to) {
-                throw ValidationException::withMessages(['car' => 'С этапа «'.$car->state->label().'» кнопкой дальше не уйти']);
+                throw ValidationException::withMessages(['car' => 'С этапа «'.$car->state->label().'» на «'.$to->label().'» перевести нельзя']);
             }
         }
         // «Готова» без открытой сделки — сразу в продажу: ждать нечего.
@@ -38,7 +38,7 @@ final class MoveCar
             $to = CarState::Selling;
         }
         if ($to === CarState::Selling && $car->papersPending()) {
-            throw ValidationException::withMessages(['car' => 'Сначала закроем документы со страховой: в продажу ТС встанет сама']);
+            throw ValidationException::withMessages(['car' => 'Документы со страховой ещё не закрыты. После этого ТС попадёт в продажу автоматически']);
         }
         $car->moveTo($to, by: $by);
         GarageChanged::dispatch($car);

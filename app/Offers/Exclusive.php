@@ -50,7 +50,7 @@ final class Exclusive
         }
         // Оценивали несколько, эксклюзив не решён (24.11.2026): галерея показала бы машину всем, решить можно только при выставлении.
         if (($open = self::undecided($offer))->isNotEmpty()) {
-            throw ValidationException::withMessages(['state' => 'Оценили '.self::who($open).', эксклюзив за оценку не решён: в галерею нельзя, выставьте в продажу с выбором']);
+            throw ValidationException::withMessages(['state' => 'Оценили '.self::who($open).', эксклюзив за оценку ещё не решён. В галерею пока нельзя, нужно выставить в продажу и выбрать, кому показать']);
         }
     }
 

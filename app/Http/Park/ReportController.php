@@ -157,7 +157,7 @@ class ReportController
                 ->withCustomProperties(array_filter(['report_doc' => $kind?->value, 'stage' => $stage, 'source' => 'app', 'title' => $made['name'], 'label' => $made['label'], 'pages' => $made['pages']]))
                 ->toMediaCollection('papers');
         } catch (Throwable $e) {
-            return response()->json(['message' => 'PDF не собрался: '.$e->getMessage()], 422);
+            return response()->json(['message' => 'PDF не сформировался: '.$e->getMessage()], 422);
         }
 
         return response()->json(['id' => $m->id, 'name' => $made['name'], 'label' => $made['label'], 'pages' => $made['pages']] + ($stage

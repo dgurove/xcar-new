@@ -23,7 +23,7 @@ final class AddCost
         }
         $staff = $by->garageStaff();
         if (! $staff && ! $car->state->isWorking()) {
-            throw ValidationException::withMessages(['amount' => 'Расходы вносят, когда ТС у вас']);
+            throw ValidationException::withMessages(['amount' => 'Расходы можно внести, когда ТС в гараже']);
         }
         // Кто платил — сотрудник выбирает сам, отметки по умолчанию нет (04.12.2026: «Мы» стояло само, и расход менеджера с его
         // слов уходил в наши — ему в расчёте не возвращался). Без менеджера у машины — только мы.

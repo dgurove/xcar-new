@@ -77,7 +77,7 @@ class TelegramChatController
         $message = $this->manual($chat, $seq);
         $text = trim((string) $this->guarded(fn () => $request->validate(['text' => ['required', 'string', 'max:4000']]))['text']);
         if (! $send->edit($message, $text)) {
-            throw new HttpResponseException(response()->json(['message' => 'Telegram не дал изменить'], 422));
+            throw new HttpResponseException(response()->json(['message' => 'Изменить сообщение в Telegram не получилось'], 422));
         }
 
         return $this->message($chat, $seq);
@@ -90,7 +90,7 @@ class TelegramChatController
         try {
             $send->delete($message);
         } catch (Throwable) {
-            throw new HttpResponseException(response()->json(['message' => 'Telegram не дал удалить'], 422));
+            throw new HttpResponseException(response()->json(['message' => 'Удалить сообщение в Telegram не получилось'], 422));
         }
 
         return $this->message($chat, $seq);

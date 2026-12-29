@@ -412,7 +412,7 @@ class DealController
                 return redirect($deal->href().'#money')->with('toast', $gap);
             }
             if (! $files = PaymentProofController::chatFiles($message)) {
-                return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, нужно приложить его на шаге');
+                return $this->back($request, $deal)->with('toast', 'Файл не найден, нужно приложить его на шаге');
             }
             $doc = app(PhotosPdf::class)->upload($files, 'Документ об оплате', $deal->offer->title());
             app(AttachPaymentSlip::class)->put($bill, $me, $doc['file']);
@@ -420,7 +420,7 @@ class DealController
             return $this->back($request, $deal->refresh())->with('toast', 'Документ об оплате приложен');
         }
         if ($attach($requirement, $message) === 0) {
-            return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, нужно приложить его на шаге');
+            return $this->back($request, $deal)->with('toast', 'Файл не найден, нужно приложить его на шаге');
         }
         $move = $requirement->stage?->isPayStep() ? $deal->proofMove($requirement->stage) : $deal->soleMove($requirement->stage);
         if (! $move) {

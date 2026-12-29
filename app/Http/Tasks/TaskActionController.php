@@ -58,7 +58,7 @@ final class TaskActionController
         }
         $left = count(array_unique($data['on'])) - $sent;
 
-        return back()->with($sent ? 'toast' : 'toast-danger', $sent ? 'Ответы отправляются: '.$sent.($left ? ', не ушло: '.$left : '') : 'Отвечать уже не на что');
+        return back()->with($sent ? 'toast' : 'toast-danger', $sent ? 'Ответы отправляются: '.$sent.($left ? ', не отправлено: '.$left : '') : 'Ответы не отправлены: на письма уже ответили или у поставщика нет адреса');
     }
 
     public function pass(Request $request, Task $task, PassTask $pass)

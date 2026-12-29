@@ -24,7 +24,7 @@ final class AnswerParallel
         $deal = $requirement->deal;
         $stage = $requirement->stage;
         if (! Parallels::exits($deal, $stage)->contains(fn (Outcome $e) => $e->id === $exit->id)) {
-            throw ValidationException::withMessages(['exit' => 'Эта кнопка не для этой сделки']);
+            throw ValidationException::withMessages(['exit' => 'В этой сделке такого шага нет']);
         }
         $requirement->update(['done_at' => now(), 'answer' => ['exit' => $exit->label, 'fields' => $answer]]);
         $offer = $deal->offer;

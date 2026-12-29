@@ -1919,7 +1919,7 @@ class OfferController
         $back = back(fallback: '/offers?preset=priced');
 
         return $failed
-            ? $back->with('toast-danger', ($toast ? $toast.'. ' : '').'Не вышли '.count($failed).': '.implode('; ', array_slice($failed, 0, 3)))
+            ? $back->with('toast-danger', ($toast ? $toast.'. ' : '').'Не опубликовано '.count($failed).': '.implode('; ', array_slice($failed, 0, 3)))
             : $back->with('toast', $toast);
     }
 
@@ -1992,7 +1992,7 @@ class OfferController
                 $return($offer, $request->user(), [], self::termClose($offer, $data['term']));
                 $done++;
             } catch (ValidationException $e) {
-                $failed[] = $offer->number.': '.mb_strtolower(collect($e->errors())->flatten()->first() ?? 'не вышло');
+                $failed[] = $offer->number.': '.mb_strtolower(collect($e->errors())->flatten()->first() ?? 'ошибка');
             }
         }
 
@@ -2008,7 +2008,7 @@ class OfferController
                 $change($offer, OfferState::Archived, $request->user());
                 $done++;
             } catch (ValidationException $e) {
-                $failed[] = $offer->number.': '.mb_strtolower(collect($e->errors())->flatten()->first() ?? 'не вышло');
+                $failed[] = $offer->number.': '.mb_strtolower(collect($e->errors())->flatten()->first() ?? 'ошибка');
             }
         }
 
@@ -2021,10 +2021,10 @@ class OfferController
         return self::scopeFor('done', Offer::inCrm($request->user())->whereIn('offers.number', $numbers))->get();
     }
 
-    /** «В продаже: 12», «В архиве: 3, не вышло 2 — 2610…: нет фото». */
+    /** «В продаже: 12», «В архиве: 3, с ошибкой 2 — 2610…: нет фото». */
     private static function manyToast(string $what, int $done, array $failed): string
     {
-        return $what.': '.$done.($failed ? ', не вышло '.count($failed).' ('.implode('; ', array_slice($failed, 0, 3)).(count($failed) > 3 ? '…' : '').')' : '');
+        return $what.': '.$done.($failed ? ', с ошибкой '.count($failed).' ('.implode('; ', array_slice($failed, 0, 3)).(count($failed) > 3 ? '…' : '').')' : '');
     }
 
     /** Срок в галерее — карандаш карточки «Галерея» (05.12.2026, `ShowInGallery::extend`). */

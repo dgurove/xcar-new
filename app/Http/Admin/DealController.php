@@ -481,7 +481,7 @@ class DealController
         $toast = DB::transaction(function () use ($request, $deal, $update) {
             $locked = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             if ($request->filled('money_sig') && $request->input('money_sig') !== $locked->moneySig()) {
-                throw ValidationException::withMessages(['stale' => 'Деньги сделки уже поменяли, пока окно было открыто. Проверь и сохрани ещё раз']);
+                throw ValidationException::withMessages(['stale' => 'Деньги сделки изменились, пока окно было открыто. Нужно проверить и сохранить ещё раз']);
             }
             // Финал новой цены (28.12.2026, `PriceTalk`): сумма — та, на которой сошлись, а не из формы; деньги и цена — одной записью.
             $talk = $request->filled('talk') ? app(TalkPrice::class)->settling($locked, $request) : null;

@@ -706,7 +706,7 @@ class UserController
         ], ['login.regex' => 'Логин латиницей, от трёх знаков: буквы, цифры, точка']);
         $data += ['phone' => null, 'email' => null, 'login' => null];
         if (! $loose && ! $data['phone'] && ! $data['email'] && ! $data['login']) {
-            throw ValidationException::withMessages(['phone' => 'Нужен телефон, почта или логин: чем-то человек должен входить']);
+            throw ValidationException::withMessages(['phone' => 'Для входа нужен телефон, почта или логин']);
         }
 
         return ['first_name' => trim($data['first_name']), 'last_name' => trim((string) $data['last_name']), 'email' => $data['email'] ?: null,

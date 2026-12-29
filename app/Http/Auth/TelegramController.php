@@ -92,7 +92,7 @@ class TelegramController
         // По факту (19.11.2026): не ушло — так и сказать, а не «Отправили».
         $sent = $channel->send($request->user(), new TestNotice);
 
-        return $sent->status === 'sent' ? back()->with('toast', 'Отправили в Telegram') : back()->with('toast-danger', 'В Telegram не ушло');
+        return $sent->status === 'sent' ? back()->with('toast', 'Отправили в Telegram') : back()->with('toast-danger', 'Сообщение в Telegram не отправилось');
     }
 
     public function destroy(Request $request, UnlinkChat $unlink)

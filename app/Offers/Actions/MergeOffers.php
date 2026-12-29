@@ -62,7 +62,7 @@ final class MergeOffers
     public static function guard(Offer $keep, Offer $drop): void
     {
         if (Deal::where('offer_id', $keep->id)->active()->exists() && Deal::where('offer_id', $drop->id)->active()->exists()) {
-            throw ValidationException::withMessages(['offer' => 'Сделка идёт у обоих, объединять руками']);
+            throw ValidationException::withMessages(['offer' => 'По обоим предложениям идут сделки, сначала одну нужно отменить']);
         }
     }
 

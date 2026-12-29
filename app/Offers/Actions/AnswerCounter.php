@@ -77,7 +77,7 @@ final class AnswerCounter
             try {
                 app(Give::class)(Giving::bid($bid, scheme: DealScheme::resolve($offer, null), loss: true), $bid->counterBy ?? $staff ?? $manager);
             } catch (ValidationException $e) {
-                $stuck = collect($e->errors())->flatten()->first() ?: 'не вышло';
+                $stuck = collect($e->errors())->flatten()->first() ?: 'автоматически не получилось';
             }
         });
 

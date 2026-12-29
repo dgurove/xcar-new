@@ -62,7 +62,7 @@ final class AttachPaymentSlip
         }
         $left = round($invoice->remaining() - $invoice->claimed(fresh: true), 2);
         if ($left <= 0) {
-            throw ValidationException::withMessages(['payment_proof' => 'Платить по счёту нечего']);
+            throw ValidationException::withMessages(['payment_proof' => 'Счёт уже оплачен']);
         }
         $payment = app(ClaimPayment::class)($invoice, $by, $left, now(), $doc);
         $deal = $invoice->deal;

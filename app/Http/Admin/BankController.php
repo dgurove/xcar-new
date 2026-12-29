@@ -120,7 +120,7 @@ class BankController
                 ? Deal::where('offer_id', $offer->id)->held()->latest('id')->first()
                 : (CarMatch::of($text)['deal'] ?? null);
             if (! $deal) {
-                throw ValidationException::withMessages(['car' => 'Сделки с такой машиной не нашлось']);
+                throw ValidationException::withMessages(['car' => 'Сделка с таким ТС не найдена']);
             }
         }
         $was = $transaction->deal_id;

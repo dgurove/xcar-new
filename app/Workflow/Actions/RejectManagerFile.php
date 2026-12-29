@@ -41,7 +41,7 @@ final class RejectManagerFile
         abort_unless($req || $contract, 404);
         $position = $offer->position(Track::Sale);
         if ($req && $req->done_at && $req->stage_id !== $position?->stage_id && $req->stage?->isPayStep() && $position?->letterStatus() === 'sent') {
-            throw ValidationException::withMessages(['file' => 'Документ уже ушёл поставщику письмом, написать ему вручную']);
+            throw ValidationException::withMessages(['file' => 'Документ уже отправлен поставщику, нужно написать ему вручную']);
         }
 
         DB::transaction(function () use ($deal, $media, $req, $contract, $reason, $by, $offer, $name, $position) {

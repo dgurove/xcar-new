@@ -49,7 +49,7 @@ final class SetRoute
     public function __invoke(Transport $t, array $data, User $by): Transport
     {
         if (! $t->isHandledBy($by)) {
-            throw ValidationException::withMessages(['destination' => 'Задача не у вас']);
+            throw ValidationException::withMessages(['destination' => 'Эту задачу ведёт другой логист']);
         }
         if (! $t->isOpen() || $t->state === TransportState::Delivered) {
             throw ValidationException::withMessages(['destination' => 'ТС уже привезли']);
