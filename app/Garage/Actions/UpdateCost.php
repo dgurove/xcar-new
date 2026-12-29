@@ -20,6 +20,9 @@ final class UpdateCost
         if ($payer === Payer::Manager && ! $cost->car->manager_id) {
             $payer = Payer::Xcar;
         }
+        if ($payer === Payer::Manager && ! $cost->isSupplier()) {
+            $cost->car->guardHolderCost($by, (float) $data['amount'] - ($cost->payer === Payer::Manager ? (float) $cost->amount : 0));
+        }
         $cost->update(['title' => $data['title'], 'amount' => $data['amount'], 'spent_at' => $data['spent_at'] ?? $cost->spent_at, 'payer' => $payer]);
         $cost->car->log($by, ['do' => 'cost_edit', 'title' => $cost->title, 'amount' => $cost->amount, 'payer' => $payer->value]);
         Car::resyncHolder($cost->car->fresh(), $by);

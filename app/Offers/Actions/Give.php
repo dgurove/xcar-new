@@ -74,7 +74,7 @@ final class Give
             $manager = $bid ? ($bid->isOurs() ? null : $bid->user) : $g->manager;
             $garage = $bid ? $bid->isGarage() : $g->garage;
             $this->check($offer, $manager, $garage, $bid ? $bid->amount : $g->amount, $bid !== null);
-            $this->checkBuyer($offer, $manager, $garage);
+            $this->checkBuyer($offer, $manager, $garage, $g->buyerPrice ?? $g->cost ?? $bid?->frozenCost() ?? $offer->floor_price);
 
             $bid ??= $manager ? PlaceBid::record($offer, $manager, $by, $garage ? null : $g->amount, null, $garage ? BidKind::Garage : BidKind::Buyer) : null;
             // Закупочная менеджера — какой она была, когда он подтверждал (15.10.2026), или вписанная админом при принятии
@@ -130,11 +130,16 @@ final class Give
             // Прежнюю только что отменили («Менеджер отказался», приняли резерв) — та же продажа, берём у неё.
             $prior = $previous ?? CarryDeal::prior($offer);
             $carried = $prior && app(CarryDeal::class)($prior, $deal);
+            // «Изменить гараж» тому же менеджеру — его строка гаража с расходами переходит к новой сделке (25.11.2026: `ReserveCar` сносил
+            // ждущую строку, расходы уходили каскадом; уже у менеджера — встала бы вторая строка).
+            $kept = $same ? Car::where('offer_id', $offer->id)->where('deal_id', $previous->id)->first() : null;
+            // «Отдаём за»: пустое поле уже названную тому же держателю не стирает (29.12.2026), как в «Передать…».
+            $buyerPrice = $garage && $manager?->holdsAsBuyer() ? $g->buyerPrice ?? $kept?->buyer_price : null;
             $offer->log(OfferEventType::BidAccepted, $by, array_filter(['bid_id' => $bid?->id, 'amount' => $deal->amount, 'commission' => $deal->commission,
                 'garage' => $deal->garage_payer?->value, 'later' => $deal->buyer_later ?: null, 'manager' => $bid ? null : $manager?->id,
                 'scheme' => $deal->scheme->value, 'dkp' => $deal->ownerPrice(), 'share' => $deal->share,
                 'cost' => $g->cost !== null && $bid && $g->cost !== $bid->frozenCost() ? [$bid->frozenCost(), $g->cost] : null,
-                'buyer_price' => $garage && $manager?->holdsAsBuyer() ? $g->buyerPrice : null,
+                'buyer_price' => $buyerPrice,
                 'holder_buyer' => ($garage && $manager?->holdsAsBuyer()) ?: null], fn ($v) => $v !== null));
             $this->carPrice($deal, $g, $by);
             $deal->setRelation('offer', $offer);
@@ -143,14 +148,11 @@ final class Give
             if ($deal->isDirect()) {
                 DealContract::for($deal);
             }
-            // «Изменить гараж» тому же менеджеру — его строка гаража с расходами переходит к новой сделке (25.11.2026: `ReserveCar` сносил
-            // ждущую строку, расходы уходили каскадом; уже у менеджера — встала бы вторая строка).
-            $kept = $same ? Car::where('offer_id', $offer->id)->where('deal_id', $previous->id)->first() : null;
             if ($kept) {
-                $kept->update(['deal_id' => $deal->id] + ($manager?->holdsAsBuyer() ? ['buyer_price' => $g->buyerPrice] : []));
+                $kept->update(['deal_id' => $deal->id, 'buyer_price' => $buyerPrice]);
                 GarageChanged::dispatch($kept);
             } elseif ($garage) {
-                ($this->reserve)($deal, $by, $manager?->holdsAsBuyer() ? $g->buyerPrice : null);
+                ($this->reserve)($deal, $by, $buyerPrice);
             }
 
             $offer = $previous && $offer->state === OfferState::Sold ? $this->handOver($offer, $previous, $deal, $by) : $this->enterDeal($offer, $deal, $by);
@@ -276,8 +278,9 @@ final class Give
     /**
      * Покупателю в гараж (20.10.2026): только где поставщику платим мы — и супер-покупателю, что сам нажал «В гараж». Цена
      * («Отдаём за») не обязательна (29.12.2026, владелец: «зачастую неизвестна, пока не нашли покупателя»): назовут потом (`SetBuyerPrice`).
+     * `$floor` — она или закупочная: ни того ни другого — предела цены у держателя не было бы вовсе (`Car::holderFloor`).
      */
-    private function checkBuyer(Offer $offer, ?User $holder, bool $garage): void
+    private function checkBuyer(Offer $offer, ?User $holder, bool $garage, ?int $floor): void
     {
         if (! $garage || ! $holder?->holdsAsBuyer()) {
             return;
@@ -287,6 +290,9 @@ final class Give
         }
         if (! $offer->garageToBuyer()) {
             throw ValidationException::withMessages(['give' => 'У этого поставщика покупателю в гараж не отдать: платить поставщику некому']);
+        }
+        if (! $floor) {
+            throw ValidationException::withMessages(['buyer_price' => 'Закупочной нет, нужно «Отдаём за»']);
         }
     }
 

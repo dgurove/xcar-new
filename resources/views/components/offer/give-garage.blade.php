@@ -41,7 +41,7 @@
     @if ($toBuyer || $buyerBid)
         @php $priceKey = $buyerBid ? 'manager' : 'buyer'; @endphp
         <div class="flex flex-col gap-3" data-reveal-target="pane" data-reveal-key="{{ $priceKey }}" @if ($whom !== $priceKey) hidden @endif>
-            <x-offer.give-price :offer="$offer" :cost="$bid?->frozenCost()" :id="$prefix.'-garage-buyer-price'"/>
+            <x-offer.give-price :offer="$offer" :cost="$offer->floor_price ?: $bid?->frozenCost()" :id="$prefix.'-garage-buyer-price'" :sheet="$prefix"/>
         </div>
     @endif
     {{-- Где ТС и кто везёт — один кусок на оба сценария: «Себе» — «Уже у нас» и без «Везёт» (только логистика), CSS по

@@ -88,7 +88,7 @@ class GiveController
             ? ['pickup' => $data['pickup'] ?? 'later', 'where' => $data['where'] ?? 'owner', 'at' => isset($data['arrived_at']) ? Carbon::parse($data['arrived_at']) : null]
             : null;
         // Кто платит поставщику — не спрашиваем (03.12.2026): правилом `Offer::garagePayerFor` в `HandOverGarage`.
-        $hand($car, $to, $data['buyer_price'] ?? null, $request->user(), $carry, $data['note'] ?? null);
+        $hand($car, $to, $data['buyer_price'] ?? null, $request->user(), $carry, $data['note'] ?? null, $request->boolean('low_ok'));
         if ($same) {
             return back()->with('toast', 'Условия гаража изменены');
         }

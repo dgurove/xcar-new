@@ -83,19 +83,41 @@ final class RestoreDeclined
     /**
      * Гаражная: строку гаража отказ снял (`CancelDeal` — ждущую без расходов), без неё машины нет в «Гараже» менеджера
      * (04.12.2026: сделка 345 Романа Мирошникова шла с 30.11 без машины в гараже). Встаёт снова «Ждёт машину»
-     * (`ReserveCar`; покупателю с гаражом — его прежняя цена из «Истории» последнего принятия, не называли — без неё), вывоз снова везёт к нему.
+     * (`ReserveCar`; покупателю с гаражом — его прежняя «Отдаём за» из «Истории», `heldFor`), вывоз снова везёт к нему.
      */
     public function garage(Deal $deal, Offer $offer, ?User $by): void
     {
         if (! $deal->isGarage() || ! $deal->buyer_id || GarageCar::where('offer_id', $offer->id)->exists()) {
             return;
         }
-        $price = $deal->buyer?->holdsAsBuyer() ? OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::BidAccepted->value)
-            ->where(fn ($q) => $q->whereNotNull('payload->buyer_price')->orWhereNotNull('payload->holder_buyer'))->latest('id')->value('payload->buyer_price') : null;
-        app(ReserveCar::class)($deal, $by, $price !== null ? (int) $price : null);
+        app(ReserveCar::class)($deal, $by, $deal->buyer?->holdsAsBuyer() ? $this->heldFor($offer) : null);
         $open = Transport::openFor($offer);
         if ($open && ! $open->taken() && $open->destination === null) {
             $open->update(['destination' => Point::Keeper]);
         }
+    }
+
+    /**
+     * «Отдаём за» последнего держателя из «Истории» (29.12.2026): правка цены, «Передать…» или само принятие, смотря что было последним.
+     * Не называли — null. Значение берём из записи: `value('payload->…')` у модели всегда null, и цена терялась.
+     */
+    private function heldFor(Offer $offer): ?int
+    {
+        $events = OfferEvent::where('offer_id', $offer->id)->whereNull('purchase_car_id')
+            ->whereIn('type', [OfferEventType::BidAccepted->value, OfferEventType::Garage->value])->latest('id')->get();
+        foreach ($events as $event) {
+            $p = $event->payload ?? [];
+            $price = match (true) {
+                $event->type === OfferEventType::BidAccepted => $p['buyer_price'] ?? false,
+                ($p['do'] ?? null) === 'buyer_price' => $p['amount'] ?? false,
+                ($p['do'] ?? null) === 'holder' && isset($p['to']) => $p['price'] ?? false,
+                default => null,
+            };
+            if ($price !== null) {
+                return $price === false ? null : (int) $price;
+            }
+        }
+
+        return null;
     }
 }

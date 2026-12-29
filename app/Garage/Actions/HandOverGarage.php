@@ -107,9 +107,9 @@ final class HandOverGarage
      * @param  array{pickup?: ?string, where?: ?string, at?: ?Carbon}|null  $carry  вывоз из шторки (03.12.2026):
      *                                                                              без него — прежний `carrier()`
      */
-    public function __invoke(Car $car, ?User $to, ?int $buyerPrice, User $by, ?array $carry = null, ?string $note = null): Car
+    public function __invoke(Car $car, ?User $to, ?int $buyerPrice, User $by, ?array $carry = null, ?string $note = null, bool $lowOk = false): Car
     {
-        return DB::transaction(function () use ($car, $to, $buyerPrice, $by, $carry, $note) {
+        return DB::transaction(function () use ($car, $to, $buyerPrice, $by, $carry, $note, $lowOk) {
             $car = Car::whereKey($car->id)->lockForUpdate()->with(['manager', 'offer.vendor'])->firstOrFail();
             $deal = Deal::whereKey($car->deal_id)->lockForUpdate()->first();
             $car->setRelation('deal', $deal);
@@ -144,6 +144,10 @@ final class HandOverGarage
             if (! $same || (! $priced && $payer === $deal->garage_payer && $later === (bool) $deal->buyer_later && $keepShare === $deal->share && ! $this->carryChanges($offer, $to, $carry))) {
                 $this->check($car, $to);
             }
+            // Закупочной у сделки нет — без «Отдаём за» держателю не было бы предела цены вовсе (29.12.2026, `Car::holderFloor`).
+            if (! $same && $to?->holdsAsBuyer() && ! $buyerPrice && ! $deal->supplierCost()) {
+                throw ValidationException::withMessages(['buyer_price' => 'Закупочной нет, нужно «Отдаём за»']);
+            }
 
             // Счёт прежнему покупателю с гаражом, за который не платили, — аннулируется: ТС больше не его.
             if (! $same && $car->forBuyer() && ($old = $car->holderInvoice()) && ! $car->buyerHasPaid()) {
@@ -161,7 +165,7 @@ final class HandOverGarage
                 $car->update(['manager_id' => $to?->id, 'buyer_price' => $to?->holdsAsBuyer() ? $buyerPrice : null]);
             }
             if ($priced) {
-                app(SetBuyerPrice::class)($car, $buyerPrice, $by);
+                app(SetBuyerPrice::class)($car, $buyerPrice, $by, $lowOk);
             }
             $carry === null ? $this->carrier($offer, $from, $to, $by) : $this->carry($offer, $from, $to, $carry, $by);
             $note = $to ? (trim((string) $note) ?: null) : null;

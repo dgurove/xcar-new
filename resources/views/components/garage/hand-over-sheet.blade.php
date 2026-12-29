@@ -56,7 +56,7 @@
                             :none="$car->manager_id ? 'Себе' : null" none-holder="self" :none-chosen="$whom === 'self'" :value="old('manager_id', $keep?->id)"/>
                         @if ($toBuyer)
                             <div class="contents" data-reveal-target="pane" data-reveal-key="buyer" @if ($whom !== 'buyer') hidden @endif>
-                                <x-offer.give-price :offer="$offer" :cost="$car->deal?->cost" :value="$car->buyer_price" :id="$id.'-price'"/>
+                                <x-offer.give-price :offer="$offer" :cost="$car->deal?->supplierCost()" :value="$car->buyer_price" :id="$id.'-price'" :sheet="$id"/>
                             </div>
                         @endif
                         @if ($carries)
@@ -81,7 +81,7 @@
                             </div>
                         @endif
                         <div class="hand-note">
-                            <x-ui.field name="note" :id="$id.'-note'" label="Сообщение" type="textarea" placeholder="Необязательно, уйдёт в чат машины" :value="old('note')" rows="2"/>
+                            <x-ui.field name="note" :id="$id.'-note'" label="Сообщение" type="textarea" placeholder="Необязательно, уйдёт в чат по ТС" :value="old('note')" rows="2"/>
                         </div>
                     </div>
                     @if ($effects)

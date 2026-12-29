@@ -147,7 +147,7 @@
         <x-ui.sheet id="buyer-price-{{ $n }}" title="Отдаём за">
             <form method="post" action="/garage/cars/{{ $n }}/buyer-price" class="flex flex-col gap-3">
                 @csrf @method('put')
-                <x-offer.give-price :offer="$car->offer" :cost="$car->deal?->cost" :value="$car->buyer_price" :id="'buyer-price-'.$n.'-field'" label="Цена, ₽" required/>
+                <x-offer.give-price :offer="$car->offer" :cost="$car->deal?->supplierCost()" :value="$car->buyer_price" :id="'buyer-price-'.$n.'-field'" :sheet="'buyer-price-'.$n" label="Цена, ₽" required/>
                 <x-ui.sheet-foot type="submit" variant="primary">Сохранить</x-ui.sheet-foot>
             </form>
         </x-ui.sheet>

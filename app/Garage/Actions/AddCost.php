@@ -34,6 +34,9 @@ final class AddCost
         if (! $payer) {
             throw ValidationException::withMessages(['paid_by' => 'Кто платил']);
         }
+        if ($payer === Payer::Manager) {
+            $car->guardHolderCost($by, (float) $data['amount']);
+        }
         $cost = $car->costs()->create([
             'title' => $data['title'],
             'amount' => $data['amount'],

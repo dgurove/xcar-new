@@ -15,6 +15,9 @@ use Illuminate\Support\ViewErrorBag;
  */
 class ToastLostErrors
 {
+    /** Пометки переспроса, а не слова: сам вопрос стоит у поля, форма по ним ставит согласие (29.12.2026: тостом выходила красная «1»). */
+    private const FLAGS = ['low', 'price_check', 'scheme_check'];
+
     public function handle(Request $request, Closure $next)
     {
         $response = $next($request);
@@ -29,7 +32,7 @@ class ToastLostErrors
         $fields = array_keys(Arr::dot($request->except(['_token', '_method']))) + [];
         $fields = array_merge($fields, array_keys($request->allFiles()));
         foreach ($bag->getBag('default')->messages() as $key => $messages) {
-            $known = collect($fields)->contains(fn ($f) => $f === $key || str_starts_with($f, $key.'.') || str_starts_with($key, $f.'.'));
+            $known = in_array($key, self::FLAGS, true) || collect($fields)->contains(fn ($f) => $f === $key || str_starts_with($f, $key.'.') || str_starts_with($key, $f.'.'));
             if (! $known && $messages) {
                 $session->flash('toast-danger', $messages[0]);
                 break;

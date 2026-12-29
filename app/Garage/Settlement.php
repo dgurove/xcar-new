@@ -19,7 +19,8 @@ final class Settlement
         $ours = $car->spent(Payer::Xcar);
         $profit = $car->profit();
         // Совкомбанк — вознаграждение у сделки (`Deal::suggestedCommission` при «Продаю»), у машины его нет.
-        $fee = (float) ($car->settledByDeal() ? $car->deal->commission : $car->commission);
+        // У покупателя с гаражом оно уже вычтено из прибыли (`Car::profit` от счёта его клиенту).
+        $fee = $car->forBuyer() ? 0.0 : (float) ($car->settledByDeal() ? $car->deal->commission : $car->commission);
 
         return [
             'manager_costs' => $mine,

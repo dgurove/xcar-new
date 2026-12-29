@@ -103,7 +103,7 @@ class SettlementController
         $car = $this->staffCar($request, $offer);
         $request->merge(['buyer_price' => Money::rubles($request->input('buyer_price'))]);
         $price = $request->validate(['buyer_price' => ['required', 'integer', 'min:1']], ['buyer_price.required' => 'За сколько отдаём'])['buyer_price'];
-        $set($car, $price, $request->user());
+        $set($car, $price, $request->user(), $request->boolean('low_ok'));
 
         return back()->with('toast', 'Отдаём за '.Money::rub($price));
     }

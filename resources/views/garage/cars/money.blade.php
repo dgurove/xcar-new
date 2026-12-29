@@ -52,8 +52,9 @@
         <div class="row justify-between"><span>{{ $car->deal->rewardOnTop() ? 'Вознаграждение покупателя сверху' : 'Вознаграждение покупателя' }}</span><span class="nums">{{ Money::rub($car->deal->commission) }}</span></div>
     @endif
     @if (($holderNet = $car->deal?->holderNet()) !== null)
-        {{-- По счёту ПРАЙМ — цена минус расходы покупателя и его вознаграждение (27.11.2026, `Deal::holderNet`). --}}
-        <div class="row justify-between"><span>По счёту ПРАЙМ</span><span class="nums font-semibold">{{ Money::rub($holderNet) }}</span></div>
+        {{-- По счёту ПРАЙМ — цена минус расходы покупателя и его вознаграждение (27.11.2026, `Deal::holderNet`); ниже нашего предела — меткой (29.12.2026). --}}
+        @php $under = ($floor = $car->holderFloor()) && $holderNet < $floor ? ['tone' => 'loss', 'diff' => $holderNet - $floor] : null; @endphp
+        <div class="row justify-between"><span class="flex flex-wrap items-baseline gap-x-1.5"><span class="whitespace-nowrap">По счёту ПРАЙМ</span><x-offer.margin class="ml-0!" :m="$under" :below="$car->buyer_price !== null ? 'Ниже «Отдаём за»' : 'Ниже закупочной'"/></span><span class="nums font-semibold">{{ Money::rub($holderNet) }}</span></div>
     @endif
         @if ($price)<div class="{{ $row }}"><span>Закупочная</span><span class="nums">{{ Money::rub($price) }}</span></div>@endif
         @if ($ours > 0)<div class="{{ $row }}"><span>Наши расходы</span><span class="nums">{{ Money::exact($ours) }}</span></div>@endif

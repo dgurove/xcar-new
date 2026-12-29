@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Машина в гараже: предложение, выведенное из продажи менеджеру на ремонт.
@@ -208,6 +209,29 @@ class Car extends Model
         $by && app(SyncDealInvoices::class)($car->deal->fresh(), $by);
     }
 
+    /**
+     * Нижний предел счёта клиенту держателя (29.12.2026): «Отдаём за», а не назвали её — наша нынешняя закупка (`Deal::supplierCost`, а не
+     * закреплённая: поставщик мог поднять). Ни того ни другого — null, и цену держатель не ставит.
+     */
+    public function holderFloor(): ?int
+    {
+        return ($this->buyer_price ?? $this->deal?->supplierCost()) ?: null;
+    }
+
+    /**
+     * Расход держателя уменьшает счёт его клиенту (`Deal::holderNet`): ниже предела он сам не опускает (29.12.2026), сотрудник — может. Счёт
+     * уже ниже (так решили мы) — расходы не держим; платили — счёт не меняется, проверять нечего.
+     */
+    public function guardHolderCost(?User $by, float $more): void
+    {
+        $net = $this->forBuyer() ? $this->deal?->fresh()?->holderNet() : null;
+        $floor = $this->holderFloor();
+        if ($net === null || ! $floor || $more <= 0 || ! $by || $by->garageStaff() || $net < $floor || $net - $more >= $floor || $this->buyerHasPaid()) {
+            return;
+        }
+        throw ValidationException::withMessages(['amount' => 'Для такого расхода сумма сделки слишком низкая, сначала её нужно поднять']);
+    }
+
     /** Подпись цены тому, кто смотрит: покупателю с гаражом — «Цена продажи», остальным — «Закупочная». */
     public function priceLabel(bool $staff): string
     {
@@ -238,15 +262,17 @@ class Car extends Model
     }
 
     /**
-     * Прибыль: цена продажи минус вложенное; не продана — null. У машины покупателя — его цена минус вложенное нами.
+     * Прибыль: цена продажи минус вложенное; не продана — null. У машины покупателя — счёт его клиенту минус вложенное нами: его
+     * расходы и вознаграждение остаются ему (29.12.2026, до того прибыль была больше на них).
      * Совкомбанк (`settledByDeal`): поставщику платит ПРАЙМ из денег покупателя — вложенного нет, но закупочная сделки
-     * вычитается (12.11.2026: «Прибыль» в «Расчёте» равнялась цене продажи).
+     * вычитается (12.11.2026: «Прибыль» в «Расчёте» равнялась цене продажи). Поставщику платим мы — она уже во вложенном (`base`),
+     * второй раз не вычитаем (29.12.2026: Evolute 2611053633 показывала минус).
      */
     public function profit(): ?float
     {
-        // У машины покупателя с гаражом — цена продажи его клиенту (26.11.2026); не назначена — его цена гаража как план.
-        $price = $this->forBuyer() ? ($this->deal?->salePrice() ?? $this->buyer_price) : $this->sold_price;
-        $supplier = $this->settledByDeal() ? (int) $this->deal->cost : 0;
+        // У машины покупателя с гаражом — счёт его клиенту (`Deal::holderNet`); цена не назначена — его цена гаража как план.
+        $price = $this->forBuyer() ? ($this->deal?->holderNet() ?? $this->deal?->salePrice() ?? $this->buyer_price) : $this->sold_price;
+        $supplier = $this->settledByDeal() && $this->base() === null ? (int) $this->deal->cost : 0;
 
         return $price === null ? null : round($price - $this->invested() - $supplier, 2);
     }

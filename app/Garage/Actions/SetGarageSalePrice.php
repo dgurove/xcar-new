@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  * отнимаем, остальное по счёту на ПРАЙМ»). Цена продажи — `deals.amount`, вознаграждение — `deals.commission`; договор и счёт его
  * клиенту — `Deal::holderNet` (цена − его расходы − вознаграждение). Его цена гаража (`garage_cars.buyer_price`) — наш нижний предел
  * суммы счёта, ему не видна: ниже держателю — отказ без суммы, сотрудник ставит любую. Её при отдаче не назвали (29.12.2026) —
- * предел — закупочная сделки, тоже без суммы.
+ * предел — наша нынешняя закупка, тоже без суммы (`Car::holderFloor`).
  */
 final class SetGarageSalePrice
 {
@@ -47,8 +47,12 @@ final class SetGarageSalePrice
         if ($commission !== null && ! $onTop && $commission > $price - $spent) {
             throw ValidationException::withMessages(['sale_commission' => 'Вознаграждение больше, чем остаётся после расходов']);
         }
-        if (! $by->garageStaff() && $price - $spent - ($onTop ? 0 : (int) $commission) < (int) ($car->buyer_price ?? $deal->cost)) {
-            throw ValidationException::withMessages(['sale_price' => 'Слишком низкая цена']);
+        if (! $by->garageStaff()) {
+            $floor = $car->holderFloor();
+            // Ни «Отдаём за», ни закупочной — сравнить не с чем, цену ставим мы.
+            if (! $floor || $price - $spent - ($onTop ? 0 : (int) $commission) < $floor) {
+                throw ValidationException::withMessages(['sale_price' => $floor ? 'Слишком низкая цена' : 'Сумму сделки пока назначает XCAR']);
+            }
         }
         [$was, $wasCommission, $wasTop] = [$deal->salePrice(), $deal->commission, $deal->rewardOnTop()];
         if ($was !== null && $was === $price && $wasCommission === $commission && $wasTop === $onTop) {

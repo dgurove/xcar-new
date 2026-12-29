@@ -303,10 +303,36 @@ class GarageBuyerTest extends TestCase
         $set('700 000')->assertSessionHasNoErrors();
         $this->assertClean($this->actingAs($this->buyer)->get(self::SITE.'/garage/cars/'.$n)->assertOk()->getContent());
 
-        // «Передать…» тому же: цена с новым вывозом, цена продажи его клиенту не сбрасывается.
-        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$n.'/garage-holder', [
-            'whom' => 'buyer', 'manager_id' => $this->buyer->id, 'buyer_price' => '800 000', 'where' => 'owner', 'pickup' => 'us',
-        ])->assertSessionHasNoErrors();
+        // Его расход, с которым счёт клиенту ушёл бы ниже закупочной, — отказ без суммы; наш — проходит. Поставщик поднял закупочную —
+        // предел новый, а не закреплённый при отдаче.
+        $spend = fn (User $by, string $sum) => $this->actingAs($by)->post(($by->isAdmin() ? self::CRM : self::SITE).'/garage/cars/'.$n.'/costs', ['title' => 'Ремонт', 'amount' => $sum, 'paid_by' => 'manager']);
+        $car->update(['state' => CarState::Repair]);
+        $spend($this->buyer, '200 000')->assertSessionHasErrors('amount');
+        $this->assertClean((string) session('errors')->first('amount'));
+        $spend($this->buyer, '50 000')->assertSessionHasNoErrors();
+        // Прибыль — счёт клиенту (700 000 − 50 000) минус закупочная; у Совкомбанка, где она уже во вложенном, — тоже один раз.
+        $this->assertSame(37655.0, $car->fresh()->profit());
+        $this->vendor->update(['deal_format' => \App\Vendors\DealFormat::Commission]);
+        $this->assertTrue($car->fresh()->settledByDeal());
+        $this->assertSame(37655.0, $car->fresh()->profit());
+        $this->vendor->update(['deal_format' => \App\Vendors\DealFormat::Supplier]);
+        $car->costs()->delete();
+        $car->deal->update(['supplier_cost' => 680000]);
+        $set('670 000')->assertSessionHasErrors('sale_price');
+        $set('690 000')->assertSessionHasNoErrors();
+        $set('700 000')->assertSessionHasNoErrors();
+        $this->assertStringContainsString("Закупочная 680\u{00A0}000", $this->actingAs($this->admin)->get(self::CRM.'/offers/'.$n)->getContent());
+
+        // «Передать…» тому же: цена с новым вывозом, цена продажи его клиенту не сбрасывается; счёт клиенту ниже новой цены — переспрос.
+        $same = fn (array $more = []) => $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$n.'/garage-holder', [
+            'whom' => 'buyer', 'manager_id' => $this->buyer->id, 'buyer_price' => '800 000', 'where' => 'owner', 'pickup' => 'us', ...$more,
+        ]);
+        $same()->assertSessionHasErrors(['buyer_price', 'low'])->assertSessionMissing('toast-danger');
+        $this->assertNull($car->fresh()->buyer_price);
+        $same(['low_ok' => '1'])->assertSessionHasNoErrors();
+        $this->assertStringContainsString('Ниже «Отдаём за»', $this->actingAs($this->admin)->get(self::CRM.'/offers/'.$n)->getContent());
+        // Пустое поле у того же держателя названную цену не стирает: ни в «Передать…», ни при повторной отдаче.
+        $same(['buyer_price' => '', 'pickup' => 'later'])->assertSessionHasNoErrors();
         $this->assertSame(800000, $car->fresh()->buyer_price);
         $this->assertSame(700000, (int) $car->deal->fresh()->amount);
         $this->assertContains('Отдаём за: 800 000 ₽', array_map(fn ($t) => str_replace("\u{00A0}", ' ', $t), $texts()));
@@ -318,6 +344,41 @@ class GarageBuyerTest extends TestCase
             'whom' => 'buyer', 'manager_id' => $other->id, 'buyer_price' => '', 'where' => 'owner', 'pickup' => 'later',
         ])->assertSessionHasNoErrors();
         $this->assertSame([$other->id, null, null], [$car->fresh()->manager_id, $car->fresh()->buyer_price, $car->deal->fresh()->amount]);
+
+        // Отказ поставщика и «Восстановить»: цена последнего держателя, а не первого и не пустая.
+        $this->actingAs($this->admin)->put(self::CRM.'/garage/cars/'.$n.'/buyer-price', ['buyer_price' => '710 000'])->assertSessionHasNoErrors();
+        $car->fresh()->update(['state' => CarState::Waiting]);
+        $restore = function () use ($offer) {
+            app(\App\Offers\Actions\DeclineBySupplier::class)(Car::where('offer_id', $offer->id)->firstOrFail()->deal, 'отмена', $this->admin);
+            $this->assertNull(Car::where('offer_id', $offer->id)->first());
+            $this->travel(1)->minutes();
+            app(\App\Offers\Actions\RestoreDeclined::class)($offer->fresh(), $this->admin);
+
+            return Car::where('offer_id', $offer->id)->firstOrFail();
+        };
+        $this->assertSame([$other->id, 710000], [($back = $restore())->manager_id, $back->buyer_price]);
+
+        // Повторная отдача тому же с пустым полем — цена на месте.
+        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$n.'/give', [
+            'to' => 'garage', 'whom' => 'buyer', 'manager_id' => $other->id, 'buyer_price' => '', 'where' => 'owner', 'pickup' => 'later',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(710000, Car::where('offer_id', $offer->id)->firstOrFail()->buyer_price);
+        $this->assertSame(710000, $restore()->buyer_price);
+    }
+
+    /** Закупочной у ТС нет — без «Отдаём за» в гараж покупателю не отдать: предела цены у него не было бы вовсе (29.12.2026). */
+    public function test_without_cost_price_is_required(): void
+    {
+        $this->buyer->update(['garage_enabled' => true]);
+        $offer = $this->draft();
+        $offer->forceFill(['floor_price' => null])->saveQuietly();
+        $give = fn (string $price) => $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$offer->number.'/give', [
+            'to' => 'garage', 'whom' => 'buyer', 'manager_id' => $this->buyer->id, 'buyer_price' => $price, 'where' => 'owner', 'pickup' => 'later',
+        ]);
+        $give('')->assertSessionHasErrors('buyer_price');
+        $this->assertNull(Car::where('offer_id', $offer->id)->first());
+        $give('500 000')->assertSessionHasNoErrors();
+        $this->assertSame(500000, Car::where('offer_id', $offer->id)->firstOrFail()->buyer_price);
     }
 
     public function test_admin_edits_price_and_pickup(): void
