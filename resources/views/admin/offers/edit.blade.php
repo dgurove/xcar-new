@@ -23,7 +23,7 @@
     $otherChats = $car->otherChats();
     $foldMoney = $published && ($offer->floor_price || $offer->asking_price) && ! $errors->hasAny($moneyKeys) && ! array_intersect($hints, $moneyKeys);
     // Черновик (не в слоте и не на аукционе) — «Показ» строкой в карточке «Цены», отдельной карточки нет.
-    $draftShow = $admin && ! $garageCar && ! $deal && $offer->state === OfferState::Draft && ! $offer->isScheduled() && ! $offer->onAuction();
+    $draftShow = $sells && ! $garageCar && ! $deal && $offer->state === OfferState::Draft && ! $offer->isScheduled() && ! $offer->onAuction();
     // Шторки страницы — фоном одним запросом (`DeferredSheets`, 20.12.2026).
     \App\Offers\DeferredSheets::begin($offer, ($car->pastDeal ?? false) ? $deal : null);
 @endphp
@@ -53,7 +53,7 @@
              машины справа — только убыток, остальное в сводке. --}}
         <x-car.codes :offer="$offer" pill :vin="$carAside ? false : null" :number="$carAside ? false : null"/>
         {{-- «Уценка» (28.12.2026, `Offers\Markdown`; Андрей по AUT-26-1182227: «изменил на 730, уценка не горит» — метки здесь не было); сразу за номером — на телефоне дальше край экрана. --}}
-        @if ($admin && $offer->marked_down_at)
+        @if ($sells && $offer->marked_down_at)
             <span class="pill pill-plain"><span class="card-tone card-tone--markdown"></span>Уценка</span>
         @endif
         @if ($garageCar)
@@ -133,7 +133,7 @@
                 @include('admin.offers.mail-card')
             </x-ui.card>
         @endif
-        <form method="post" action="/offers/{{ $n }}" id="offer-form" @if (auth()->user()->canManageCrm()) data-price-guard="edit" data-price-guard-offer="{{ $n }}" @endif data-controller="vin draft save-bar next glow empty-blocks{{ $empty ? ' drop-empty' : '' }}" data-glow-fields-value="{{ json_encode($glow) }}" @if ($published) data-save-bar-partial-value="true" data-save-bar-dirty-value="{{ $errors->any() && old('_fields') !== null ? 'true' : 'false' }}" data-save-bar-sent-value="{{ json_encode(array_values((array) old('_fields', []))) }}" @else data-save-bar-dirty-value="{{ $errors->any() ? 'true' : 'false' }}" @endif @if ($empty) data-drop-empty-url-value="/offers/{{ $n }}/drop-empty" @endif @class(['contents' => $carAside, 'order-3 flex flex-col gap-4 @4xl:order-none' => ! $carAside])>
+        <form method="post" action="/offers/{{ $n }}" id="offer-form" @if ($sells) data-price-guard="edit" data-price-guard-offer="{{ $n }}" @endif data-controller="vin draft save-bar next glow empty-blocks{{ $empty ? ' drop-empty' : '' }}" data-glow-fields-value="{{ json_encode($glow) }}" @if ($published) data-save-bar-partial-value="true" data-save-bar-dirty-value="{{ $errors->any() && old('_fields') !== null ? 'true' : 'false' }}" data-save-bar-sent-value="{{ json_encode(array_values((array) old('_fields', []))) }}" @else data-save-bar-dirty-value="{{ $errors->any() ? 'true' : 'false' }}" @endif @if ($empty) data-drop-empty-url-value="/offers/{{ $n }}/drop-empty" @endif @class(['contents' => $carAside, 'order-3 flex flex-col gap-4 @4xl:order-none' => ! $carAside])>
             @csrf @method('put') @if ($errors->has('price_check'))<input type="hidden" name="price_ok" value="1">@endif
 
             {{-- Машина — те же блоки, что на парковке (`x-car.blocks`, 19.10.2026: «ТС одна сущность»): «Транспортное
@@ -229,7 +229,7 @@
                 {{-- «Показ» — последней строкой «Цен» в любом состоянии (23.11.2026, владелец: «иногда показ объединён с блоком цен, иногда
                      нет — показ в любом случае объединять»): `x-offer.showing-line` — показ предложения или публикация сделки для других; у
                      идущего приёма без срока (он в заголовке плашки «Приём»). У черновика ниже — «Выставить в продажу» и «Отдать». --}}
-                @if (auth()->user()->canManageCrm())
+                @if ($sells)
                 <div class="mt-3 flex flex-col gap-2">
                     <x-offer.showing-line :offer="$offer" form="offer-form" :summary="$showingSummary" :when="! $intake"/>
                     @if ($draftShow && $publishButton)

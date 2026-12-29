@@ -69,10 +69,12 @@ final class OfferRow
         $this->admin = (bool) $user?->canManageCrm();
         $this->draft = $offer->state === OfferState::Draft;
         $this->unpriced = $this->draft && ! $offer->asking_price;
-        $this->rate = $this->unpriced && $this->admin && ! $busy;
+        // Цена и срок приёма — тому, кто продаёт (`User::canSell`), подтверждения — админу.
+        $sells = (bool) $user?->canSell();
+        $this->rate = $this->unpriced && $sells && ! $busy;
         $this->corrections = ! $this->unpriced && $this->draft && $this->admin && $offer->relationLoaded('openEstimates')
             ? $offer->openEstimates->filter->isCorrection()->values() : collect();
-        $left = $gallery || ! $this->admin || ! $offer->state->acceptsBids() ? null : $offer->secondsLeft();
+        $left = $gallery || ! $sells || ! $offer->state->acceptsBids() ? null : $offer->secondsLeft();
         $this->timer = $left !== null && $left > 0;
         $this->line = $this->admin && in_array($offer->state, [OfferState::Sold, OfferState::Delivered, OfferState::Garage, OfferState::Cancelled], true)
             ? DealLine::forOffer($offer) : null;

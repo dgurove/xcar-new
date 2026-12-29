@@ -2,7 +2,7 @@
      12.11.2026 — «это всё одно и то же»): срок обязывающего (у вендора по комиссии), «Кому показывать» (`x-audience.field`: лента
      волн, в шторке конец приёма — её концом), галки показа. С 23.11.2026 — только внутри шторки строки «Показ»
      (`x-offer.showing-row`, ей распоряжается `x-offer.showing-line` в блоке «Цены» страницы и окна): отдельной карточки и раздела
-     больше нет, публикация сделки для других — строкой там же. Поля ходят в форму `form` атрибутом. Только админу. --}}
+     больше нет, публикация сделки для других — строкой там же. Поля ходят в форму `form` атрибутом. Кто продаёт (`Offers\Selling`). --}}
 @props(['offer', 'form', 'as' => 'sheet', 'summary' => null])
 @php
     use App\Offers\{AudienceRules, OfferState};
@@ -10,7 +10,7 @@
     // пусто — как в строке «Показ», 3 дня с выхода.
     $closeValue = $offer->bids_close_at?->isFuture() ? $offer->bids_close_at->format('Y-m-d\TH:i') : '';
     $mode = match (true) {
-        ! auth()->user()->canManageCrm() => null,
+        ! \App\Offers\Selling::opens(auth()->user(), $offer) => null,
         ! $offer->deal && ! $offer->garageCar && in_array($offer->state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true) => 'offer',
         default => null,
     };

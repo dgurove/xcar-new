@@ -14,6 +14,7 @@ use App\Offers\Deal;
 use App\Offers\DealScheme;
 use App\Offers\Giving;
 use App\Offers\Offer;
+use App\Offers\Selling;
 use App\Support\Ago;
 use App\Support\Money;
 use App\Users\User;
@@ -37,7 +38,12 @@ class GiveController
 {
     public function store(Request $request, Offer $offer, Give $give)
     {
-        self::guard($request->user(), $offer);
+        $by = $request->user();
+        // До сделки отдаёт и модератор с галкой продажи (29.12.2026, `Selling::gives`), подтверждение пришло — словами, а не 404.
+        if (! $by->canManageCrm() && ! self::handsOver($by, $offer)) {
+            abort_unless($by->canSell() && $offer->isEditableBy($by), 404);
+            Selling::assertGives($by, $offer);
+        }
 
         return $this->give($request, $offer, null, $give);
     }
@@ -51,7 +57,7 @@ class GiveController
 
     /**
      * Модератор передаёт только идущую сделку или гаражную (08.12.2026, владелец: «передавать сделку другому менеджеру — у модераторов
-     * как у админов»); принять подтверждение из продажи и отдать черновик — админ.
+     * как у админов»); принять подтверждение из продажи — админ.
      */
     public static function guard(User $by, Offer $offer): void
     {

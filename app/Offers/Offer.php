@@ -1270,7 +1270,9 @@ class Offer extends Model
                 ->where(fn ($w) => $w->whereIn('moderator_id', $user->teamIds())
                     ->when($user->canCrmMail(), fn ($m) => $m->orWhere(fn ($n) => $n->autoDrafted()))
                     ->orWhere(fn ($n) => $n->migtorgDrafted())
-                    ->orWhere('offers.created_via', 'partner'))
+                    ->orWhere('offers.created_via', 'partner')
+                    // Кто продаёт (29.12.2026, `User::canSell`) — всё, что в работе, кто бы его ни завёл.
+                    ->when($user->canSell(), fn ($m) => $m->orWhereIn('offers.state', [OfferState::Draft, OfferState::Gallery, OfferState::Open])))
                 ->whereDoesntHave('purchaseCar')
                 ->whereNotExists($dealt)
                 ->whereNotExists($garaged))

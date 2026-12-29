@@ -35,6 +35,10 @@ class OfferRequest extends FormRequest
         'prices_include_vat', 'supplier_vat', 'supplier_vat_source', 'supplier_vat_message_id', 'supplier_vat_at', 'vehicle_category', 'plate', 'pts', 'sts', 'policy_no', 'body_no', 'chassis_no', 'binding_until', 'floor_rules',
     ];
 
+    /** Сверх того модератору с галкой «Цена продажи…» (`Offers\Selling`, 29.12.2026): цены продажи и поля «Показа». */
+    private const SELLER = ['asking_price', 'publish_price', 'min_bid_price', 'min_bid_share', 'bids_close_at', 'audience_rules',
+        'chat_enabled', 'share_locked', 'recommended', 'garage_allowed', 'exclusive_off'];
+
     protected function prepareForValidation(): void
     {
         // Поля машины — одной чисткой с парковкой (`CarFields::clean`): VIN, цвет, коды, пробег, объём литрами.
@@ -176,8 +180,9 @@ class OfferRequest extends FormRequest
                 $data['floor_rules'] = $rules;
             }
         }
-        // Снять эксклюзив за оценку переключателем шторки «Показ» (`UpdateOffer`) — только админ.
-        if ($this->boolean('exclusive_off') && $show && $this->user()?->canManageCrm()) {
+        // Снять эксклюзив за оценку переключателем шторки «Показ» (`UpdateOffer`): тому, кто продаёт.
+        $sells = ($offer = $this->route('offer')) instanceof \App\Offers\Offer && \App\Offers\Selling::opens($this->user(), $offer);
+        if ($this->boolean('exclusive_off') && $show && $sells) {
             $data['exclusive_off'] = true;
         }
         if ($sent('audience_rules') && $show) {
@@ -221,6 +226,6 @@ class OfferRequest extends FormRequest
         // Вендор у опубликованного ведёт маршрут и волны показа — модератор меняет его только в черновике.
         $draft = $this->route('offer')?->state === OfferState::Draft;
 
-        return Arr::only($data, $draft ? self::MODERATOR : array_diff(self::MODERATOR, ['vendor_id']));
+        return Arr::only($data, [...($draft ? self::MODERATOR : array_diff(self::MODERATOR, ['vendor_id'])), ...($sells ? self::SELLER : [])]);
     }
 }

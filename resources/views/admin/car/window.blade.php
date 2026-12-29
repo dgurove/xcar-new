@@ -42,7 +42,7 @@
             $where = $yard ? '' : implode(', ', array_filter([$offer->settlement?->title(), $offer->car_place ? ($offer->settlement ? mb_strtolower($offer->car_place->label()) : $offer->car_place->label()) : null]));
         @endphp
         {{-- «Уценка» (28.12.2026, Андрей смотрел метку здесь: «уценка не горит») — жёлтой точкой со словом, как на сайте. --}}
-        <x-slot:marks><x-car.codes :offer="$offer"/>@if ($admin && $offer->marked_down_at)<span class="tag tag-markdown"><span class="card-tone card-tone--markdown"></span>Уценка</span>@endif{{ "" }}@if ($where !== '' || $yard)<span class="detail-place">@if ($yard)<x-park.mark/>{{ $yard->label() }}@else<x-ui.icon name="place" class="size-4 shrink-0"/>{{ $where }}@endif</span>@endif</x-slot:marks>
+        <x-slot:marks><x-car.codes :offer="$offer"/>@if ($sells && $offer->marked_down_at)<span class="tag tag-markdown"><span class="card-tone card-tone--markdown"></span>Уценка</span>@endif{{ "" }}@if ($where !== '' || $yard)<span class="detail-place">@if ($yard)<x-park.mark/>{{ $yard->label() }}@else<x-ui.icon name="place" class="size-4 shrink-0"/>{{ $where }}@endif</span>@endif</x-slot:marks>
         {{-- Строка цены (12.11.2026): слева главное число, справа срок обязывающего — дата и время (начальник). --}}
         @if ($aside || \App\Offers\Binding::matters($offer))
             <x-slot:aside>
@@ -119,7 +119,7 @@
             @php $mailCard = $letters && collect($messages)->isNotEmpty(); @endphp
             @if ($mailCard || $extraRequest)<section class="flex flex-col gap-4">@include('admin.offers.mail-card')</section>@endif
             {{-- Одна форма окна: «Цены» и поля ТС, пока машина продаётся; «Показ» — тот же модуль, что на странице. --}}
-            <form method="post" action="/offers/{{ $n }}" id="{{ $form }}" class="detail-edit flex flex-col gap-5" @if ($admin) data-price-guard="edit" data-price-guard-offer="{{ $n }}" @endif data-controller="vin save-bar" data-save-bar-partial-value="true" data-save-bar-dirty-value="{{ $errors->any() && old('_fields') !== null ? 'true' : 'false' }}" data-save-bar-sent-value="{{ json_encode(array_values((array) old('_fields', []))) }}" data-turbo-frame="detail">
+            <form method="post" action="/offers/{{ $n }}" id="{{ $form }}" class="detail-edit flex flex-col gap-5" @if ($sells) data-price-guard="edit" data-price-guard-offer="{{ $n }}" @endif data-controller="vin save-bar" data-save-bar-partial-value="true" data-save-bar-dirty-value="{{ $errors->any() && old('_fields') !== null ? 'true' : 'false' }}" data-save-bar-sent-value="{{ json_encode(array_values((array) old('_fields', []))) }}" data-turbo-frame="detail">
                 @csrf @method('put') @if ($errors->has('price_check'))<input type="hidden" name="price_ok" value="1">@endif
                 @if ($selling && ! $steps)
                     @include('admin.offers.price-steps', ['plain' => true])

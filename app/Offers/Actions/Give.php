@@ -23,6 +23,7 @@ use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
+use App\Offers\Selling;
 use App\Offers\SupplierLetters;
 use App\Offers\Parallels;
 use App\Offers\VendorInterest;
@@ -70,6 +71,9 @@ final class Give
                 throw ValidationException::withMessages(['give' => 'Отдать можно из черновика, продажи или сделки']);
             }
             $bid = $g->bid ? $this->activeBid($g->bid, $offer) : null;
+            if (! $bid) {
+                Selling::assertGives($by, $offer);
+            }
             // «Себе» (08.12.2026, `Bid::isOurs`): `user_id` — кто внёс, держателя нет — «Взяли под себя» или сделка «Себе» (`via = own`).
             $manager = $bid ? ($bid->isOurs() ? null : $bid->user) : $g->manager;
             $garage = $bid ? $bid->isGarage() : $g->garage;

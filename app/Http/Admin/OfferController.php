@@ -67,6 +67,7 @@ use App\Offers\Reprice;
 use App\Offers\Responsibility;
 use App\Offers\SaleCity;
 use App\Offers\SaleTerm;
+use App\Offers\Selling;
 use App\Offers\Slots;
 use App\Offers\SupplierLetterWait;
 use App\Offers\TabIndex;
@@ -317,6 +318,10 @@ class OfferController
         $as = $people?->firstWhere('id', (int) request()->query('mine_as'));
         $whose = $as ?? $user;
         $keys = TabOwner::presetsOf($whose);
+        // Модератор, который продаёт (29.12.2026): тумблер у него не выключается, а вкладки цены и продажи ему нужны и без «Ответственных».
+        if (! $whose->canManageCrm() && $whose->canSell()) {
+            $keys = array_values(array_unique([...$keys, 'unpriced', 'priced', 'slots', 'published']));
+        }
         $locked = ! $user->canManageCrm();
 
         // Включён у всех, кроме главного администратора; выключить на этот заход — колесо (`tab_wheel_controller`, sessionStorage).
@@ -384,7 +389,7 @@ class OfferController
     {
         // Админу дело и у открытого с подтверждениями («Есть подтверждения»): принять — и к следующему; у черновика после
         // приёма без подтверждений — решить.
-        return ($offer->state === OfferState::Draft && ! $offer->slot_at && ! $offer->asking_price && (! $offer->floor_price || $user->canManageCrm()))
+        return ($offer->state === OfferState::Draft && ! $offer->slot_at && ! $offer->asking_price && (! $offer->floor_price || $user->canSell()))
             || ($offer->state === OfferState::Open && $user->canManageCrm() && (int) $offer->active_bids_count > 0)
             // «Без подтверждений» (06.11.2026): вернуть или в архив — и к следующей.
             || ($user->canManageCrm() && ReturnToSale::unsold($offer));
@@ -1586,14 +1591,15 @@ class OfferController
         $unpriced = $offer->state === OfferState::Draft && ! $offer->asking_price;
         $hadFloor = (bool) $offer->floor_price;
         $payload = $request->payload();
-        // Цена продажи под вопросом — «Точно?» (`PriceGuard`); модератор цену продажи не ставит — его не спрашиваем.
-        if ($request->user()->canManageCrm()) {
+        // Цена продажи под вопросом — «Точно?» (`PriceGuard`); кто цену продажи не ставит (`Selling`), того не спрашиваем.
+        $sells = Selling::opens($request->user(), $offer);
+        if ($sells) {
             PriceGuard::assert($offer, $payload, $request->boolean('price_ok'));
         }
         $update($offer, $payload, $request->user());
         // Эксклюзив за оценку решили в шторке «Показ» (узел «За оценку», `x-offer.exclusive-pick mode=show`): только когда блок
         // тронули или нажали «Сохранить» шторки (`apply`), иначе любое сохранение окна решало бы за человека.
-        if ($request->user()->canManageCrm() && $request->input('exclusive.'.$offer->id.'.apply') === '1') {
+        if ($sells && $request->input('exclusive.'.$offer->id.'.apply') === '1') {
             Exclusive::decideFrom($request, $offer->refresh(), required: false);
         }
         session()->forget(["mail-draft.{$offer->id}", "legacy-draft.{$offer->id}"]);
@@ -1610,7 +1616,7 @@ class OfferController
         if ($request->input('then') === 'close') {
             return redirect('/offers')->with('toast', 'Сохранено');
         }
-        if ($request->input('then') === 'open' && $offer->state === OfferState::Draft && $request->user()->canManageCrm()) {
+        if ($request->input('then') === 'open' && $offer->state === OfferState::Draft && $sells) {
             PriceGuard::assertPublish([$offer->refresh()], $request->boolean('price_ok'));
             $offer = DB::transaction(function () use ($request, $offer, $schedule) {
                 Exclusive::decideFrom($request, $offer);
@@ -2035,8 +2041,14 @@ class OfferController
     public function state(Request $request, Offer $offer, ChangeOfferState $change, ScheduleOffer $schedule)
     {
         $next = OfferState::from($request->validate(['state' => ['required', 'string']])['state']);
-        // Модератору — только «Отменить сделку» в черновики (24.11.2026): остальные переходы — цена и показ, решает админ.
-        abort_unless($request->user()->canManageCrm() || ($offer->state === OfferState::Sold && $next === OfferState::Draft), 403);
+        // Модератору — «Отменить сделку» в черновики (24.11.2026), с галкой продажи (29.12.2026, `Selling`) — «Выставить в продажу» и
+        // «Снять с продажи»; остальные переходы решает админ.
+        abort_unless($request->user()->canManageCrm() || match ($next) {
+            OfferState::Draft => $offer->state === OfferState::Sold || Selling::withdraws($request->user(), $offer),
+            OfferState::Open => in_array($offer->state, [OfferState::Draft, OfferState::Gallery], true)
+                && $offer->isEditableBy($request->user()) && Selling::opens($request->user(), $offer),
+            default => false,
+        }, 403);
         // В сделку руками нельзя: сделку заводит «Принять» у подтверждения.
         if ($next === OfferState::Sold) {
             return back()->withErrors(['state' => 'Нужно принять подтверждение менеджера, сделка заведётся сама']);
@@ -2306,7 +2318,11 @@ class OfferController
 
     private function when(Request $request, string $default): string
     {
-        return Slots::when($request->input('when'), $request->input('day'), $default);
+        $when = Slots::when($request->input('when'), $request->input('day'), $default);
+        // «Срочно» — громко и всем сразу: решает админ.
+        abort_if($when === Slots::URGENT && ! $request->user()->canManageCrm(), 403);
+
+        return $when;
     }
 
     /** Тост публикации: номер — уже публичный, у поставленного в слот — когда выйдет. */

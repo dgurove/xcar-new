@@ -6,6 +6,7 @@
 @php
     use App\Offers\{OfferState, Slots};
     $kind = match (true) {
+        ($nowKind ?? null) === 'waits' => 'waits',
         $offer->state === OfferState::Draft && $offer->unsorted_at !== null => 'unsorted',
         $offer->state === OfferState::Open && $offer->refused_at && ! $offer->lapse_since => 'refused',
         $offer->isScheduled() => 'slot',
@@ -15,7 +16,10 @@
     };
 @endphp
 <section class="box now-card flex w-full flex-col gap-3">
-    @if ($kind === 'unsorted')
+    @if ($kind === 'waits')
+        {{-- Модератору с галкой продажи: почему цены, показа или «Отдать» здесь нет (29.12.2026, `Offers\Selling::waits`). --}}
+        <p>{{ $waits }}</p>
+    @elseif ($kind === 'unsorted')
         {{-- «Неразобранное» (14.12.2026, владелец: «в „Из писем“ никто никогда не заходит», «задача для всех»): почта завела черновик, не
              уверенная, что это предложение (`AutoOffer::unsure`). Письма — в окне ниже; решение — две кнопки: предложение (в свою вкладку
              по ценам, `SortUnsorted`) или в архив (старая сделка вне системы, не предложение: следующие письма лягут к нему). --}}

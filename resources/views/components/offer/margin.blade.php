@@ -3,7 +3,7 @@
      какая разница, насколько ниже, ниже — это уже плохо»). Тонкая наценка — «+4 600» оранжевым.
      Менеджерам и покупателям закупочной не видно — вне CRM и не админу метка не рисуется. `below` — слова метки, когда сравнивают не с закупочной («Ниже «Отдаём за»»). --}}
 @props(['m' => null, 'below' => 'Ниже закупочной'])
-@if ($m && \App\Support\Surface::current() === \App\Support\Surface::Crm && auth()->user()?->canManageCrm())
+@if ($m && \App\Support\Surface::current() === \App\Support\Surface::Crm && auth()->user()?->canSell())
 @php
     $loss = $m['tone'] === 'loss';
     $text = $loss ? ($m['diff'] < 0 ? $below : 'Без наценки') : '+'.\App\Support\Money::nums($m['diff']);

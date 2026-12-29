@@ -79,7 +79,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
 
 // CRM — свой хост того же приложения, только для сотрудников.
 Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])->group(function () {
-    // Модератору — только этот список: черновики предложений, справочник, профиль, почта по галке. Чужое предложение
+    // Модератору — только этот список: черновики предложений, справочник, профиль, почта и продажа по галкам. Чужое предложение
     // (опубликованное, из закупки) — 404 через `offer.edit`. Всё остальное ниже — `ability:canManageCrm`: новый раздел, не
     // внесённый сюда, модератору закрыт сам.
     Route::get('/offers', [OfferController::class, 'index'])->name('crm.offers');
@@ -404,6 +404,19 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/work/invoices', [InvoiceController::class, 'store']);
     });
 
+    // Цена продажи, срок приёма и слот — админу и модератору с галкой «Продажа» (29.12.2026, `User::canSell`, `Offers\Selling`). Сама публикация —
+    // `/offers/{n}/state`, «Отдать» — `/offers/{n}/give`, обе проверяют в контроллере.
+    // «Точно?» перед ценой под вопросом (02.11.2026, `PriceGuard`) и вопрос про метку «Уценка» (28.12.2026, `Markdown`): форма цены и
+    // публикация спрашивают до отправки.
+    Route::post('/offers/price-check', [OfferController::class, 'priceCheck'])->middleware(['ability:canSell', 'throttle:60,1']);
+    Route::middleware(['ability:canSell', 'offer.edit:sell'])->group(function () {
+        Route::post('/offers/{offer}/extend', [OfferController::class, 'extend']);
+        Route::post('/offers/{offer}/lower-price', [OfferController::class, 'lowerPrice']);
+        // «Марки нет» (12.11.2026): прицеп или кузов без шильдика — публикация марку не ждёт.
+        Route::post('/offers/{offer}/no-brand', [OfferController::class, 'noBrand']);
+        Route::post('/offers/{offer}/estimates/{estimate}/take', [OfferEstimateController::class, 'take']);
+        Route::post('/offers/{offer}/unschedule', [OfferController::class, 'unschedule']);
+    });
     Route::middleware('ability:canManageCrm')->group(function () {
         // Новая цена в идущей сделке (28.12.2026, `PriceTalk`): открывает и отвечает только админ, менеджер — из чата сайта.
         Route::post('/work/deals/{deal}/price-talk', [\App\Http\Admin\PriceTalkController::class, 'store']);
@@ -416,8 +429,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // Карточка «Гаража» зовёт счёт машины и отмену ссылки оплаты путём без хоста — на CRM тоже свои копии.
         // Машину в гараже сотрудник ведёт в CRM (карточка «Гараж» редактора и «Работа → Гараж») — теми же адресами, что на сайте.
         Route::post('/share/error', [ShareController::class, 'report'])->middleware('throttle:30,1');
-        Route::post('/offers/{offer}/extend', [OfferController::class, 'extend']);
-        Route::post('/offers/{offer}/lower-price', [OfferController::class, 'lowerPrice']);
         Route::post('/offers/{offer}/no-bids', [OfferController::class, 'notifyNoBids'])->middleware('throttle:6,1');
         // «Сделать срочным…» у машины в продаже и «Снять срочность» (15.12.2026, `MakeUrgent`).
         Route::post('/offers/{offer}/urgent', [OfferController::class, 'urgent'])->middleware('throttle:6,1');
@@ -437,14 +448,11 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/proposal', [OfferController::class, 'acceptProposal']);
         Route::delete('/offers/{offer}/proposal', [OfferController::class, 'declineProposal']);
         Route::post('/offers/{offer}/rate', [OfferController::class, 'rate']);
-        // «Марки нет» (12.11.2026): прицеп или кузов без шильдика — публикация марку не ждёт.
-        Route::post('/offers/{offer}/no-brand', [OfferController::class, 'noBrand']);
         // «Оценочная неактуальна» (15.11.2026): ждём новую от поставщика — черновик в «Без закупочной».
         Route::post('/offers/{offer}/value-stale', [OfferController::class, 'dropValue']);
         // Оценка менеджером (11.10.2026): «Отдать менеджеру на оценку», «Взять», «Отклонить», «×».
         Route::post('/offers/{offer}/estimates', [OfferEstimateController::class, 'store']);
         Route::post('/offers/{offer}/estimates/keep', [OfferEstimateController::class, 'keep']);
-        Route::post('/offers/{offer}/estimates/{estimate}/take', [OfferEstimateController::class, 'take']);
         Route::post('/offers/{offer}/estimates/{estimate}/reject', [OfferEstimateController::class, 'reject']);
         Route::post('/offers/{offer}/estimates/{estimate}/again', [OfferEstimateController::class, 'again']);
         Route::delete('/offers/{offer}/estimates/{estimate}', [OfferEstimateController::class, 'destroy']);
@@ -454,9 +462,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/keep-on-sale', [OfferController::class, 'keepOnSale']);
         // Шаг «Новая цена продажи» (20.12.2026, `SetNewPrice`): цена не ниже закупочной — и снова в продажу.
         Route::post('/offers/{offer}/new-price', [OfferController::class, 'newPrice']);
-        // «Точно?» перед ценой под вопросом (02.11.2026, `PriceGuard`) и вопрос про метку «Уценка» (28.12.2026, `Markdown`): форма цены и
-        // публикация спрашивают до отправки.
-        Route::post('/offers/price-check', [OfferController::class, 'priceCheck'])->middleware('throttle:60,1');
         // Пачкой из «Оцененных» и «Публикации»: галочки строк, `offers[]` — номера.
         Route::post('/offers/schedule', [OfferController::class, 'scheduleMany']);
         Route::post('/offers/unschedule', [OfferController::class, 'unscheduleMany']);
@@ -468,7 +473,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // Архив — навсегда, со всем связанным: пачкой из вкладки и по одному из карточки и редактора (PurgeOffer).
         Route::post('/offers/purge', [OfferController::class, 'purgeMany']);
         Route::post('/offers/{offer}/purge', [OfferController::class, 'purge']);
-        Route::post('/offers/{offer}/unschedule', [OfferController::class, 'unschedule']);
         // Переоценка закупочной на решение (28.10.2026, `x-offer.reprice`) — с 07.12.2026 и модератору (группа `canEditDeals` выше).
         // Публикация машины в сделке для других менеджеров (`PublishDeal`): опубликовать или поправить, «Снять публикацию».
         Route::post('/offers/{offer}/deal-publication', [RepriceController::class, 'publish']);

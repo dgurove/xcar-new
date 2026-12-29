@@ -1,6 +1,6 @@
 {{-- «Показ» строкой — одна дверь для блока «Цены» страницы и окна машины в любом состоянии (23.11.2026, владелец: «иногда показ
      объединён с блоком цен, иногда нет — показ в любом случае объединять»; был строкой у черновика, строкой в плашке «Приём» у
-     открытого и отдельной карточкой у сделки и слота). Только админу (`canManageCrm`):
+     открытого и отдельной карточкой у сделки и слота). Кто продаёт (`Offers\Selling`), публикация сделки — админу:
      - машина в сделке или гараже, где можно опубликовать для других (`PublishDeal::allows`), — публикация для других менеджеров:
        идёт — до когда и кому, нет — «Не опубликована»; нажатие — шторка `x-offer.deal-publish-sheet` (`admin.car.sheets`);
      - черновик, галерея, открытое без сделки — `x-offer.showing-row` (срок приёма, кому, отметки; шторка «Показ» с полями);
@@ -9,8 +9,8 @@
 @php
     use App\Offers\{AudienceRules, OfferState};
     $mode = match (true) {
-        ! auth()->user()?->canManageCrm() => null,
-        \App\Offers\Actions\PublishDeal::allows($offer) => 'deal',
+        ! \App\Offers\Selling::opens(auth()->user(), $offer) => null,
+        auth()->user()->canManageCrm() && \App\Offers\Actions\PublishDeal::allows($offer) => 'deal',
         ! $offer->deal && ! $offer->garageCar && in_array($offer->state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true) => 'offer',
         default => null,
     };

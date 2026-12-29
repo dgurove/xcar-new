@@ -11,10 +11,12 @@
     $endless = $closeAt === null;
     $live = $endless || $closeAt->isFuture();
     $renewAt = \App\Offers\SaleTerm::closeAt($offer, now());
-    $renew = ! $live && $waiting->isEmpty() && ($renewAt === null || $renewAt->isFuture());
+    // Модератору подтверждения не показаны (`$waiting` пуст), но они есть: не «без подтверждений» (`Selling`).
+    $none = ! \App\Offers\Selling::confirmed($offer);
+    $renew = ! $live && $none && ($renewAt === null || $renewAt->isFuture());
     // Горит без подтверждений (22.10.2026, владелец): до конца приёма 3 часа, а подтверждений нет — снизить цену или позвать
     // менеджеров тут же, рядом с продлением.
-    $burning = ! $endless && $live && $waiting->isEmpty() && $closeAt->lte(now()->addHours(\App\Offers\Actions\NoBidsAlarm::HOURS));
+    $burning = ! $endless && $live && $none && $closeAt->lte(now()->addHours(\App\Offers\Actions\NoBidsAlarm::HOURS));
 @endphp
 <section class="box now-card flex w-full flex-col gap-3">
     {{-- Срок — нажатием на заголовок (06.12.2026, владелец: «как нормально срок поменять, я охуею до 7 дней по 1ч прокликивать»):
@@ -47,7 +49,7 @@
     @if ($offer->lapse_since)
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p class="min-w-0 flex-1 text-sm text-ink-muted">Если никто не подтвердит до конца приёма, ТС снимется с продажи, а поставщику уйдёт «не актуально»</p>
-            <form method="post" action="/offers/{{ $n }}/keep-on-sale" class="contents">@csrf<button class="btn btn-s btn-quiet shrink-0">Не снимать</button></form>
+            @if ($admin)<form method="post" action="/offers/{{ $n }}/keep-on-sale" class="contents">@csrf<button class="btn btn-s btn-quiet shrink-0">Не снимать</button></form>@endif
         </div>
     @endif
     {{-- «Показ» — строкой в блоке «Цены» (`x-offer.showing-line`, 23.11.2026), не здесь. --}}
@@ -60,9 +62,11 @@
         @endif
         @if ($burning)
             <button type="button" class="btn btn-s btn-quiet" data-controller="emit" data-action="emit#send" data-emit-event-param="lower-{{ $n }}:open">Снизить цену</button>
+            @if ($admin)
             <form method="post" action="/offers/{{ $n }}/no-bids" class="flex" data-turbo-confirm="Уведомить менеджеров?" data-turbo-confirm-text="«Ни одного подтверждения» уйдёт всем, кому машина открыта" data-turbo-confirm-label="Уведомить">@csrf
                 <button class="btn btn-s btn-quiet">Уведомить менеджеров</button>
             </form>
+            @endif
         @endif
         @foreach ($renew ? [60 => '+1 ч'] : [15 => '+15 мин', 60 => '+1 ч'] as $minutes => $label)
             <form method="post" action="/offers/{{ $n }}/extend" class="flex">@csrf<input type="hidden" name="minutes" value="{{ $minutes }}">

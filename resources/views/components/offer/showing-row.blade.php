@@ -2,7 +2,7 @@
      с показом связано»): в блоке «Цены» черновика и в плашке «Приём» открытого — в окошке строки и в редакторе. Сверху срок
      приёма («Приём до 22 окт, 17:00»; не вписан — как его посчитает публикация, `Slots::closeFor`; в «Приёме» его нет — `when=false`, срок в заголовке плашки), ниже кому показывать
      (`AudienceRules::summary`) и отметки показа, что не по умолчанию. Нажатие — шторка «Показ» с полями модуля
-     (`x-offer.showing as=sheet`), «Сохранить» отправляет форму `form`, сводку перерисовывает её ответ. Только админу. --}}
+     (`x-offer.showing as=sheet`), «Сохранить» отправляет форму `form`, сводку перерисовывает её ответ. Кто продаёт (`Offers\Selling`). --}}
 @props(['offer', 'form', 'summary' => null, 'when' => true])
 @php
     use App\Offers\{AudienceRules, Slots};
@@ -26,7 +26,7 @@
     // Срок обязывающего — чипом в шапке окна и страницы (`x-offer.binding aside`, 12.11.2026), здесь второй раз нет; поле — в шторке.
     $id = 'showing-'.$offer->number.'-'.$form;
 @endphp
-@if (auth()->user()->canManageCrm())
+@if (\App\Offers\Selling::opens(auth()->user(), $offer))
 {{-- Нажатие на «Приём до …» плашки «Приём» (`intake-block`, 06.12.2026, владелец: «как нормально срок поменять») — та же шторка
      событием `showing-{номер}:open`. --}}
 <div class="contents" data-controller="sheet" data-action="showing-{{ $offer->number }}:open@window->sheet#open">

@@ -153,6 +153,8 @@ final class CarView
     {
         $o = $this->offer;
         $admin = $this->admin;
+        // Цена продажи, показ, публикация и «Отдать» — админу и модератору с галкой продажи (29.12.2026, `Selling`).
+        $sells = Selling::opens($this->user, $o);
         $state = $o->state;
         $garageCar = $this->garageCar;
         $scheduled = $o->isScheduled();
@@ -162,9 +164,9 @@ final class CarView
         // «Без подтверждений» (06.11.2026): цена, срок, кому и «Вернуть в продажу» / «В архив» — плашкой сверху.
         $unsold = $admin && ReturnToSale::unsold($o);
         // Блок «Оценить» — у черновика без цены продажи; оценённому цену правят в «Ценах».
-        $rate = $admin && $state === OfferState::Draft && ! $o->asking_price && ! $scheduled;
+        $rate = $sells && $state === OfferState::Draft && ! $o->asking_price && ! $scheduled;
         // Оценённый черновик, пока не в слоте, — корректировки менеджеров и «Спросить менеджеров» (11.10.2026).
-        $correct = $admin && $state === OfferState::Draft && $o->asking_price && ! $scheduled && ! $auction;
+        $correct = $sells && $state === OfferState::Draft && $o->asking_price && ! $scheduled && ! $auction;
         // Закупочной нет — сначала она (05.10.2026): у всех, и у модератора. У Альфы первой — оценочная.
         $floorFirst = $state === OfferState::Draft && ! $o->asking_price && ! $o->floor_price && ! $scheduled;
         // Рядом с «Оценить» — «Вывоз» (форма на месте полей «Цен»); «В гараж» — вкладкой шторки «Отдать» (12.11.2026).
@@ -175,12 +177,15 @@ final class CarView
         $steps = $state === OfferState::Draft && ! $scheduled && ! $auction && ! $unsold && ! $unsorted;
         // Без марки не выставить (`ChangeOfferState::missing`) — марка и «Марки нет» сверху «Цен», а не в «ТС» внизу (12.11.2026,
         // начальник: прицепы Альфы «нет марки» не уходили в продажу).
-        $brandTop = $admin && $steps && ! $o->brand_id && ! $o->no_brand;
+        $brandTop = $sells && $steps && ! $o->brand_id && ! $o->no_brand;
         // Слот, аукцион, «Без подтверждений», архив — плашка «что сейчас» (`now-block`) с кнопками; у гаража её нет.
         // Менеджер отказался, а есть кому отдать (19.11.2026) — плашка «Менеджер отказался»: отдать или «Вернуть в продажу…».
         // С 03.12.2026 — и без подтверждений: «Отказ от сделки… → Решу позже» (`RefuseDeal`) ждёт решения здесь же.
         $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since;
-        $nowKind = $unsorted ? 'unsorted' : (! $admin || $garageCar ? null : match (true) {
+        // Модератору с галкой — слот и строка, почему продажа не в его руках (`Selling::waits`); остальное решает админ.
+        $waits = $garageCar ? null : Selling::waits($this->user, $o);
+        $nowKind = $unsorted ? 'unsorted' : (! ($admin || $sells || $waits) || $garageCar ? null : match (true) {
+            $waits !== null => 'waits',
             // Ждёт новую цену продажи (`AskNewPrice`) — шаг «Хода сделки», а не плашка: всё в нём (20.12.2026, владелец).
             $refusedNow => $o->new_price_at ? null : 'refused',
             $scheduled => 'slot',
@@ -191,9 +196,9 @@ final class CarView
         });
         // Открытое — блок «Приём» сверху (`intake-block`): срок и продление кнопками.
         // Без срока (`SaleTerm`, 06.12.2026: Альфа на нашей стоянке) — тоже блок «Приём»: «Приём без срока».
-        $intake = $admin && ! $garageCar && $state === OfferState::Open && ! $refusedNow;
+        $intake = $sells && ! $garageCar && $state === OfferState::Open && ! $refusedNow;
         // «Выставить в продажу» у черновика и галереи; без цены продажи публиковать нечего.
-        $publishItems = $admin && in_array($state, [OfferState::Draft, OfferState::Gallery], true) && ! $scheduled && $o->asking_price && $o->floor_price && ! $auction && ! $unsold;
+        $publishItems = $sells && in_array($state, [OfferState::Draft, OfferState::Gallery], true) && ! $scheduled && $o->asking_price && $o->floor_price && ! $auction && ! $unsold;
         // Оценённый черновик — «Выставить в продажу» кнопкой в «Ценах» (19.10.2026), не пунктом меню.
         $publishButton = $steps && $publishItems;
         // «Отдать…» (`Give`, 18.10.2026): в сделку ценой или в гараж — из черновика, галереи и продажи, и без цены продажи
@@ -201,7 +206,7 @@ final class CarView
         // черновика без цены — кнопкой «Отдать» в «Ценах» (`price-steps`, рядом с «Сохранить и дальше»), тогда в «⋯» его нет.
         // У гаражной «Отдать…» нет (03.12.2026, владелец: «„Отдать“ и „Передать“ объединить, сам хз чем они отличаются»): прежде
         // оно отменяло гаражную и заводило новую, чтобы сменить плательщика, — теперь это «Передать…» в той же сделке.
-        $giveMenu = $admin && ! $garageCar && in_array($state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true);
+        $giveMenu = ! $garageCar && Selling::gives($this->user, $o);
         // «Передать…» (19.11.2026, `HandOverGarage`): гаражная другому держателю без отмены сделки, тому же — другие условия, пока ТС
         // едет (`repayable`), или в сделку. Решение, как «Отдать», — админу. Открывает и нажатие на плашку держателя (`admin.car.facts`).
         // С 08.12.2026 и модератору (владелец: «передавать сделку другому менеджеру — у модераторов как у админов»).
@@ -216,6 +221,9 @@ final class CarView
         // Кнопки состояния — только уместные (`stateActions`). Машину из гаража уводит только «Отдали по ошибке» в карточке
         // гаража; «Выставить в продажу» — слотами; у сделки «в черновики» — внутри шторки «Отменить сделку».
         $transitions = $admin && ! $garageCar ? collect($o->stateActions())->mapWithKeys(fn ($label, $s) => [$s => [OfferState::from($s), $label]]) : collect();
+        if (! $admin && ! $garageCar && Selling::withdraws($this->user, $o)) {
+            $transitions = collect($o->stateActions())->only(OfferState::Draft->value)->mapWithKeys(fn ($label, $s) => [$s => [OfferState::from($s), $label]]);
+        }
         if ($state !== OfferState::Sold) {
             $transitions = $transitions->except(OfferState::Open->value);
         }
@@ -228,6 +236,8 @@ final class CarView
             'offer' => $o,
             'n' => $o->number,
             'admin' => $admin,
+            'sells' => $sells,
+            'waits' => $waits,
             'deals' => $this->deals,
             'car' => $this,
             'deal' => $this->deal,
@@ -269,7 +279,7 @@ final class CarView
             'purge' => $admin && ! $restore && in_array($state, [OfferState::Archived, OfferState::Cancelled], true),
             // «Отдать на оценку» в «⋯» — всегда, пока отдать можно (28.12.2026, Андрей: «двоим отдал на оценку, третьему после не
             // даёт» — пункт пропадал после первого, оставалась только «Отдать ещё» под оценками). Кто уже думает — отмечен в шторке.
-            'askMenu' => $correct || $rate,
+            'askMenu' => $admin && ($correct || $rate),
             'chats' => $this->chats,
             // «Сделать доп. запрос» над письмами (17.11.2026, `ExtraRequest`): сотруднику сделок с почтой (с 24.11.2026 и модератору),
             // у машины есть поставщик, не архив.
@@ -278,7 +288,7 @@ final class CarView
             // Кому отдать на оценку — у черновика; «+ Интерес», «За менеджера» берут `People::managers`.
             // Тот же список, что у окна «Кому» (`AudienceRules::people`), — один запрос на окно.
             'managers' => $admin && $state === OfferState::Draft && ! $scheduled ? AudienceRules::people() : collect(),
-            'showingSummary' => $admin && $this->page ? Showing::summary($o) : collect(),
+            'showingSummary' => $sells && $this->page ? Showing::summary($o) : collect(),
         ] + $this->letters;
     }
 
@@ -353,7 +363,7 @@ final class CarView
     {
         $o = $this->offer;
         $floor = $o->floor_price ?: null;
-        $asking = $this->admin ? ($o->asking_price ?: null) : null;
+        $asking = $this->user->canSell() ? ($o->asking_price ?: null) : null;
         $draft = $o->state === OfferState::Draft;
         // «Неразобранное» — сначала решить, предложение ли это (плашка `now-block`): «Оценить» тут рано.
         if ($draft && $o->unsorted_at && ! $asking && ! $floor) {
@@ -363,7 +373,7 @@ final class CarView
         if ($asking) {
             return [Money::rub($asking), null, $floor && $floor !== $asking ? Money::nums($floor) : null];
         }
-        if ($floor && ! ($this->admin && $draft)) {
+        if ($floor && ! ($this->vars['sells'] && $draft)) {
             return [Money::rub($floor), null];
         }
         if (! $draft) {
@@ -666,6 +676,18 @@ final class CarView
             }
             if ($red) {
                 $groups[] = $red;
+            }
+        }
+        // Модератору с галкой продажи (29.12.2026): выставить, отдать, снять с продажи; остальное из меню админа — не его.
+        if (! $this->admin && $v['sells']) {
+            if ($v['publishItems'] && ! $v['publishButton']) {
+                $groups[] = [['kind' => 'view', 'view' => 'admin.car.publish-items'], $emit('publish-day', 'Другой день…', 'date')];
+            }
+            if ($v['giveMenu'] && ! $v['publishButton'] && ! $v['giveButton']) {
+                $groups[] = [$emit('give-'.$n, 'Отдать…', 'deal')];
+            }
+            foreach ($v['transitions'] as [$next, $label]) {
+                $groups[] = [$post('/offers/'.$n.'/state', $label, 'hide', ['state' => $next->value])];
             }
         }
         array_push($groups, ...$work);

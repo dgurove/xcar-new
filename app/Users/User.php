@@ -623,6 +623,12 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
         return $this->roleCan('canManageCrm');
     }
 
+    /** Цена продажи, публикация и «Отдать» (29.12.2026): админ и модератор с галкой `CrmArea::Sale`; что можно с ТС — `Offers\Selling`. */
+    public function canSell(): bool
+    {
+        return $this->canCrm(CrmArea::Sale);
+    }
+
     /** Сделки для документов — сумма договора и ДКП (`Role::canEditDeals`): админ и модератор. */
     public function canEditDeals(): bool
     {

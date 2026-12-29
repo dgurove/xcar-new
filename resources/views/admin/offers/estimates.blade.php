@@ -6,9 +6,11 @@
      Отказ (11.10.2026) — строкой «отказался», справа «хочет N»; когда и почему — шторкой по нажатию. --}}
 @php
     $n = $offer->number;
+    // Модератор с галкой продажи оценку только берёт; спросить, снять и отклонить — админ (29.12.2026).
+    $asks = auth()->user()->canManageCrm();
     $correction ??= false;
     $price = (int) $offer->asking_price;
-    $proposals = $correction && $offer->openEstimates->contains->proposes();
+    $proposals = $asks && $correction && $offer->openEstimates->contains->proposes();
 @endphp
 <div @class(['mt-4' => ! $correction])>
     {{-- Корректировка — о какой цене ответы: строкой сверху; у оценки над группой поле цены, ей хватает подписи. --}}
@@ -40,7 +42,7 @@
                         <x-ui.chevron/>
                     </button>
                     <form method="post" action="/offers/{{ $n }}/estimates/{{ $e->id }}/take" data-estimate-pick-target="take" data-price-guard="edit" data-price-guard-offer="{{ $n }}" data-price-guard-asking="{{ $e->amount }}" data-turbo-confirm-text="{{ $e->user->shortName() }}, {{ $e->givenAgo() }}{{ $correction && $price ? ', ваша цена '.\App\Support\Money::rub($price) : '' }}" hidden>@csrf</form>
-                    <form method="post" action="/offers/{{ $n }}/estimates/{{ $e->id }}/reject" data-estimate-pick-target="reject" hidden>@csrf</form>
+                    @if ($asks)<form method="post" action="/offers/{{ $n }}/estimates/{{ $e->id }}/reject" data-estimate-pick-target="reject" hidden>@csrf</form>@endif
                 </div>
             @else
                 {{-- Обещан эксклюзив за оценку (`Exclusive`) — снять только с тем же предупреждением, что «Выставить всем…». --}}
@@ -48,7 +50,7 @@
                 <form method="post" action="/offers/{{ $n }}/estimates/{{ $e->id }}" class="contents" data-turbo-confirm="Снять {{ $e->user->shortName() }} с оценки?" data-turbo-confirm-label="Снять"
                       @if ($promised) data-turbo-confirm-text="Обещано {{ \App\Offers\Estimate::daysWord($e->exclusive_days) }} только ему в продаже. Если снять, машину можно будет выставить всем" @endif>
                     @csrf @method('delete')@if ($promised)<input type="hidden" name="waive" value="1">@endif
-                    <button type="submit" class="row w-full text-left">
+                    <button type="submit" class="row w-full text-left" @disabled(! $asks)>
                         <x-ui.avatar :user="$e->user" :size="32"/>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate">{{ $e->user->shortName() }}</span>
@@ -93,10 +95,12 @@
                     @if ($e->decline_reason)
                         <p class="estimate-reason">{{ $e->decline_reason }}</p>
                     @endif
+                    @if ($asks)
                     <form method="post" action="/offers/{{ $n }}/estimates/{{ $e->id }}/again" class="sheet-foot mt-5">
                         @csrf
                         <button type="submit" class="btn btn-accent w-full">Спросить снова</button>
                     </form>
+                    @endif
                 </x-ui.sheet>
             </div>
         @endforeach
