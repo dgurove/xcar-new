@@ -102,10 +102,10 @@ class SettlementController
     {
         $car = $this->staffCar($request, $offer);
         $request->merge(['buyer_price' => Money::rubles($request->input('buyer_price'))]);
-        $price = $request->validate(['buyer_price' => ['required', 'integer', 'min:1']], ['buyer_price.required' => 'Цена для покупателя'])['buyer_price'];
+        $price = $request->validate(['buyer_price' => ['required', 'integer', 'min:1']], ['buyer_price.required' => 'За сколько отдаём'])['buyer_price'];
         $set($car, $price, $request->user());
 
-        return back()->with('toast', 'Цена покупателю '.Money::rub($price));
+        return back()->with('toast', 'Отдаём за '.Money::rub($price));
     }
 
     /** Цена продажи у покупателя с гаражом — он сам или сотрудник; вознаграждение — разница с его ценой (`SetGarageSalePrice`). */

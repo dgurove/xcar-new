@@ -279,6 +279,47 @@ class GarageBuyerTest extends TestCase
         $this->assertNull($buyer->fresh()->manager_id);
     }
 
+    /**
+     * «Отдаём за» при отдаче не обязательна (29.12.2026, владелец: «она зачастую неизвестна, пока не нашли покупателя»): без неё держатель
+     * не продаёт ниже закупочной и её не видит, названная потом — новый предел; тому же держателю меняют вывоз — его цена продажи на месте.
+     */
+    public function test_price_may_come_later(): void
+    {
+        $this->buyer->update(['garage_enabled' => true, 'garage_price_shown' => true]);
+        $offer = $this->draft();
+        $n = $offer->number;
+        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$n.'/give', [
+            'to' => 'garage', 'whom' => 'buyer', 'manager_id' => $this->buyer->id, 'buyer_price' => '', 'where' => 'owner', 'pickup' => 'manager',
+        ])->assertSessionHasNoErrors();
+        $car = Car::where('offer_id', $offer->id)->firstOrFail();
+        $this->assertNull($car->buyer_price);
+        $texts = fn () => \App\Offers\OfferEvent::where('offer_id', $offer->id)->get()->map(fn ($e) => $e->text())->all();
+        $this->assertContains('В гараж покупателю', $texts());
+        $this->assertStringContainsString('Отдаём за', $this->actingAs($this->admin)->get(self::CRM.'/offers/'.$n)->assertOk()->getContent());
+
+        $set = fn (string $price) => $this->actingAs($this->buyer)->put(self::SITE.'/garage/cars/'.$n.'/sale-price', ['sale_price' => $price, 'sale_commission' => '0']);
+        $set('612 000')->assertSessionHasErrors('sale_price');
+        $this->assertClean((string) session('errors')->first('sale_price'));
+        $set('700 000')->assertSessionHasNoErrors();
+        $this->assertClean($this->actingAs($this->buyer)->get(self::SITE.'/garage/cars/'.$n)->assertOk()->getContent());
+
+        // «Передать…» тому же: цена с новым вывозом, цена продажи его клиенту не сбрасывается.
+        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$n.'/garage-holder', [
+            'whom' => 'buyer', 'manager_id' => $this->buyer->id, 'buyer_price' => '800 000', 'where' => 'owner', 'pickup' => 'us',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(800000, $car->fresh()->buyer_price);
+        $this->assertSame(700000, (int) $car->deal->fresh()->amount);
+        $this->assertContains('Отдаём за: 800 000 ₽', array_map(fn ($t) => str_replace("\u{00A0}", ' ', $t), $texts()));
+        $set('750 000')->assertSessionHasErrors('sale_price');
+
+        // Другому покупателю — без цены.
+        $other = User::create(['name' => 'Олег Другой', 'phone' => '79000000007', 'roles' => [Role::Buyer], 'approved_at' => now(), 'garage_enabled' => true]);
+        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$n.'/garage-holder', [
+            'whom' => 'buyer', 'manager_id' => $other->id, 'buyer_price' => '', 'where' => 'owner', 'pickup' => 'later',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame([$other->id, null, null], [$car->fresh()->manager_id, $car->fresh()->buyer_price, $car->deal->fresh()->amount]);
+    }
+
     public function test_admin_edits_price_and_pickup(): void
     {
         $this->buyer->update(['garage_enabled' => true, 'garage_price_shown' => true]);

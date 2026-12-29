@@ -139,23 +139,29 @@ final class HandOverGarage
             $keepShare = $payer === GaragePayer::Manager && ! $later ? $deal->share : null;
             // Тот же держатель — только когда меняются условия (плательщик, доля, вывоз).
             $same = $to?->id === $car->manager_id && $to !== null;
-            if (! $same || ($payer === $deal->garage_payer && $later === (bool) $deal->buyer_later && $keepShare === $deal->share && ! $this->carryChanges($offer, $to, $carry))) {
-                $this->check($car, $to, $buyerPrice);
+            // «Отдаём за» тому же покупателю вписали или поправили тут же (29.12.2026) — тоже условие; пустое поле прежнюю не стирает.
+            $priced = $same && $to->holdsAsBuyer() && $buyerPrice && $buyerPrice !== $car->buyer_price;
+            if (! $same || (! $priced && $payer === $deal->garage_payer && $later === (bool) $deal->buyer_later && $keepShare === $deal->share && ! $this->carryChanges($offer, $to, $carry))) {
+                $this->check($car, $to);
             }
 
             // Счёт прежнему покупателю с гаражом, за который не платили, — аннулируется: ТС больше не его.
-            if ($car->forBuyer() && ($old = $car->holderInvoice()) && ! $car->buyerHasPaid()) {
+            if (! $same && $car->forBuyer() && ($old = $car->holderInvoice()) && ! $car->buyerHasPaid()) {
                 ($this->void)($old, $by, 'ТС передана другому держателю');
             }
-            // Держателю цену продажи назначают заново (26.11.2026): прежняя цена менеджера не встаёт ему в счёт и договор сама.
+            // Новому держателю цену продажи назначают заново (26.11.2026): прежняя цена менеджера не встаёт ему в счёт и договор сама. Тому же
+            // меняют вывоз — его цена, вознаграждение и счёт остаются (29.12.2026).
             $deal->update(['buyer_id' => $to?->id, 'bid_id' => null, 'garage_payer' => $payer, 'buyer_later' => $later,
-                ...($to?->holdsAsBuyer() ? ['amount' => null, 'commission' => null] : []),
+                ...(! $same && $to?->holdsAsBuyer() ? ['amount' => null, 'commission' => null] : []),
                 // Наша доля по ссылке — у «платит менеджер» не Совкомбанка; держатель сменился — доля та же, плательщик — нет.
                 'share' => $keepShare, ...($same ? [] : ['buyer_asked_at' => null])]);
             // Покупатель по договору — клиент прежнего менеджера: новому он не подходит (новый назовёт своего).
             if (! $same) {
                 DealContract::where('deal_id', $deal->id)->whereNotNull('buyer_user_id')->update(['buyer_user_id' => null]);
                 $car->update(['manager_id' => $to?->id, 'buyer_price' => $to?->holdsAsBuyer() ? $buyerPrice : null]);
+            }
+            if ($priced) {
+                app(SetBuyerPrice::class)($car, $buyerPrice, $by);
             }
             $carry === null ? $this->carrier($offer, $from, $to, $by) : $this->carry($offer, $from, $to, $carry, $by);
             $note = $to ? (trim((string) $note) ?: null) : null;
@@ -278,7 +284,7 @@ final class HandOverGarage
         return $now !== ($c['pickup'] ?? 'later');
     }
 
-    private function check(Car $car, ?User $to, ?int $buyerPrice): void
+    private function check(Car $car, ?User $to): void
     {
         $offer = $car->offer;
         $error = match (true) {
@@ -294,9 +300,6 @@ final class HandOverGarage
         };
         if ($error) {
             throw ValidationException::withMessages(['manager_id' => $error]);
-        }
-        if ($to?->holdsAsBuyer() && (! $buyerPrice || $buyerPrice < 1)) {
-            throw ValidationException::withMessages(['buyer_price' => 'Цена для покупателя']);
         }
     }
 }

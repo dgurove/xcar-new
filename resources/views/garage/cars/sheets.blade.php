@@ -142,14 +142,12 @@
 @endif
 
 @if ($staff && ($buyerCar ?? false) && $car->state !== \App\Garage\CarState::Settled && ! ($buyerPaid ?? false))
-    {{-- Цена покупателю (20.10.2026): правим, пока он не платил; счёт на прежнюю гаснет и встаёт на новую сам. --}}
+    {{-- «Отдаём за», цена покупателю (20.10.2026): правим, пока он не платил; счёт на прежнюю гаснет и встаёт на новую сам. --}}
     <div {!! $wrap('buyer-price') !!}>
-        <x-ui.sheet id="buyer-price-{{ $n }}" title="Цена покупателю">
+        <x-ui.sheet id="buyer-price-{{ $n }}" title="Отдаём за">
             <form method="post" action="/garage/cars/{{ $n }}/buyer-price" class="flex flex-col gap-3">
                 @csrf @method('put')
-                <div class="fields">
-                    <x-ui.field name="buyer_price" label="Цена, ₽" :value="old('buyer_price', $car->buyer_price)" :id="'buyer-price-'.$n.'-field'" required/>
-                </div>
+                <x-offer.give-price :offer="$car->offer" :cost="$car->deal?->cost" :value="$car->buyer_price" :id="'buyer-price-'.$n.'-field'" label="Цена, ₽" required/>
                 <x-ui.sheet-foot type="submit" variant="primary">Сохранить</x-ui.sheet-foot>
             </form>
         </x-ui.sheet>

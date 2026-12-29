@@ -83,7 +83,7 @@ final class RestoreDeclined
     /**
      * Гаражная: строку гаража отказ снял (`CancelDeal` — ждущую без расходов), без неё машины нет в «Гараже» менеджера
      * (04.12.2026: сделка 345 Романа Мирошникова шла с 30.11 без машины в гараже). Встаёт снова «Ждёт машину»
-     * (`ReserveCar`; покупателю с гаражом — его прежняя цена из «Истории» принятия), вывоз снова везёт к нему.
+     * (`ReserveCar`; покупателю с гаражом — его прежняя цена из «Истории» последнего принятия, не называли — без неё), вывоз снова везёт к нему.
      */
     public function garage(Deal $deal, Offer $offer, ?User $by): void
     {
@@ -91,7 +91,7 @@ final class RestoreDeclined
             return;
         }
         $price = $deal->buyer?->holdsAsBuyer() ? OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::BidAccepted->value)
-            ->whereNotNull('payload->buyer_price')->latest('id')->value('payload->buyer_price') : null;
+            ->where(fn ($q) => $q->whereNotNull('payload->buyer_price')->orWhereNotNull('payload->holder_buyer'))->latest('id')->value('payload->buyer_price') : null;
         app(ReserveCar::class)($deal, $by, $price !== null ? (int) $price : null);
         $open = Transport::openFor($offer);
         if ($open && ! $open->taken() && $open->destination === null) {

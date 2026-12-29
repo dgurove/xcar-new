@@ -56,7 +56,7 @@
                             :none="$car->manager_id ? 'Себе' : null" none-holder="self" :none-chosen="$whom === 'self'" :value="old('manager_id', $keep?->id)"/>
                         @if ($toBuyer)
                             <div class="contents" data-reveal-target="pane" data-reveal-key="buyer" @if ($whom !== 'buyer') hidden @endif>
-                                <x-ui.field name="buyer_price" label="Цена для покупателя, ₽" :value="old('buyer_price', $car->buyer_price ?? $offer->asking_price)" :id="$id.'-price'" required/>
+                                <x-offer.give-price :offer="$offer" :cost="$car->deal?->cost" :value="$car->buyer_price" :id="$id.'-price'"/>
                             </div>
                         @endif
                         @if ($carries)

@@ -18,6 +18,12 @@
     $allowed = $offer->garageAllowedFor($bid->user);
     $canGarage = $staff || $allowed;
     $discounts = $asking ? $offer->bidDiscounts($bid->user) : [];
+    // Подпись => сумма (`x-offer.price-hints`): у опечатки — «Без лишнего нуля» и «Как было», иначе цена продажи и скидки.
+    $hints = match (true) {
+        (bool) $tenth => ['Без лишнего нуля '.Money::nums($tenth) => $tenth, 'Как было '.Money::nums($amount) => $amount],
+        $asking > 0 => [Money::nums($asking) => $asking] + collect($discounts)->mapWithKeys(fn ($price, $percent) => ['−'.$percent.'%' => $price])->all(),
+        default => [],
+    };
     $who = $bid->user->shortName();
     $action = '/confirmations/'.$bid->id.'/revise';
 @endphp
@@ -42,19 +48,7 @@
                     </span>
                     @error('amount')<span class="text-center text-sm {{ $errors->has('low') ? 'text-urgent' : 'text-danger' }}">{{ $message }}</span>@enderror
                 </label>
-                @if ($tenth || $asking)
-                    <div class="sheet-chips justify-center">
-                        @if ($tenth)
-                            <button type="button" class="chip nums" data-controller="put" data-action="put#set" data-put-value-param="{{ Money::nums($tenth) }}" data-put-keep-param="true">Без лишнего нуля {{ Money::nums($tenth) }}</button>
-                            <button type="button" class="chip nums" data-controller="put" data-action="put#set" data-put-value-param="{{ Money::nums($amount) }}" data-put-keep-param="true">Как было {{ Money::nums($amount) }}</button>
-                        @else
-                            <button type="button" class="chip nums" data-controller="put" data-action="put#set" data-put-value-param="{{ Money::nums($asking) }}" data-put-keep-param="true">{{ Money::nums($asking) }}</button>
-                            @foreach ($discounts as $percent => $price)
-                                <button type="button" class="chip nums" data-controller="put" data-action="put#set" data-put-value-param="{{ Money::nums($price) }}" data-put-keep-param="true">−{{ $percent }}%</button>
-                            @endforeach
-                        @endif
-                    </div>
-                @endif
+                <x-offer.price-hints :hints="$hints" field="amount" class="justify-center"/>
                 <div class="sheet-foot"><button type="submit" class="btn btn-accent btn-block" @unless ($staff) {{ \App\Offers\Warnings::html('Подтверждение станет для покупателя по новой цене', 'Да, для покупателя') }} @endunless>Сохранить</button></div>
             </div>
             @if ($canGarage)

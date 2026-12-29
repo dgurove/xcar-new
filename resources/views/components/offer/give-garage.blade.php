@@ -5,8 +5,8 @@
      у страховой (везёт логистика) или уже у нас: про менеджера ничего. С подтверждением «В гараж» — его принятие: кому — из
      него, «Себе» нет. Вкладка «В гараж» листа «Отдать» (`x-offer.give-sheet`). Поля спрятанного сценария reveal
      выключает — в запрос уходит только выбранное. «Покупателю» (20.10.2026) — покупатель или супер-покупатель с гаражом по
-     тумблеру: поставщику платим мы, вместо «кто платит» — его цена (по умолчанию цена продажи), закупочной он не видит; так
-     же при принятии гаражного подтверждения супер-покупателя. Есть, пока такие люди есть и поставщику можем платить мы.
+     тумблеру: поставщику платим мы, вместо «кто платит» — «Отдаём за», необязательное (`x-offer.give-price`), закупочной он не
+     видит; так же при принятии гаражного подтверждения супер-покупателя. Есть, пока такие люди есть и поставщику можем платить мы.
      С 25.11.2026 «Кому» — один список (`People::holders`: менеджеры, покупатели с гаражом группами, «Себе» первой строкой), а
      не сегмент «Менеджеру | Покупателю | Себе»: Ананьева искали среди менеджеров. Где покупателю нельзя — строки серым с
      причиной. Выбор ставит скрытое радио `whom` (`give_to_controller`), оно — поля своего вида. --}}
@@ -37,18 +37,13 @@
         <x-people.pick name="manager_id" label="Кому" kind="manager" :people="$holders" title="Кому" placeholder="Кому отдаём" search
             none="Себе" none-holder="self" :none-chosen="$whom === 'self'" :value="old('manager_id', $current?->id)"/>
     @endunless
-    @if ($toBuyer)
-        <div class="flex flex-col gap-3" data-reveal-target="pane" data-reveal-key="buyer" @if ($whom !== 'buyer') hidden @endif>
-            <x-ui.field name="buyer_price" label="Цена для покупателя, ₽" :value="old('buyer_price', $offer->asking_price)" :id="$prefix.'-garage-buyer-price'" required/>
+    {{-- Покупателю с гаражом — «Отдаём за»; при принятии подтверждения супер-покупателя «Кому» уже известен, вид там `manager`. --}}
+    @if ($toBuyer || $buyerBid)
+        @php $priceKey = $buyerBid ? 'manager' : 'buyer'; @endphp
+        <div class="flex flex-col gap-3" data-reveal-target="pane" data-reveal-key="{{ $priceKey }}" @if ($whom !== $priceKey) hidden @endif>
+            <x-offer.give-price :offer="$offer" :cost="$bid?->frozenCost()" :id="$prefix.'-garage-buyer-price'"/>
         </div>
     @endif
-    <div class="flex flex-col gap-4" data-reveal-target="pane" data-reveal-key="manager" @if ($whom !== 'manager') hidden @endif>
-        @if ($buyerBid)
-            <div class="flex flex-col gap-3">
-                <x-ui.field name="buyer_price" label="Цена для покупателя, ₽" :value="old('buyer_price', $offer->asking_price)" :id="$prefix.'-garage-buyer-price'" required/>
-            </div>
-        @endif
-    </div>
     {{-- Где ТС и кто везёт — один кусок на оба сценария: «Себе» — «Уже у нас» и без «Везёт» (только логистика), CSS по
          выбранному «Кому» (`.give-garage`). --}}
     <x-offer.pickup-choice :offer="$offer" garage :manager="$bid?->isOurs() ? null : $bid?->user"/>

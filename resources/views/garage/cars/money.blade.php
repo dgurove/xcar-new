@@ -27,16 +27,20 @@
     @php $hi = $holderInvoice; $pdf = (bool) $hi?->hasPdf(); @endphp
     <div class="list">
         @php $editable = $car->state !== \App\Garage\CarState::Settled && ! ($buyerPaid ?? false); @endphp
-        {{-- Нажатие — «Цена покупателю»: правим, пока он не платил. --}}
+        {{-- Нажатие — «Отдаём за»: правим, пока он не платил; при отдаче не назвали (29.12.2026) — «Указать». --}}
         <{{ $editable ? 'button type=button data-controller=emit data-action=emit#send data-emit-event-param=buyer-price:open' : 'div' }} class="row w-full items-center gap-3 py-4 text-left">
             <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
-                <span class="text-sm text-ink-muted">Покупателю за</span>
-                <span class="nums text-[32px] leading-none font-semibold">{{ Money::exact($car->buyer_price) }}</span>
+                <span class="text-sm text-ink-muted">Отдаём за</span>
+                @if ($car->buyer_price !== null)
+                    <span class="nums text-[32px] leading-none font-semibold">{{ Money::exact($car->buyer_price) }}</span>
+                @else
+                    <span @class(['text-accent-text' => $editable])>{{ $editable ? 'Указать' : 'не указано' }}</span>
+                @endif
             </span>
             @if ($editable)<x-ui.chevron/>@endif
         </{{ $editable ? 'button' : 'div' }}>
     @if ($car->deal && $car->state !== \App\Garage\CarState::Settled)
-        {{-- Цена продажи и вознаграждение покупателя (27.11.2026): счёт и договор его клиенту — цена минус его расходы и вознаграждение; «Покупателю за» — наш нижний предел. --}}
+        {{-- Цена продажи и вознаграждение покупателя (27.11.2026): счёт и договор его клиенту — цена минус его расходы и вознаграждение; «Отдаём за» — наш нижний предел. --}}
         <button type="button" class="row justify-between w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="sale-price:open">
             <span>Сумма сделки</span>
             <span class="flex items-center gap-2">@if ($car->deal->amount !== null)<span class="nums">{{ Money::rub($car->deal->salePrice()) }}</span>@else<span class="text-accent-text">Указать</span>@endif<x-ui.chevron/></span>

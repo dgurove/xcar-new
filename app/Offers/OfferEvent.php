@@ -106,6 +106,8 @@ class OfferEvent extends Model
             OfferEventType::BidPlaced => ! empty($p['garage']) ? 'Подтверждение в гараж' : 'Подтверждение '.Money::plain($p['amount'] ?? 0),
             OfferEventType::BidAccepted => match (true) {
                 isset($p['buyer_price']) => 'В гараж покупателю за '.Money::rub($p['buyer_price']),
+                // Цену не назвали (29.12.2026) — её впишут потом.
+                ! empty($p['holder_buyer']) => 'В гараж покупателю',
                 isset($p['garage']) => 'В гараж, поставщику '.match (true) {
                     GaragePayer::tryFrom($p['garage']) === GaragePayer::Us => 'платим мы',
                     ! empty($p['later']) => 'платит покупатель, его назовут потом',
@@ -412,7 +414,7 @@ class OfferEvent extends Model
             'holder' => ! isset($p['to']) && ! isset($p['from']) && (isset($p['payer']) || isset($p['note'])) ? (isset($p['payer']) ? 'Платит поставщику: '.(! empty($p['later']) ? 'покупатель' : ($p['payer'] === 'manager' ? 'менеджер' : 'мы')) : 'Держателю')
                 : (isset($p['to']) ? 'Передана в гараж: '.$p['to'].(isset($p['price']) ? ', цена '.$sum('price') : '') : 'Взяли под себя'.(isset($p['from']) ? ', прежний держатель '.$p['from'] : ''))
                 .(isset($p['note']) ? ': «'.$p['note'].'»' : ''),
-            'buyer_price' => 'Цена покупателю: '.(isset($p['was']) ? $sum('was').' → ' : '').$sum('amount'),
+            'buyer_price' => 'Отдаём за: '.(isset($p['was']) ? $sum('was').' → ' : '').$sum('amount'),
             default => 'Гараж',
         };
     }

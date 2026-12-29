@@ -77,7 +77,7 @@ final class GarageView
             // Покупатель с гаражом: в продаже, а счёт ещё не оплачен — «Оплатить» рядом с «Продана», в «⋯».
             $asBuyer && $holderDue && $car->state === CarState::Selling ? ['emit', 'pay', 'Оплатить'] : null,
             $staff && $unpaid && ! $buyerCar ? ['form', 'DELETE', "/garage/cars/{$n}/invoice", 'Аннулировать', 'Аннулировать документ? Расходы и итог снова можно будет поправить'] : null,
-            $staff && $buyerCar && $car->state !== CarState::Settled && ! $buyerPaid ? ['emit', 'buyer-price', 'Изменить цену покупателю'] : null,
+            $staff && $buyerCar && $car->state !== CarState::Settled && ! $buyerPaid ? ['emit', 'buyer-price', $car->buyer_price === null ? 'Указать, за сколько отдаём' : 'Изменить, за сколько отдаём'] : null,
         ]));
         $morePrep = array_values(array_filter([
             // «Вернуть в продажу» с переоценкой (`ReturnToSale`, шторка `x-offer.resale-sheet`) — только в CRM, и сделку тоже снимает.

@@ -17,7 +17,8 @@ use Illuminate\Validation\ValidationException;
  * того покупателя он назначает сам либо мы за него»; 27.11.2026 по Tiggo: «продаёт за 900, вложил 123 — отнимаем, 50 его комиссия —
  * отнимаем, остальное по счёту на ПРАЙМ»). Цена продажи — `deals.amount`, вознаграждение — `deals.commission`; договор и счёт его
  * клиенту — `Deal::holderNet` (цена − его расходы − вознаграждение). Его цена гаража (`garage_cars.buyer_price`) — наш нижний предел
- * суммы счёта, ему не видна: ниже держателю — отказ без суммы, сотрудник ставит любую.
+ * суммы счёта, ему не видна: ниже держателю — отказ без суммы, сотрудник ставит любую. Её при отдаче не назвали (29.12.2026) —
+ * предел — закупочная сделки, тоже без суммы.
  */
 final class SetGarageSalePrice
 {
@@ -46,7 +47,7 @@ final class SetGarageSalePrice
         if ($commission !== null && ! $onTop && $commission > $price - $spent) {
             throw ValidationException::withMessages(['sale_commission' => 'Вознаграждение больше, чем остаётся после расходов']);
         }
-        if (! $by->garageStaff() && $price - $spent - ($onTop ? 0 : (int) $commission) < (int) $car->buyer_price) {
+        if (! $by->garageStaff() && $price - $spent - ($onTop ? 0 : (int) $commission) < (int) ($car->buyer_price ?? $deal->cost)) {
             throw ValidationException::withMessages(['sale_price' => 'Слишком низкая цена']);
         }
         [$was, $wasCommission, $wasTop] = [$deal->salePrice(), $deal->commission, $deal->rewardOnTop()];

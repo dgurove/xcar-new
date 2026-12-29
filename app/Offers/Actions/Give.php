@@ -74,7 +74,7 @@ final class Give
             $manager = $bid ? ($bid->isOurs() ? null : $bid->user) : $g->manager;
             $garage = $bid ? $bid->isGarage() : $g->garage;
             $this->check($offer, $manager, $garage, $bid ? $bid->amount : $g->amount, $bid !== null);
-            $this->checkBuyer($offer, $manager, $garage, $g->buyerPrice);
+            $this->checkBuyer($offer, $manager, $garage);
 
             $bid ??= $manager ? PlaceBid::record($offer, $manager, $by, $garage ? null : $g->amount, null, $garage ? BidKind::Garage : BidKind::Buyer) : null;
             // Закупочная менеджера — какой она была, когда он подтверждал (15.10.2026), или вписанная админом при принятии
@@ -134,7 +134,8 @@ final class Give
                 'garage' => $deal->garage_payer?->value, 'later' => $deal->buyer_later ?: null, 'manager' => $bid ? null : $manager?->id,
                 'scheme' => $deal->scheme->value, 'dkp' => $deal->ownerPrice(), 'share' => $deal->share,
                 'cost' => $g->cost !== null && $bid && $g->cost !== $bid->frozenCost() ? [$bid->frozenCost(), $g->cost] : null,
-                'buyer_price' => $garage && $manager?->holdsAsBuyer() ? $g->buyerPrice : null], fn ($v) => $v !== null));
+                'buyer_price' => $garage && $manager?->holdsAsBuyer() ? $g->buyerPrice : null,
+                'holder_buyer' => ($garage && $manager?->holdsAsBuyer()) ?: null], fn ($v) => $v !== null));
             $this->carPrice($deal, $g, $by);
             $deal->setRelation('offer', $offer);
             // Покупатель по договору у супер-покупателя — он сам, выбирать некого; вознаграждения у его сделки нет — его
@@ -273,10 +274,10 @@ final class Give
     }
 
     /**
-     * Покупателю в гараж (20.10.2026): только с его ценой и где поставщику платим мы — и супер-покупателю, что сам нажал
-     * «В гараж» (его подтверждение без суммы, цену вписывает админ при «Принять»).
+     * Покупателю в гараж (20.10.2026): только где поставщику платим мы — и супер-покупателю, что сам нажал «В гараж». Цена
+     * («Отдаём за») не обязательна (29.12.2026, владелец: «зачастую неизвестна, пока не нашли покупателя»): назовут потом (`SetBuyerPrice`).
      */
-    private function checkBuyer(Offer $offer, ?User $holder, bool $garage, ?int $price): void
+    private function checkBuyer(Offer $offer, ?User $holder, bool $garage): void
     {
         if (! $garage || ! $holder?->holdsAsBuyer()) {
             return;
@@ -286,9 +287,6 @@ final class Give
         }
         if (! $offer->garageToBuyer()) {
             throw ValidationException::withMessages(['give' => 'У этого поставщика покупателю в гараж не отдать: платить поставщику некому']);
-        }
-        if (! $price || $price < 1) {
-            throw ValidationException::withMessages(['buyer_price' => 'Цена для покупателя']);
         }
     }
 

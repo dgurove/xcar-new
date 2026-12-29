@@ -8,6 +8,8 @@
     use App\Support\Money;
     $sum = (int) $deal->salePrice();
     $cost = (int) $deal->cost;
+    $hints = collect([10000, 20000, 50000])->filter(fn ($cut) => $sum - $cut >= $cost && (! $talk || $sum - $cut > $talk->price))
+        ->mapWithKeys(fn ($cut) => ['−'.Money::nums($cut) => $sum - $cut])->all();
 @endphp
 <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
     <x-ui.sheet :id="$id" :title="$talk ? 'Контрпредложение' : 'Новая цена сделки'">
@@ -26,13 +28,7 @@
             <x-ui.field name="price" label="Цена, ₽" :id="$id.'-price'" :sheet="$id" data-price-talk-target="input" data-action="input->price-talk#update">
                 <x-slot:hint><p class="field-error" data-price-talk-target="error" hidden></p></x-slot:hint>
             </x-ui.field>
-            <div class="flex flex-wrap gap-2">
-                @foreach ([10000, 20000, 50000] as $cut)
-                    @if ($sum - $cut >= $cost && (! $talk || $sum - $cut > $talk->price))
-                        <button type="button" class="chip nums" data-controller="put" data-action="put#set" data-put-value-param="{{ Money::nums($sum - $cut) }}" data-put-name-param="price" data-put-keep-param="true">−{{ Money::nums($cut) }}</button>
-                    @endif
-                @endforeach
-            </div>
+            <x-offer.price-hints :hints="$hints" field="price"/>
             <x-ui.sheet-foot type="submit" class="nums" data-price-talk-target="submit">{{ $talk ? 'Предложить' : 'Спросить у менеджера' }}</x-ui.sheet-foot>
         </form>
     </x-ui.sheet>
