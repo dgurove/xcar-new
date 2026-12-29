@@ -121,9 +121,9 @@ build() {
     carry "$dir.prev"
     nice -n 10 docker build -q -f "$dir/deploy/Dockerfile" --target app --build-context prev="$dir.prev" -t "xcar/app:$TAG" "$dir" >/dev/null
     rm -rf "$dir" "$dir.prev"
-    # Папки упавших сборок и слои, что не нужны полсуток: за двое суток кэш вырастал до 10 ГБ, диск zurich — 91 % (24.12.2026).
+    # Папки упавших сборок и слои, что не нужны два часа: при частых выкладках кэш и за полсуток набирал 10 ГБ, диск zurich — 93 % (29.12.2026).
     find "$(dirname "$dir")" -maxdepth 1 -type d -name 'dg-*' -mtime +0 -exec rm -rf {} + || true
-    docker builder prune -f --filter until=12h --filter type!=exec.cachemount >/dev/null 2>&1 || true
+    docker builder prune -f --filter until=2h --filter type!=exec.cachemount >/dev/null 2>&1 || true
     ship
 }
 
