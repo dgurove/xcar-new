@@ -7,14 +7,13 @@ use App\Billing\PartyKind;
 use App\Billing\Seller;
 use App\Mail\Extraction\CommitentFields;
 use App\Mail\Extraction\DocumentText;
-use App\Mail\Message;
 use App\Mail\Scan\OfferSubject;
-use App\Mail\Thread;
+use App\Mail\Scan\ScanFile;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\OfferEventType;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Throwable;
 
 /**
  * Собственник для ДКП ПРАЙМ сам из договора комиссии (14.11.2026, владелец: «сам из договора комиссии»): у сделки ПРАЙМ без
@@ -34,7 +33,7 @@ final class FillCommissionOwner
     /** @param  bool  $force  искать и там, где всё уже заполнено (шторка «Собственник»: «Из договора комиссии») */
     public function __invoke(Deal $deal, bool $apply = true, bool $force = false): ?array
     {
-        if (! $deal->isLive() || ! $deal->hasContract() || $deal->seller() !== Seller::Prime || $deal->isDkp()) {
+        if (! self::suits($deal)) {
             return null;
         }
         $contract = DealContract::for($deal);
@@ -42,7 +41,7 @@ final class FillCommissionOwner
         if (! $force && $contract->seller_party_id && $contract->supplier_price !== null) {
             return null;
         }
-        $found = $this->find($deal);
+        $found = rescue(fn () => self::find($deal, self::contracts($deal)));
         if (! $found || ! $apply) {
             return $found;
         }
@@ -80,42 +79,60 @@ final class FillCommissionOwner
     }
 
     /**
-     * Что распознано — для шторки «Собственник»: час на сделку, пока не сменились предложение, его письма и документы. «Не нашли»
-     * тоже запоминается (29.12.2026): `Cache::remember` пустой ответ не хранит, и такие машины разбирали все файлы при каждом открытии.
+     * Что распознано — для шторки «Собственник»: час на сделку. В ключе — сами договоры и прочитан ли каждый: скан распознали («✨»),
+     * файл скачали или письмо привязали — ищем заново (29.12.2026: «не нашли» помнилось час и после чтения скана). Сбой не помним.
      *
      * @return array{number: ?string, kind: PartyKind, party: array<string, mixed>}|null
      */
     public static function shown(Deal $deal): ?array
     {
-        $offer = $deal->offer;
-        $letter = Message::whereIn('thread_id', Thread::where('offer_id', $offer->id)->select('id'))->max('id');
-        $key = implode(':', ['deal-owner-scan', $deal->id, $offer->updated_at?->timestamp, $deal->updated_at?->timestamp, (int) $letter, (int) $offer->media->max('id')]);
+        return rescue(function () use ($deal) {
+            if (! self::suits($deal) || ($files = self::contracts($deal))->isEmpty()) {
+                return null;
+            }
+            $state = $files->map(fn (ScanFile $f) => $f->scanId().($f->scanSha() ?? '').(DocumentText::isCached($f) ? 'text' : ($f->isOnDisk() ? 'file' : 'none')));
+            $key = 'deal-owner-scan:'.$deal->id.':'.md5($state->push(self::ref($deal))->implode('|'));
 
-        return Cache::remember($key, 3600, fn () => ['found' => app(self::class)($deal, apply: false, force: true)])['found'];
+            return Cache::remember($key, 3600, fn () => ['found' => self::find($deal, $files)])['found'];
+        });
     }
 
-    /** @return array{number: ?string, kind: PartyKind, party: array<string, mixed>}|null */
-    private function find(Deal $deal): ?array
+    /** Договор комиссии бывает у идущей сделки ПРАЙМ с договором, не у ДКП. */
+    private static function suits(Deal $deal): bool
     {
-        $ref = preg_replace('/\D+/', '', (string) $deal->offer->claim_ref);
+        return $deal->isLive() && $deal->hasContract() && $deal->seller() === Seller::Prime && ! $deal->isDkp();
+    }
+
+    /** Файлы «Договор комиссии…» из писем и документов машины. @return Collection<int, ScanFile> */
+    private static function contracts(Deal $deal): Collection
+    {
+        return (new OfferSubject($deal->offer))->named('%договор%комисс%', '/договор[\W_]*комисс/iu');
+    }
+
+    /** Номер убытка цифрами. */
+    private static function ref(Deal $deal): string
+    {
+        return preg_replace('/\D+/', '', (string) $deal->offer->claim_ref);
+    }
+
+    /**
+     * @param  Collection<int, ScanFile>  $files
+     * @return array{number: ?string, kind: PartyKind, party: array<string, mixed>}|null
+     */
+    private static function find(Deal $deal, Collection $files): ?array
+    {
+        $ref = self::ref($deal);
         $best = null;
-        try {
-            foreach ((new OfferSubject($deal->offer))->files() as $file) {
-                if (! preg_match('/договор[\W_]*комисс/iu', $file->scanName())) {
-                    continue;
-                }
-                $text = DocumentText::layer($file);
-                $found = $text ? CommitentFields::extract($text) : null;
-                if (! $found || ! filled($found['party']['passport'] ?? $found['party']['inn'] ?? null)) {
-                    continue;
-                }
-                if ($ref !== '' && preg_replace('/\D+/', '', (string) $found['number']) === $ref) {
-                    return $found;
-                }
-                $best ??= $found;
+        foreach ($files as $file) {
+            $text = DocumentText::layer($file);
+            $found = $text ? CommitentFields::extract($text) : null;
+            if (! $found || ! filled($found['party']['passport'] ?? $found['party']['inn'] ?? null)) {
+                continue;
             }
-        } catch (Throwable $e) {
-            report($e);
+            if ($ref !== '' && preg_replace('/\D+/', '', (string) $found['number']) === $ref) {
+                return $found;
+            }
+            $best ??= $found;
         }
 
         return $best;
