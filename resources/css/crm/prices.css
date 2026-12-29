@@ -68,11 +68,9 @@
   .estimate-term { @apply flex flex-wrap items-center gap-x-3 gap-y-1; }
   .estimate-term > span { @apply w-20 shrink-0 text-sm text-ink-muted; }
   .estimate-term > .segment { @apply min-w-64 flex-1; }
-}
-
-.sheet.sheet-actions.bid-sheet:popover-open { width: 21rem; }
-@layer components {
   /* Пустая заметка — один заголовок с «Добавить», без отступа под пустым текстом. */
   /* `> .box-head`, а не `> div:first-child`: голый тег после :has() — пересчёт всех div на каждую вставку узла. */
   .deal-note:not([data-editing]):has(> [data-edit-card-target=view]:empty) > .box-head { margin-bottom: 0; }
 }
+
+.sheet.sheet-actions.bid-sheet:popover-open { width: 21rem; }

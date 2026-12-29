@@ -11,8 +11,8 @@
   .sheet .me-card { background: none; padding-inline: 0; }
   .me-card-blank { flex-shrink: 0; color: var(--color-ink); }
   .me-card-text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; }
-  .me-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @apply text-lg; font-weight: 600; }
-  .me-card-sub { margin-top: .125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .me-card-name { @apply truncate; @apply text-lg; font-weight: 600; }
+  .me-card-sub { margin-top: .125rem; @apply truncate; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .me-photo { display: flex; flex-direction: column; align-items: center; gap: .625rem; }
   .me-photo-pick { display: flex; border-radius: var(--radius-pill); }
   .me-photo-link { font-size: var(--text-base); color: var(--color-accent-text); }
@@ -30,8 +30,6 @@
   .sheet:not(.sheet-actions):popover-open, .date-pop:popover-open { animation: dialog-in var(--dur) var(--ease-out); }
   @media (min-width: 640px) { .sheet-tall.sheet-act { max-width: 36rem; } }
   .sheet-act[open] { display: flex; flex-direction: column; }
-  /* Шторка внутри ячейки или суммы наследует выравнивание и перенос — возвращаем обычные. */
-  .sheet { text-align: left; white-space: normal; @apply text-base; font-variant-numeric: normal; }
   /* Шторки белые: модальное окно — `.sheet`, лист поверх живой страницы — `.split-detail` (карточка строки) и `.docs` (документ), с тенью
      вверх и ручкой, высоту тянут за шапку. Строки и поля — прямо на белом, без плашек: одно правило на окна и блоки ниже, вне слоёв.
      Общее — селектором на всех, не через @apply: тот копирует правила в сборку. */
@@ -39,7 +37,9 @@
   /* Затемнение без размытия: blur всей страницы на iPhone давал несколько кадров в секунду. */
   /* `--backdrop` — тот же цвет для полосы под часами (lib/top-tone.js): ::backdrop из скрипта WebKit может не отдать. */
   .sheet {
-    @apply w-full p-5 shadow-(--shadow-drop);
+    @apply w-full p-5 shadow-(--shadow-drop) text-base;
+    /* Внутри ячейки или суммы наследовала бы их выравнивание и перенос. */
+    text-align: left; white-space: normal; font-variant-numeric: normal;
     background-color: var(--color-surface);
     border-radius: 2.375rem 2.375rem 0 0;
     margin-top: auto;
@@ -64,9 +64,7 @@
     .sheet-tall.sheet-compact .sheet-x { display: inline-flex; }
     .sheet-tall.sheet-compact .sheet-back { display: none; }
     .sheet-tall.sheet-compact .sheet-back + .sheet-title { margin-left: 0; }
-  }
   /* Окно по центру и на телефоне (`x-ui.sheet center`): как окно ПК, без ручки; свайпа нет (`sheet.js`). */
-  @media (max-width: 639.98px) {
     .sheet-center { margin: auto; width: calc(100% - 2rem); border-radius: var(--radius-xl); --sheet-pad-b: 1.25rem; }
     .sheet-center[open] { animation: dialog-in var(--dur) var(--ease-out); }
     .sheet-center.is-closing { animation: dialog-in var(--dur-fast) var(--ease-in) reverse both; }
@@ -148,6 +146,28 @@
   .sheet-chips { --row-bleed: 1.25rem; @apply scroll-row flex gap-2; }
   .sheet-chips > .chip { @apply shrink-0 whitespace-nowrap px-3 py-2; }
   .sheet .notice-card { border-radius: 0; padding-inline: 0; }
+  /* Шторка и окно замка держат фон: листать под ними нечего. */
+  @media (max-width: 767.98px) { html.sheet-open .app-scroll { overflow: hidden; } }
+  .sheet-deal.sheet:modal { display: flex; flex-direction: column; overflow: hidden; padding: var(--safe-top) 0 0; background: var(--color-ground); }
+  .sheet-deal.sheet:modal > .sheet-bar { position: static; flex: none; margin: 0; padding: .375rem .75rem 0; background: none; }
+  .sheet-deal.sheet:modal > .sheet-bar::after, .sheet.pay-sbp--plain:modal > .sheet-bar::after { content: none; }
+  /* Фрейм прозрачен до «готово» страницы: пустой фрейм Safari рисует белым. */
+  .sheet-deal .deal-frame-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+  .sheet-deal .deal-frame { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: transparent; opacity: 0; transition: opacity var(--dur-fast) ease-out; }
+  .sheet-deal .deal-frame.is-ready { opacity: 1; background: var(--color-ground); }
+  .sheet-deal .deal-ghost { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .75rem; padding: .5rem 1rem 0; overflow: hidden; }
+  .sheet-deal .deal-frame-wrap:has(> .deal-frame.is-ready) > .deal-ghost { visibility: hidden; }
+  @media (min-width: 640px) {
+    .sheet-deal.sheet:modal { padding-top: 0; }
+    .sheet-deal.sheet:modal > .sheet-bar { justify-content: flex-end; padding: .5rem .5rem 0; }
+    .sheet-deal.sheet-tall { max-width: 64rem; height: calc(100dvh - 4rem); }
+  }
+  /* `flex` у строки — утилита, снимает только !important. */
+  @media (max-width: 639.98px) { .sheet-deal.sheet:modal.is-own-back > .sheet-bar { display: none !important; } }
+  .sheet .search-rows { background: none; border-radius: 0; }
+  /* Машина письма в шапке окна — справа, на линии заголовка, не ужата до «Porsc…». */
+  .sheet-head .case-car--compact { flex: none; max-width: min(16rem, 40vw); margin-top: .25rem; }
+  @keyframes sheet-down { from { translate: 0 var(--from, 0px); } to { translate: 0 110%; } }
 }
 
 /* Поповер у кнопки на ПК — плотный, как меню macOS. Вне слоёв — перебивает утилиты разметки. */
@@ -195,27 +215,3 @@
 .sheet .row:not(.list .row) { background: none; padding-inline: 0; }
 .sheet .audience-pick { background: none; padding: 0; border-radius: 0; }
 .sheet .audience-pick-head { z-index: 2; margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
-@layer components {
-  /* Шторка и окно замка держат фон: листать под ними нечего. */
-  @media (max-width: 767.98px) { html.sheet-open .app-scroll { overflow: hidden; } }
-  .sheet-deal.sheet:modal { display: flex; flex-direction: column; overflow: hidden; padding: var(--safe-top) 0 0; background: var(--color-ground); }
-  .sheet-deal.sheet:modal > .sheet-bar { position: static; flex: none; margin: 0; padding: .375rem .75rem 0; background: none; }
-  .sheet-deal.sheet:modal > .sheet-bar::after, .sheet.pay-sbp--plain:modal > .sheet-bar::after { content: none; }
-  /* Фрейм прозрачен до «готово» страницы: пустой фрейм Safari рисует белым. */
-  .sheet-deal .deal-frame-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
-  .sheet-deal .deal-frame { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: transparent; opacity: 0; transition: opacity var(--dur-fast) ease-out; }
-  .sheet-deal .deal-frame.is-ready { opacity: 1; background: var(--color-ground); }
-  .sheet-deal .deal-ghost { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .75rem; padding: .5rem 1rem 0; overflow: hidden; }
-  .sheet-deal .deal-frame-wrap:has(> .deal-frame.is-ready) > .deal-ghost { visibility: hidden; }
-  @media (min-width: 640px) {
-    .sheet-deal.sheet:modal { padding-top: 0; }
-    .sheet-deal.sheet:modal > .sheet-bar { justify-content: flex-end; padding: .5rem .5rem 0; }
-    .sheet-deal.sheet-tall { max-width: 64rem; height: calc(100dvh - 4rem); }
-  }
-  /* `flex` у строки — утилита, снимает только !important. */
-  @media (max-width: 639.98px) { .sheet-deal.sheet:modal.is-own-back > .sheet-bar { display: none !important; } }
-  .sheet .search-rows { background: none; border-radius: 0; }
-  /* Машина письма в шапке окна — справа, на линии заголовка, не ужата до «Porsc…». */
-  .sheet-head .case-car--compact { flex: none; max-width: min(16rem, 40vw); margin-top: .25rem; }
-  @keyframes sheet-down { from { translate: 0 var(--from, 0px); } to { translate: 0 110%; } }
-}

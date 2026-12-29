@@ -1,4 +1,3 @@
-
 @layer components {
   /* WhatsApp: фирменный зелёный — исключение из «лайм — глагол»; текстом темнее. */
   :root {
@@ -60,7 +59,8 @@
   .tg-file-meta { display: block; color: var(--tg-meta); font-size: var(--text-sm); }
   /* Номер — хештег: в Telegram он синий и находит все сообщения по машине. */
   .tg-tag { color: var(--tg-link); }
-  .tg-bubble code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
+  .tg-bubble code,
+  .msg-text code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
   .tg-bubble-meta { float: right; margin: .5rem 0 0 .75rem; color: var(--tg-meta); font-size: var(--text-2xs); line-height: 1; }
   .tg-key { position: relative; display: flex; align-items: center; justify-content: center; height: 2.5rem; margin-top: .1875rem; padding-inline: 1.25rem; border-radius: .5rem .5rem 1.125rem 1.125rem; background: var(--tg-key); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--color-on-tint); font-size: var(--text-sm); font-weight: 600; }
   .tg-key > .i { position: absolute; top: .3125rem; right: .4375rem; }
@@ -98,10 +98,8 @@
   @media (prefers-reduced-motion: reduce) {
     .tg-chat.is-playing .tg-chat-state > span, .tg-chat.is-playing .tg-message, .tg-step:not([hidden]) { animation: none !important; }
   }
-}
 
-/* Бот Telegram в CRM: пузырь — общий .msg, под исходящим inline-кнопки рядами. */
-@layer components {
+  /* Бот Telegram в CRM: пузырь — общий .msg, под исходящим inline-кнопки рядами. */
   .msg-stack { display: grid; max-width: min(85%, 34rem); gap: .25rem; }
   .msg-stack > .msg-bubble { max-width: none; }
   .msg.is-mine .msg-failed { text-align: right; }
@@ -111,9 +109,6 @@
   a.msg-key { color: var(--color-telegram); @apply press-veil; }
   .msg-failed { font-size: var(--text-xs); color: var(--color-danger); }
   .msg-audio { display: block; width: 16rem; max-width: 100%; height: 2.25rem; margin-bottom: .375rem; }
-  .msg-text code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
-}
-@layer components {
   /* Нажатие кнопки и «запустил / остановил бота» — серый текст между сообщениями, без плашки. */
   .msg.msg-event { margin-top: .25rem; }
   .msg.msg-event .msg-system { padding: 0 .75rem; background: none; font-size: var(--text-xs); line-height: 1.4; color: var(--color-ink-muted); }

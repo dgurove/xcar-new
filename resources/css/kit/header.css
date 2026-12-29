@@ -1,6 +1,3 @@
-/* Клавиатура (keyboard.js): под ней полосы «Домой» нет, таб-бар и плашки под ней не рисуются. */
-html.kb-open { --home-gap: 0px; }
-.header-btn[aria-current="page"] > .load-line::before { background: var(--on-scrim); }
 @layer components {
   /* Мерцание тревоги — вуалью ::before по прозрачности (её анимирует видеокарта), а не заливкой. */
   .header-btn.alarm-btn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--color-on-tint); opacity: 0; pointer-events: none; animation: breathe 1.6s ease-in-out infinite; }
@@ -97,15 +94,17 @@ html.kb-open { --home-gap: 0px; }
     html.kb-open .docs { --dock-room: .75rem; }
     html.kb-open .docs-dock { display: none; }
   }
-}
-
-/* Шапка, таб-бар и полоса действий при переходе стоят на месте, едет только содержимое. */
-#header { view-transition-name: header; }
-@layer components {
   @media (max-width: 1023.98px) {
     html.kb-open .chat-screen { --home-gap: 0px; }
   }
 }
+
+/* Клавиатура (keyboard.js): под ней полосы «Домой» нет, таб-бар и плашки под ней не рисуются. */
+html.kb-open { --home-gap: 0px; }
+.header-btn[aria-current="page"] > .load-line::before { background: var(--on-scrim); }
+
+/* Шапка, таб-бар и полоса действий при переходе стоят на месте, едет только содержимое. */
+#header { view-transition-name: header; }
 
 /* Значок в кнопке — дверью кнопки: символ — 58 % меньшей стороны, вес medium. Вне слоёв: перебивает `size-…` у x-ui.icon.
    Сторож — scripts/icon-audit.mjs. */

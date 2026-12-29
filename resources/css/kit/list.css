@@ -1,4 +1,3 @@
-.nums { font-variant-numeric: proportional-nums; }
 @layer components {
   .row-acts { display: flex; justify-content: flex-end; align-items: center; gap: .375rem; white-space: nowrap; }
   .now-card .showing-row { @apply rounded-(--radius-m) bg-surface px-3; }
@@ -55,13 +54,10 @@
   .claim-acts > .btn, .claim-acts > form > .btn, .claim-acts > div > .btn { @apply w-full px-2; }
   .row-sub { @apply mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted; }
   .audience { @apply flex flex-col; }
-  .surface-crm .box, .surface-park .box { padding: 1rem; }
+  .surface-crm .box, .surface-park .box { padding: 1rem; --pack-bleed: 1rem; }
   /* Строка списка тоже плотнее: в почте она была вдвое выше карточки «Из писем». */
   .surface-crm .row, .surface-park .row { padding: .5rem .75rem; gap: .5rem; }
-  .surface-crm .box-nested, .surface-park .box-nested { padding: .75rem; }
-  @media (min-width: 640px) {
-    .surface-crm .box, .surface-park .box { padding: 1rem; }
-  }
+  .surface-crm .box-nested, .surface-park .box-nested { padding: .75rem; --pack-bleed: .75rem; }
 
   /* Метка на кадре: белый текст на цветной подложке. */
   .mark { @apply pill-box pill-box-xs; font-weight: 600; color: var(--color-on-tint); background: var(--color-closed); }
@@ -105,10 +101,12 @@
   /* ------------------------------------------------------------- секции */
 
   .now-card { @apply rounded-(--radius-l) bg-surface-2 p-3; }
-  .box { @apply surface-group p-5 sm:p-6; }
+  /* `--pack-bleed` — поле блока: на него вылезают ленты кадров. */
+  .box { @apply surface-group p-5 sm:p-6; --pack-bleed: 1.25rem; }
+  @media (min-width: 640px) { .box { --pack-bleed: 1.5rem; } }
   /* Заметка в истории дела: реплика на подложке, отличима от событий-строк. */
   .history-note { @apply rounded-(--radius-m) bg-surface-2 px-3 py-2; }
-  .box-nested { @apply rounded-(--radius-l) bg-surface-2 p-4; }
+  .box-nested { @apply rounded-(--radius-l) bg-surface-2 p-4; --pack-bleed: 1rem; }
 
   .empty { @apply empty-box; }
   .empty > .btn { @apply mt-3; }
@@ -124,7 +122,7 @@
 
   .row { @apply flex items-center gap-3 rounded-(--radius-l) bg-surface p-3 sm:p-4; }
   .row-photo { @apply shrink-0 overflow-hidden rounded-(--radius-m) bg-surface-3; width: 4.5rem; height: 3.25rem; }
-  .row-photo img { @apply size-full object-cover; }
+  .row-photo img { @apply photo-fill; }
   .row-photo-s { width: 3rem; height: 2.25rem; }
 
   .row-icon { @apply relative flex size-9 shrink-0 items-center justify-center rounded-full; }
@@ -241,18 +239,13 @@
   .act-quiet { padding: .5rem 1rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   @media (hover: hover) { .act-quiet:hover { color: var(--color-ink); } }
   .row-link { color: inherit; }
-  .row-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-xs); }
+  .row-link:focus-visible { @apply focus-inside; border-radius: var(--radius-xs); }
   .binding-chip { @apply pill-box pill-box-s surface-soft; gap: .25rem; --pill-x: .625rem; }
   /* У места метка отступом, а не gap: иначе запятая (::after — тоже flex-элемент) отходила от слова. */
   .title-state { display: inline-block; margin-inline-start: .5em; font-size: var(--text-sm); font-weight: 400; white-space: nowrap; vertical-align: .1em; }
   .title-state::first-letter { text-transform: lowercase; /* «Оплачен» светофора счёта у названия — со строчной */ }
   /* Телефон — капсулой (контакт получения и телефон в ответе): нажатие звонит, с кем связаться, видно сразу. */
   .call, .reply p a[href^="tel:"] { @apply inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-accent-text; }
-}
-
-/* Кнопка под строками — по их краю. */
-:is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }
-@layer components {
   .side-nav { display: flex; flex-direction: column; gap: .125rem; }
   .side-nav-head { @apply group-head; --group-x: .75rem; padding-top: .875rem; }
   .side-nav-head:first-child { padding-top: 0; }
@@ -270,14 +263,14 @@
   .mark-viewed, .row-viewed { display: none; }
   [data-viewed] .mark-viewed { display: inline-flex; }
   [data-viewed] .row-viewed { display: inline; color: var(--color-ink-muted); }
-  .box { --pack-bleed: 1.25rem; }
-  @media (min-width: 640px) { .box { --pack-bleed: 1.5rem; } }
-  .box-nested { --pack-bleed: 1rem; }
-  .surface-crm .box, .surface-park .box { --pack-bleed: 1rem; }
-  .surface-crm .box-nested, .surface-park .box-nested { --pack-bleed: .75rem; }
   /* Внутри карточки лента не вылезает за края: отрицательные поля — только на голой странице. */
   .box .photo-row, .box-nested .photo-row, .phase .photo-row { @apply mx-0 px-0; }
   .box .photo-strip, .box-nested .photo-strip, .phase .photo-strip { @apply mr-0 pr-0; }
   .list > .extra-first::after { content: none; }
   @keyframes profit-shine { to { background-position: 0 0; } }
 }
+
+.nums { font-variant-numeric: proportional-nums; }
+
+/* Кнопка под строками — по их краю. */
+:is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }

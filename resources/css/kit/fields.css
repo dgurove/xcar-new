@@ -4,7 +4,8 @@
 
   /* ------------------------------------------------------------- поля */
 
-  .field { @apply flex flex-col gap-1.5; }
+  /* Поле не шире своего места — и в сетке, и во флексе: без min-width: 0 содержимое распирает колонку. */
+  .field { @apply flex flex-col gap-1.5; min-width: 0; }
   .field-label { @apply text-sm text-ink-muted; }
   /* Звёздочка обязательного поля (x-ui.req) — вплотную к подписи. */
   .field-req { @apply ml-0.5 text-danger; }
@@ -13,11 +14,8 @@
   .field-input {
     @apply w-full rounded-(--radius-m) bg-surface-3 px-4 text-ink placeholder:text-ink-muted outline-none disabled:opacity-60;
     padding-block: .875rem;
-    min-height: 3.25rem;
+    min-height: 3.25rem; min-width: 0; max-width: 100%;
   }
-  /* Поле не шире своего места — и в сетке, и во флексе: без min-width: 0 содержимое распирает колонку. */
-  .field { min-width: 0; }
-  .field-input { min-width: 0; max-width: 100%; }
   /* Дата и время в Safari: родной контрол не слушает width — без родного вида. */
   input.field-input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"]) { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
   input.field-input::-webkit-date-and-time-value { text-align: left; margin: 0; }
@@ -56,7 +54,7 @@
   .pick-card { @apply relative flex cursor-pointer select-none flex-col overflow-hidden rounded-(--radius-m) bg-surface-2; }
   .pick-card input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
   .pick-card-media { @apply relative block aspect-[4/3] w-full overflow-hidden bg-surface-3; }
-  .pick-card-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pick-card-media img { position: absolute; inset: 0; @apply photo-fill; }
   .pick-card-body { @apply flex flex-col gap-0.5 p-2.5; }
   .pick-card-check { @apply tick; --tick: 1.5rem; position: absolute; right: .5rem; top: .5rem; background: var(--on-scrim); box-shadow: none; }
   .pick-card input:checked ~ .pick-card-check { @apply tick-on; }
@@ -128,7 +126,7 @@
   .phones-input { min-width: 9rem; flex: 1 1 9rem; height: 1.875rem; padding: 0; border: 0; background: transparent; color: var(--color-ink); font-size: var(--text-input); outline: none; }
   .phones-input::placeholder { color: var(--color-ink-muted); }
   .phone-chip { @apply pill-box; max-width: 100%; padding: 0; font-size: inherit; line-height: inherit; background: var(--color-surface); color: var(--color-ink); }
-  .phone-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: .75rem; }
+  .phone-chip-label { min-width: 0; @apply truncate; padding-left: .75rem; }
   .phone-chip-x { display: grid; height: 100%; place-items: center; padding-inline: .5rem .625rem; color: var(--color-ink-muted); }
   @media (hover: hover) { .phone-chip-x:hover { color: var(--color-ink); } }
   .phone-chip.is-bad { background: color-mix(in oklab, var(--color-danger) 15%, transparent); color: var(--color-danger); }

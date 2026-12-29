@@ -50,7 +50,8 @@
   .detail-foot > .save-bar { position: static; margin-inline: 0; box-shadow: inset 0 .5px 0 var(--color-line); }
   .detail-foot > .detail-action { @apply bg-surface px-4 pb-3 pt-3; box-shadow: inset 0 .5px 0 var(--color-line); }
   .detail-count { @apply ml-1 shrink-0 whitespace-nowrap text-sm leading-none text-ink-muted; }
-  .detail-body { @apply px-4 pb-4 pt-1; }
+  /* Лента одной пачки — край в край окна (--pack-bleed). */
+  .detail-body { @apply px-4 pb-4 pt-1; --pack-bleed: 1rem; }
   /* Заготовка листа по форме карточки; блик один на всю заготовку и едет transform. */
   .detail-blank .detail-body { position: relative; overflow: hidden; }
   .detail-blank .detail-body::after {
@@ -67,7 +68,7 @@
   .detail-ghost svg { visibility: hidden; }
   .detail-ghost .ghost-fill { background: var(--color-surface-3) !important; }
   .detail-ghost .ghost-line { border-color: var(--color-line) !important; box-shadow: none !important; outline: none !important; }
-  .detail-blank-title { font-size: var(--text-lg); line-height: 1.375; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail-blank-title { font-size: var(--text-lg); line-height: 1.375; @apply truncate; }
   .split-detail.is-sending > * { pointer-events: none; }
   .split-detail.is-sending .detail-body { opacity: .5; transition: opacity var(--dur-fast); }
   @media (min-width: 1024px) {
@@ -128,7 +129,7 @@
   }
   .detail-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: start; }
   .detail-aside { grid-column: 2; grid-row: 1; text-align: right; }
-  .detail-marks { grid-column: 1 / -1; margin-top: .375rem; }
+  .detail-marks,
   .detail-facts { grid-column: 1 / -1; margin-top: .375rem; }
   .detail-menu { grid-column: 2; grid-row: 1; margin-block: -.125rem; }
   .detail-head--stack .detail-aside { grid-column: 1 / -1; grid-row: 2; text-align: left; margin-top: .5rem; }
@@ -158,17 +159,13 @@
   .detail-alert { @apply flex items-center gap-2 text-sm text-danger; }
   .detail-alert::before { content: ""; @apply size-[7px] shrink-0 rounded-full bg-danger; }
   .detail-photo { @apply shrink-0 overflow-hidden rounded-(--radius-m) bg-surface-3; width: 6rem; height: 4.5rem; }
-  .detail-photo img { @apply size-full object-cover; }
+  .detail-photo img { @apply photo-fill; }
   /* Лента кадров в карточке: несколько в ряд, тап — во весь экран (Viewer). */
   .detail-strip { @apply -mx-4 flex snap-x gap-1.5 overflow-x-auto px-4; scrollbar-width: none; }
   .detail-strip-frame { @apply h-20 w-[6.75rem] shrink-0 snap-start cursor-zoom-in overflow-hidden rounded-(--radius-m) bg-surface-3; }
   .detail-strip-empty { @apply h-20 w-[6.75rem] overflow-hidden rounded-(--radius-m) bg-surface-3; }
   /* Где машина — текстом у кодов шапки, не чипом. */
   .detail-place { @apply inline-flex items-center gap-1 text-sm text-ink-muted; }
-}
-
-.detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }
-@layer components {
   @media (max-width: 767.98px) {
     html.detail-open .tabbar { z-index: calc(var(--z-panel) + 1); }
   }
@@ -180,8 +177,6 @@
   @media (min-width: 1280px) {
     html.detail-open .action-bar:not(.split-detail .action-bar) { right: max(calc(2rem + 27rem), calc((100% - var(--container-site)) / 2 + 2rem + 27rem)); }
   }
-  /* Лента одной пачки — край в край окна (--pack-bleed). */
-  .detail-body { --pack-bleed: 1rem; }
   @media (max-width: 639.98px) {
     .marks-row, .car-head { --row-bleed: var(--pack-bleed, 1rem); @apply scroll-row; flex-wrap: nowrap !important; }
     .marks-row > *, .car-head .tag, .car-head .pill, .car-head > span { flex: none; }
@@ -217,3 +212,5 @@
     @keyframes split-up { from { transform: translateY(100%); } }
   }
 }
+
+.detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }

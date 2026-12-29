@@ -7,7 +7,7 @@
   .photo-pack-cover { @apply grid w-full min-w-0 text-left; grid-row: span 3; grid-template-rows: subgrid; row-gap: .375rem; align-items: end; }
   .photo-pack-title { @apply flex min-w-0 items-baseline gap-x-1 whitespace-nowrap text-sm text-ink-muted; }
   .photo-pack-img { @apply relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-(--radius-m) bg-surface-3 text-ink-muted; }
-  .photo-pack-img img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-pack-img img { @apply photo-fill; }
   .photo-pack-img.is-hidden img { @apply opacity-70; }
   /* Стопка кадров 16:9 внахлёст, главный слева. */
   .photo-stack { --h: 5.5rem; --w: calc(var(--h) * 16 / 9); height: var(--h); aspect-ratio: auto; overflow: visible; background: none; border-radius: 0; transition: scale var(--dur-fast) var(--ease-out); clip-path: inset(0 round var(--radius-m)); }

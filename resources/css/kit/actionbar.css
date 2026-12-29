@@ -43,6 +43,8 @@
     .action-bar-inner { width: auto; max-width: none; padding: 0; }
   }
   @media (min-width: 1280px) { .action-bar { right: max(2rem, calc((100% - var(--container-site)) / 2 + 2rem)); } }
+  .dock-btn .mail-dock-out, .dock-btn.is-archived .mail-dock-in { display: none; }
+  .dock-btn.is-archived .mail-dock-out { display: block; }
 }
 
 /* Плашка действий — одна на все хосты: кнопки парят, пустое место нажатий не ловит. Вне слоёв: иначе flex-1 и btn-lg разметки сильнее. */
@@ -56,7 +58,3 @@
 /* `view-transition-name` у полосы — только на время перехода: такой элемент — корень подложки, и стекло кнопок размывало пустоту. */
 html:active-view-transition .action-bar { view-transition-name: actionbar; }
 html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-theme-switch]:active-view-transition .action-bar { view-transition-name: none; }
-@layer components {
-  .dock-btn .mail-dock-out, .dock-btn.is-archived .mail-dock-in { display: none; }
-  .dock-btn.is-archived .mail-dock-out { display: block; }
-}

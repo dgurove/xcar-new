@@ -8,6 +8,7 @@
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-xl) px-7 font-normal
       transition-colors select-none disabled:opacity-50 disabled:pointer-events-none press-veil;
     height: var(--btn-l); line-height: var(--line-ui);
+    transition: background-color var(--dur-fast), color var(--dur-fast), scale var(--dur) var(--ease-out), filter var(--dur) var(--ease-out);
   }
   /* Иконка в кнопке не сжимается: в узкой кнопке плашки (min-w-0 flex-1) «+» у «Расход» сплющивался до 7 px. */
   .btn > svg { flex-shrink: 0; }
@@ -39,7 +40,6 @@
   .btn-fire { background: var(--color-fire); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
   .btn.is-off { opacity: .45; box-shadow: none; cursor: default; }
   .btn .badge { position: absolute; top: -.25rem; inset-inline-end: -.25rem; }
-  .btn { transition: background-color var(--dur-fast), color var(--dur-fast), scale var(--dur) var(--ease-out), filter var(--dur) var(--ease-out); }
   /* Тон кнопки под пальцем — вуаль двери (`press-veil`), здесь только «вдавливание». */
   .btn:active, .btn.is-pending { scale: .97; transition: scale 0s 60ms; }
   /* Занятость кнопки — переменной, а не селектором `[aria-busy] svg`: Turbo ставит aria-busy на <html>, и такой селектор пересчитывал всю страницу. */
@@ -84,7 +84,9 @@
   .choice input:checked + span .on-dark { display: block; }
   .dark .choice input:checked + span .on-light { display: block; }
   .dark .choice input:checked + span .on-dark { display: none; }
-  .choice input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  .choice input:focus-visible + span,
+  .choice-input:focus,
+  .copy-text:focus-visible { @apply focus-inside; }
   .choice-danger input:checked + span { @apply bg-danger-soft text-danger; }
   .choice-tag > span::before { content: ''; @apply dot; --dot-bg: var(--tag-text); margin-right: .4rem; }
   .choice-tag input:checked + span { background: var(--tag-bg); color: var(--tag-text); }
@@ -97,7 +99,6 @@
   .choice-add { @apply pill-box surface-control; min-width: var(--pill-h, 2rem); }
   .choice-add[aria-pressed="true"] { @apply surface-pick; }
   .choice-input { @apply w-40 rounded-full bg-surface-3 px-3.5 sm:text-sm text-ink outline-none; min-height: var(--pill-h, 2rem); }
-  .choice-input:focus { outline: 2px solid var(--color-focus); outline-offset: -2px; }
   .row-switch:has(.switch:disabled) { @apply cursor-default opacity-60; }
   .pill.pill-fire { gap: .25rem; background: var(--color-fire-soft); color: var(--color-fire-text); }
   .surface-crm .choice > span, .surface-park .choice > span, .surface-crm .choice-add, .surface-crm .choice-input { --pill-x: .75rem; }
@@ -142,7 +143,6 @@
   /* Название, что копируется нажатием (`x-ui.copy-text`): текст остаётся текстом, курсор и подсветка — что нажимается. */
   .copy-text { cursor: pointer; border-radius: var(--radius-xs); transition: color var(--dur) var(--ease-out); }
   @media (hover: hover) { .copy-text:hover { color: var(--color-accent-text); } }
-  .copy-text:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
   /* Тег-ссылка (телефон, почта, группа) — нажимается: курсор и тон темнее при наведении, как у пилюли. */
   a.tag, button.tag { @apply press-veil; }
   .tag-urgent-fire { --tag-bg: var(--color-fire-soft); --tag-text: var(--color-fire-text); }

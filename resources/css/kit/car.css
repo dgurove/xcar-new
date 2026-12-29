@@ -96,12 +96,12 @@
   .car-pill-door { @apply car-pill; }
   .car-pill-bar { flex: none; align-self: center; width: 2px; height: 2.25rem; border-radius: var(--radius-pill); background: var(--color-ink-muted); }
   .car-pill-photo { flex-shrink: 0; width: 2.25rem; height: 2.25rem; overflow: hidden; border-radius: var(--radius-xs); background: var(--color-surface-3); }
-  .car-pill-photo img, .car-pill-photo svg { width: 100%; height: 100%; object-fit: cover; }
+  .car-pill-photo img, .car-pill-photo svg { @apply photo-fill; }
   .car-pill-text { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
   .car-pill-line { display: flex; align-items: baseline; gap: .5rem; min-width: 0; }
-  .car-pill-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .car-pill-name { flex: 1 1 auto; min-width: 0; @apply truncate; }
   .car-pill-end { flex: none; margin-left: auto; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .car-pill-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--color-ink); line-height: 1.25rem; }
+  .car-pill-sub { @apply truncate; font-weight: 600; color: var(--color-ink); line-height: 1.25rem; }
   .car-pill-sub + .car-pill-line { line-height: 1.25rem; }
   .car-pill--compact .car-pill-bar { height: 1.75rem; }
   .car-pill--compact .car-pill-photo { width: 1.75rem; height: 1.75rem; border-radius: var(--radius-xs); }

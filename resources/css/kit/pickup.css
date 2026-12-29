@@ -28,12 +28,11 @@
   .pickup-main--hero { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: 1.75rem; border-radius: var(--menu-radius) var(--menu-radius) 0 0; background: var(--color-ground); min-height: calc(100dvh - var(--safe-top) - 11.75rem); }
   /* Шапка над обложкой — fixed, под ней то же стекло, что `.top-glass`. */
   .pickup-main--hero .pickup-nav {
-    --edge: calc(var(--safe-top) + 3.25rem);
+    --edge: calc(var(--safe-top) + 3.25rem); @apply edge-glass;
     position: fixed; top: 0; left: 50%; z-index: var(--z-action); translate: -50% 0; width: 100%; max-width: 28rem; height: auto;
     grid-template-rows: 2.75rem; margin: 0; padding: var(--safe-top) 1rem 0; pointer-events: none;
   }
   .pickup-main--hero .pickup-nav > * { pointer-events: auto; }
-  .pickup-main--hero .pickup-nav { @apply edge-glass; }
   .pickup-main--hero .pickup-nav::before, .pickup-main--hero .pickup-nav::after { z-index: -1; }
   body.pickup-page { display: flow-root; }
   @media (min-width: 640px) {

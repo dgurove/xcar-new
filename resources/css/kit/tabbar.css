@@ -12,9 +12,8 @@
   @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
   /* Табы — равными долями, но не уже подписи с полем 8. */
   .tabbar.is-six .tab { flex: 1 1 auto; min-width: 44px; padding-inline: 2px; }
-  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; } }
-  /* Шесть табов на 320: у «Поиска» только значок. */
-  @media (max-width: 359px) { .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
+  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; }
+  /* Шесть табов на 320: у «Поиска» только значок. */ .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
   /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое.
      Размытие слабое и одним слоем: за капсулой оно складывается с её стеклом, 12 px шапки превращали строки в пятна. */
   .bottom-glass {

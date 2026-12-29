@@ -19,12 +19,14 @@
   .valuation-key { @apply hidden rounded-(--radius-s) bg-surface-3 px-1.5 py-0.5 font-sans text-xs text-ink-muted; }
   @media (hover: hover) and (pointer: fine) { .valuation-key { @apply inline-block; } }
   .valuation-file-icon { @apply flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-(--radius-s) bg-surface-3; }
-  .valuation-file-icon img { @apply size-full object-cover; }
+  .valuation-file-icon img { @apply photo-fill; }
   .valuation-file-sheet { @apply text-xs; color: oklch(0.55 0.13 150); }
   .valuation-file .valuation-mark { @apply size-6; }
-  .valuation-file[data-state="read"] .valuation-ring { @apply spin-ring; --spin-track: color-mix(in oklab, var(--color-ink) 14%, transparent); }
+  .valuation-file[data-state="read"] .valuation-ring,
+  .valuation-step[data-state="run"] .valuation-ring { @apply spin-ring; --spin-track: color-mix(in oklab, var(--color-ink) 14%, transparent); }
   .valuation-file:not([data-state="read"]) .valuation-ring { @apply hidden; }
-  .valuation-file[data-state="done"] .valuation-tick { @apply block; animation: sf-draw var(--dur-slow) ease-out both; }
+  .valuation-file[data-state="done"] .valuation-tick,
+  .valuation-step[data-state="done"] .valuation-tick { @apply block; animation: sf-draw var(--dur-slow) ease-out both; }
   .valuation-file[data-state="fail"] .row-sub { color: var(--color-danger); }
   .valuation-file[data-state="read"] .valuation-file-x, .valuation-file[data-state="done"] .valuation-file-x { @apply hidden; }
   .valuation-file:not([data-state="done"]) .valuation-tick { @apply hidden; }
@@ -36,9 +38,7 @@
   .valuation-step[data-state="fail"] { color: var(--color-danger); }
   .valuation-mark { @apply relative flex size-5 flex-none items-center justify-center; }
   .valuation-ring { @apply size-4 rounded-full; border: 2px solid color-mix(in oklab, var(--color-ink) 14%, transparent); }
-  .valuation-step[data-state="run"] .valuation-ring { @apply spin-ring; --spin-track: color-mix(in oklab, var(--color-ink) 14%, transparent); }
   .valuation-step[data-state="done"] .valuation-ring { @apply hidden; }
-  .valuation-step[data-state="done"] .valuation-tick { @apply block; animation: sf-draw var(--dur-slow) ease-out both; }
   .valuation-lines { @apply mt-4 max-h-[40dvh] overflow-hidden text-sm; mask-image: linear-gradient(to bottom, #000 80%, transparent); }
   .valuation-line { @apply truncate rounded-(--radius-s) px-2 py-0.5 text-ink-muted transition-colors duration-(--dur-slow); }
   .valuation-line.is-kept { @apply text-ink side-stripe; --side: var(--color-accent); --side-w: 3px; }

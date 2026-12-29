@@ -1,6 +1,6 @@
 @layer components {
   .pay-cell { display: flex; align-items: center; gap: .5rem; min-width: 0; }
-  .pay-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pay-word { min-width: 0; @apply truncate; }
   .pay-cell > .row-acts { flex-shrink: 0; margin-left: auto; }
   /* Кнопки дела в строке таблицы человека в «Оплатах» — в ряд у правого края. */
   .money-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; white-space: nowrap; @apply flex basis-full flex-wrap items-center gap-2; }
@@ -31,7 +31,7 @@
     cursor: pointer;
     @apply press-veil;
   }
-  .passport-tile-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .passport-tile-img img { position: absolute; inset: 0; @apply photo-fill; }
   .passport-tile--on .passport-tile-pick, .passport-tile:not(.passport-tile--on) .passport-tile-view, .passport-tile:not(.passport-tile--on) .passport-tile-swap { display: none; }
   .passport-tile-view { cursor: zoom-in; }
   .passport-tile-swap { @apply icon-btn surface-scrim; grid-column: 1 / -1; grid-row: 1; align-self: start; justify-self: end; z-index: 1; margin: .5rem; cursor: pointer; }
@@ -41,8 +41,8 @@
   .passport-tile:not([data-state="reading"]) .scan-spark, .passport-tile:not([data-state="failed"]) .scan-failed { display: none; }
   .passport-tile-rotate { @apply icon-btn icon-btn-s icon-btn-bare; margin: -.25rem -.25rem -.25rem .25rem; cursor: pointer; }
   .passport-tile:not(.passport-tile--on) .passport-tile-rotate, .passport-tile[data-state="reading"] .passport-tile-rotate { display: none; }
-  .passport-tile-rotate:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-  .passport-tile-img:focus-visible, .passport-tile-pick:focus-within, .passport-tile-swap:focus-within { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  .passport-tile-rotate:focus-visible,
+  .passport-tile-img:focus-visible, .passport-tile-pick:focus-within, .passport-tile-swap:focus-within { @apply focus-inside; }
   .money-scale { display: flex; gap: 2px; flex-basis: 100%; height: .75rem; border-radius: var(--radius-s); overflow: hidden; }
   .money-scale-seg { flex: 0 1 0; min-width: 3px; }
   .money-scale-seg--cost { flex: 0 0 30%; background: var(--color-share-cost); }
@@ -104,7 +104,7 @@
 
   /* Сканер QR, как камера iOS: видео во весь экран, окно с уголками — только подсказка, код ищется по всему кадру. */
   .qr-scanner { position: fixed; inset: 0; z-index: var(--z-scanner); background: var(--color-chrome); color: var(--color-on-tint); touch-action: none; overscroll-behavior: contain; --qr-win: min(70vw, 300px); }
-  .qr-scanner-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: center; }
+  .qr-scanner-video { position: absolute; inset: 0; @apply photo-fill; transform-origin: center; }
   .qr-scanner-guide { position: absolute; left: 50%; top: 46%; width: var(--qr-win); aspect-ratio: 1; translate: -50% -50%; border-radius: var(--menu-radius); box-shadow: 0 0 0 100vmax var(--scrim); pointer-events: none; transition: scale var(--dur) var(--ease-out), background-color var(--dur); }
   .qr-scanner-guide > i { position: absolute; width: 44px; height: 44px; border: 4px solid var(--color-accent); transition: inset var(--dur) var(--ease-out), border-color var(--dur); }
   .qr-scanner-guide > i:nth-child(1) { top: -2px; left: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 30px; }
@@ -144,6 +144,7 @@
 
   .pay-amount { @apply bg-transparent text-center font-semibold outline-none; font-size: 30px; line-height: 1.15; field-sizing: content; min-width: 2ch; max-width: 100%; /* как есть: крупная сумма оплаты */ }
   .pay-amount::placeholder { color: var(--color-ink-muted); }
+  @keyframes pay-flash { 0%, 45% { color: var(--color-accent-text); } }
 }
 
 /* Строки оплаты делит шкала и воздух, линии между ними нет. */
@@ -152,6 +153,3 @@
 .pay-body .row > .row-icon { width: 1.875rem; margin-inline: 0; justify-content: flex-start; }
 .pay-body .row > .row-icon > svg { margin-left: -.0625rem; }
 .pay-body .row .file-icon { margin-inline: 0; }
-@layer components {
-  @keyframes pay-flash { 0%, 45% { color: var(--color-accent-text); } }
-}

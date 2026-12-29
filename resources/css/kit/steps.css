@@ -27,7 +27,9 @@
   .phase > summary { background: transparent; }
   .phase > summary::-webkit-details-marker { display: none; }
 
-  .steps { display: flex; flex-direction: column; }
+  .steps,
+  .route,
+  .chain { display: flex; flex-direction: column; }
   .step { position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: .5rem; }
   .step::before { content: ''; position: absolute; left: calc(.75rem - 1px); top: 1.25rem; bottom: -.25rem; width: 2px; background: var(--color-line); }
   .step:last-child::before { display: none; }
@@ -129,12 +131,8 @@
   .step-task-count { @apply badge-box badge-accent; --badge-h: 1.375rem; min-width: 2.125rem; padding-inline: .45rem; font-size: var(--text-xs); font-weight: 600; }
   .step-task-dot { position: absolute; top: 0; right: 0; width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--color-urgent); }
   .step-task-dot--danger { background: var(--color-danger); }
-
-  .route { display: flex; flex-direction: column; }
   .route > li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto auto; column-gap: .75rem; align-items: center; }
   .route .sortable-ghost { opacity: .4; }
-
-  .chain { display: flex; flex-direction: column; }
   .chain .letter-face, .chain .letter-dot { cursor: pointer; }
 
   .phase .list { @apply bg-surface-2; }

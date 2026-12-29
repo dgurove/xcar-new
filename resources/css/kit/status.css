@@ -1,14 +1,3 @@
-/* Родная полоса Turbo скрыта (вне слоёв — иначе проигрывает стилю Turbo); ход загрузки — `.load-line`. */
-.turbo-progress-bar { display: none !important; }
-/* Линия загрузки: слой во всю капсулу хозяина, его скругление режет линию по дуге; 2 px у нижнего края, лайм. */
-.load-line { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--dur-fast) .15s ease-in; /* как есть: задержка, пока загрузка не началась */ }
-.load-line.is-on { opacity: 1; transition: none; }
-.load-line::before { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--progress, .1) * 100%); background: var(--color-accent); transition: width var(--dur-slow) ease-out; }
-/* Под силуэтом линия видна (силуэт кончается над таб-баром); при «потянуть — обновить» — нет, там крутятся лучики. */
-html.is-refreshing .load-line { visibility: hidden; }
-
-/* Последняя минута таймера — цветом срочности, без подписи. */
-[data-controller~="timer"].is-last { color: var(--color-urgent); }
 @layer components {
   /* Пилюля вкладки, куда уехала строка из карточки (StreamActions.count): коротко лаймом и чуть крупнее. */
   @media (prefers-reduced-motion: no-preference) {
@@ -228,22 +217,27 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (prefers-reduced-motion: no-preference) { .skeleton::after { animation: sweep-x 1.4s ease-in-out infinite; } }
   @keyframes toast-in  { from { translate: 0 -120%; opacity: 0; } }
   @keyframes toast-out { to { translate: 0 -120%; opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { @keyframes toast-in { from { opacity: 0; } } }
-  @media (prefers-reduced-motion: reduce) { @keyframes toast-out { to { opacity: 0; } } }
+  @media (prefers-reduced-motion: reduce) { @keyframes toast-in { from { opacity: 0; } } @keyframes toast-out { to { opacity: 0; } } }
   @keyframes island-ping { 0% { opacity: .7; box-shadow: 0 0 0 0 var(--color-accent); } 100% { opacity: 0; box-shadow: 0 0 0 10px var(--color-accent); } }
   @keyframes banner-in-top { from { translate: 0 -130%; opacity: 0; } }
   @keyframes banner-out-top { to { translate: 0 -130%; opacity: 0; } }
   @keyframes banner-in-side { from { translate: -110% 0; opacity: 0; } }
   @keyframes banner-out-side { to { translate: -110% 0; opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    @keyframes banner-in-top { from { opacity: 0; } }
-  }
-  @media (prefers-reduced-motion: reduce) { @keyframes banner-out-top { to { opacity: 0; } }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    @keyframes banner-in-side { from { opacity: 0; } }
-  }
-  @media (prefers-reduced-motion: reduce) { @keyframes banner-out-side { to { opacity: 0; } }
+    @keyframes banner-in-top { from { opacity: 0; } } @keyframes banner-out-top { to { opacity: 0; } }
+    @keyframes banner-in-side { from { opacity: 0; } } @keyframes banner-out-side { to { opacity: 0; } }
   }
   @keyframes updating-turn { to { rotate: 270deg; } }
 }
+
+/* Родная полоса Turbo скрыта (вне слоёв — иначе проигрывает стилю Turbo); ход загрузки — `.load-line`. */
+.turbo-progress-bar { display: none !important; }
+/* Линия загрузки: слой во всю капсулу хозяина, его скругление режет линию по дуге; 2 px у нижнего края, лайм. */
+.load-line { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--dur-fast) .15s ease-in; /* как есть: задержка, пока загрузка не началась */ }
+.load-line.is-on { opacity: 1; transition: none; }
+.load-line::before { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--progress, .1) * 100%); background: var(--color-accent); transition: width var(--dur-slow) ease-out; }
+/* Под силуэтом линия видна (силуэт кончается над таб-баром); при «потянуть — обновить» — нет, там крутятся лучики. */
+html.is-refreshing .load-line { visibility: hidden; }
+
+/* Последняя минута таймера — цветом срочности, без подписи. */
+[data-controller~="timer"].is-last { color: var(--color-urgent); }

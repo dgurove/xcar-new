@@ -1,6 +1,8 @@
 @layer components {
   .floor-scale { display: flex; flex-direction: column; gap: .375rem; }
-  .floor-scale-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .floor-scale-head,
+  .sale-money-line,
+  .deal-sum > div { @apply ends-row; }
   .floor-scale-label { @apply text-sm text-ink-muted; }
   .floor-scale-reset { @apply text-sm; color: var(--color-accent-text); }
   .floor-scale-reset[hidden] { display: none; }
@@ -42,7 +44,6 @@
 
   .sale-money { flex-direction: column; align-items: stretch; gap: .375rem; width: 100%; text-align: left; }
   .sale-money .money-scale { margin-block: .25rem .375rem; flex-basis: auto; }
-  .sale-money-line { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
   .sale-money-line > :first-child { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .375rem; min-width: 0; }
   .sale-money-line > :first-child > .share-dot { margin-right: .125rem; align-self: center; }
   .sale-money-line > :last-child { flex-shrink: 0; text-align: right; }
@@ -53,7 +54,6 @@
   .deal-sum { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .5rem; }
   .deal-sum:last-child { margin-bottom: 0; }
   .deal-sum ~ .list:last-child { margin-bottom: -.5rem; }
-  .deal-sum > div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
   .deal-money .profit-sum { font-size: var(--text-lg); }
   #deal-buyer { scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
   /* «Платит — Покупатель | Я» в «Оформлении» сделки менеджера: переключатель ниже, вровень с соседними строками. */

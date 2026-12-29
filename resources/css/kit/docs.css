@@ -135,7 +135,7 @@
   .docs-thread { @apply self-start text-sm text-accent-text; }
   .docs-grid { @apply grid gap-1 px-5 pb-2; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
   .docs-thumb { @apply aspect-[4/3] overflow-hidden rounded-(--radius-s) bg-surface-3; }
-  .docs-thumb img { @apply size-full object-cover; }
+  .docs-thumb img { @apply photo-fill; }
   .docs-one { @apply absolute inset-0 flex flex-col; }
   .docs-one-bar { @apply flex shrink-0 items-center justify-between px-5 pb-1.5 text-sm; }
   .docs-one-count { @apply text-xs text-ink-muted; }

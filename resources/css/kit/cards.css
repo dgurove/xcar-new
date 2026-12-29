@@ -47,7 +47,6 @@
     }
   }
   /* Плитки: по выбору всегда, без выбора — от 640. Цена — к низу своей строки, вровень у соседей. */
-  .cards--grid > .card { container-type: inline-size; }
   @media (min-width: 640px) { .cards:not(.cards--list) > .card { container-type: inline-size; } }
   .cards--grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem;
@@ -98,7 +97,7 @@
     width: var(--media-w); height: var(--media-h); aspect-ratio: var(--media-ratio);
     overflow: hidden; border-radius: var(--media-radius); background: var(--color-surface-3);
   }
-  .card-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-fast) ease-out; }
+  .card-media img { position: absolute; inset: 0; @apply photo-fill; transition: opacity var(--dur-fast) ease-out; }
   @media (hover: hover) { .card-media img { transition: transform .5s var(--ease-out), opacity var(--dur-fast) ease-out; } }
   /* Лента кадров: snap по кадру, без полосы прокрутки, вертикальный свайп — страница. */
   .card-strip { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
@@ -206,6 +205,15 @@
   /* Размытие — только у видимой стрелки: невидимая с backdrop-filter стоила проходов отрисовки. */
   @media (hover: hover) { .card:hover .card-arrow { opacity: 1; --scrim-blur: blur(4px); } }
   .card-arrow:focus-visible { opacity: 1; --scrim-blur: blur(4px); }
+  /* Хвост догрузки страницы плиток (`site/catalog-part`): строка сетки нулевой высоты — наблюдатель видит её заранее. */
+  .cards > .cards-tail { grid-column: 1 / -1; height: 1px; margin: -1px 0 0; }
+  /* Длинная лента (дальше 480 плиток) растёт по нажатию: хвост — кнопка «Ещё» (`endless_controller`). */
+  .cards > .cards-tail[data-endless-manual] { display: flex; justify-content: center; height: auto; margin: 1rem 0 0; }
+  .cards > .card { content-visibility: auto; contain-intrinsic-size: auto 5rem; }
+  @media (min-width: 640px) { .cards > .card { contain-intrinsic-size: auto 20rem; } }
+  .cards--grid > .card { container-type: inline-size; contain-intrinsic-size: auto 20rem; }
+  /* На телефоне без размытия на каждой карточке: слои композитинга дороже, чем читаемость. */
+  @media (max-width: 767.98px) { .cards { --glass-blur: none; } .card-star { backdrop-filter: none; } }
 }
 
 .surface-park .cards:not(.cards--grid) > .card--req { --card-areas: "media body aside" "media extra extra"; --aside-align: start; }
@@ -214,7 +222,7 @@
 /* Шаг словом — на линии букв названия: в выравнивании по базовой линии участвуют оба соседа по строке. */
 .surface-park .cards:not(.cards--grid) > .card--req > .card-body { align-self: baseline; }
 /* Факты под названием — одной строкой текста (.card-sub), как во второй строке таблицы, а не рядом чипов. */
-.card-sub { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--color-ink-muted); }
+.card-sub { display: block; min-width: 0; @apply truncate; font-size: var(--text-sm); color: var(--color-ink-muted); }
 .card-sub > * + * { margin-left: .5rem; }
 .card-sub.garage-sub { white-space: normal; overflow: visible; }
 /* Номер убытка переносится на свою строку — от левого края, без отступа от слова. */
@@ -245,15 +253,4 @@
     --card-areas: "media body body star" "media extra extra extra" "media aside aside aside" "media place action action";
     --card-cols: auto minmax(0, 1fr) auto 2rem; --card-align: start;
   }
-}
-@layer components {
-  /* Хвост догрузки страницы плиток (`site/catalog-part`): строка сетки нулевой высоты — наблюдатель видит её заранее. */
-  .cards > .cards-tail { grid-column: 1 / -1; height: 1px; margin: -1px 0 0; }
-  /* Длинная лента (дальше 480 плиток) растёт по нажатию: хвост — кнопка «Ещё» (`endless_controller`). */
-  .cards > .cards-tail[data-endless-manual] { display: flex; justify-content: center; height: auto; margin: 1rem 0 0; }
-  .cards > .card { content-visibility: auto; contain-intrinsic-size: auto 5rem; }
-  @media (min-width: 640px) { .cards > .card { contain-intrinsic-size: auto 20rem; } }
-  .cards--grid > .card { contain-intrinsic-size: auto 20rem; }
-  /* На телефоне без размытия на каждой карточке: слои композитинга дороже, чем читаемость. */
-  @media (max-width: 767.98px) { .cards { --glass-blur: none; } .card-star { backdrop-filter: none; } }
 }

@@ -63,7 +63,7 @@
   button { font: inherit; }
 
   ::selection { background: var(--color-accent-soft); }
-  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  :focus-visible { @apply focus-inside; }
   /* Шторка без крестика (подключение Telegram) берёт фокус сама — обводка вокруг всей шторки ничего не значит. */
   dialog:focus-visible { outline: none; }
   html:not(.kbd) :focus-visible { outline: none !important; }

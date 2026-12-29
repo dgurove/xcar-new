@@ -1,26 +1,25 @@
 @layer components {
   .card-filed [data-reveal-key="ip"] .field-req, .card-filed [data-reveal-key="company"] .field-req { display: none; }
-  /* Множитель опоздавшего покупателя виден только там, где правило включено галкой. */
-  .buyer-rule:has(input[name="buyer_pays_late"]:not(:checked)) [data-late] { display: none !important; }
-  /* Ссылка админа: блок «для покупателя» виден только при роли «покупателю». */
-  .invite-form:has(select[name="role"] option:checked:not([value="buyer"])) [data-buyer] { display: none !important; }
+  /* Блоки, лишние при выбранном: роль и способ в ссылке админа, роли человека («Кому передать покупателей» — когда «Менеджер»
+     сняли), множитель опоздавшего покупателя. !important — у блоков бывают утилиты flex и grid. */
+  .buyer-rule:has(input[name="buyer_pays_late"]:not(:checked)) [data-late],
+  .invite-form:has(select[name="role"] option:checked:not([value="buyer"])) [data-buyer],
   .invite-form:has(input[name="mode"][value="link"]:checked) [data-person],
-  .invite-form:has(input[name="mode"][value="person"]:checked) [data-link] { display: none !important; }
+  .invite-form:has(input[name="mode"][value="person"]:checked) [data-link],
+  .invite-form:has(input[name="access"][value="none"]:checked) [data-access-open],
+  .invite-form:has(input[name="access"][value="open"]:checked) [data-access-none],
+  .invite-form:has(select[name="role"] option[value="buyer"]:checked) [data-once],
+  .invite-form:has(select[name="role"] option:checked:not([value="moderator"])) [data-crm],
+  .invite-form:has(select[name="role"] option:checked:not([value="manager"])) [data-managers],
+  .invite-form:has(select[name="role"] option:checked:not([value="supplier"])) [data-supplier],
+  .invite-form:has(select[name="role"] option[value="supplier"]:checked) [data-contact],
+  .user-form:has(input[name="roles[]"][value="moderator"]:not(:checked)) [data-crm],
+  .user-form:has(input[name="roles[]"][value="manager"]:not(:checked)) [data-managers],
+  .user-form:has(input[name="roles[]"][value="supplier"]:not(:checked)) [data-supplier],
+  .user-form:has(input[name="roles[]"][value="super_buyer"]:not(:checked)) [data-super],
+  .user-form:has(input[name="roles[]"][value="manager"]:checked) [data-transfer] { display: none !important; }
   .people-access:has(input[data-people-field="access"][value="none"]:checked) .people-access-open,
   .people-access:has(input[data-people-field="access"][value="open"]:checked) .people-access-none { display: none; }
-  .invite-form:has(input[name="access"][value="none"]:checked) [data-access-open],
-  .invite-form:has(input[name="access"][value="open"]:checked) [data-access-none] { display: none !important; }
-  .invite-form:has(select[name="role"] option[value="buyer"]:checked) [data-once] { display: none !important; }
-  .invite-form:has(select[name="role"] option:checked:not([value="moderator"])) [data-crm] { display: none !important; }
-  .invite-form:has(select[name="role"] option:checked:not([value="manager"])) [data-managers] { display: none !important; }
-  .invite-form:has(select[name="role"] option:checked:not([value="supplier"])) [data-supplier] { display: none !important; }
-  .invite-form:has(select[name="role"] option[value="supplier"]:checked) [data-contact] { display: none !important; }
-  .user-form:has(input[name="roles[]"][value="moderator"]:not(:checked)) [data-crm] { display: none !important; }
-  .user-form:has(input[name="roles[]"][value="manager"]:not(:checked)) [data-managers] { display: none !important; }
-  .user-form:has(input[name="roles[]"][value="supplier"]:not(:checked)) [data-supplier] { display: none !important; }
-  .user-form:has(input[name="roles[]"][value="super_buyer"]:not(:checked)) [data-super] { display: none !important; }
-  /* «Кому передать покупателей» — только когда «Менеджер» сняли. */
-  .user-form:has(input[name="roles[]"][value="manager"]:checked) [data-transfer] { display: none !important; }
   .row.buyer-row { position: relative; }
   .buyer-pick::before { content: ''; position: absolute; inset: 0; }
   .buyer-tels { position: relative; z-index: 1; }
@@ -41,10 +40,9 @@
   .people-new[data-mode="person"] .people-link-label { display: none; }
   .people-done-mark { @apply flex size-14 items-center justify-center rounded-full bg-accent text-on-tint; }
   .people-value { display: flex; align-items: center; justify-content: space-between; gap: .25rem; min-width: 0; cursor: pointer; text-align: left; }
-  .people-value > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .people-value > span { min-width: 0; flex: 1; @apply truncate; }
   .buyer-kinds { display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)); gap: .375rem; container: buyer-kinds / inline-size; }
-  .buyer-kind { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; width: 100%; height: 100%; padding: .625rem; border-radius: var(--radius-m); background: var(--color-surface-2); text-align: left; cursor: pointer; }
+  .buyer-kind { @apply press-veil; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; width: 100%; height: 100%; padding: .625rem; border-radius: var(--radius-m); background: var(--color-surface-2); text-align: left; cursor: pointer; }
   @media (max-width: 359px) { .buyer-kinds { grid-template-columns: minmax(0, 1fr); } .buyer-kind { flex-direction: row; align-items: center; } }
   @container buyer-kinds (min-width: 38rem) { .buyer-kind { flex-direction: row; align-items: center; gap: .625rem; } }
-  .buyer-kind { @apply press-veil; }
 }

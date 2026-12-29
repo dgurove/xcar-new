@@ -40,14 +40,10 @@
   .toolbar-sub { @apply min-w-0 basis-full; order: 9; }
   @media (max-width: 767.98px) {
     .toolbar-sub { order: 0; flex: 0 0 calc(100% + 2rem); margin-inline: -1rem; }
-  }
-  @media (max-width: 767.98px) {
     .toolbar-chips { order: 1; flex: 1 1 0; --row-end: 1rem; min-width: 5rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
     .toolbar > .toolbar-actions { order: 2; margin-left: auto; }
     .toolbar-tools { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
     .toolbar:has(> .toolbar-actions) > .toolbar-chips { --row-end: .5rem; }
-  }
-  @media (max-width: 767.98px) {
     /* `.toolbar-wide` — действие с подписью словами: чипам своя строка. */
     .toolbar:has(> .toolbar-actions .toolbar-wide) > .toolbar-chips {
       order: 10; flex: 0 0 100%; --row-bleed: 1rem; --row-end: 1rem; -webkit-mask-image: none; mask-image: none;
@@ -122,9 +118,8 @@
       flex: 1 1 0; --row-bleed: .5rem; container-type: inline-size;
       -webkit-mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent);
     }
+  /* Включённый «Фильтр» на телефоне — значком с числом и ×: со словом он резал капсулу соседа. */ .site-head .filter-btn.facet-on .facet-open > .truncate { display: none; }
   }
-  /* Включённый «Фильтр» на телефоне — значком с числом и ×: со словом он резал капсулу соседа. */
-  @media (max-width: 767.98px) { .site-head .filter-btn.facet-on .facet-open > .truncate { display: none; } }
   /* Рядом ещё и «Выбрать» — капсула без числа, а не с половиной числа у края. */
   @container (max-width: 12rem) { .site-head .toolbar-row--toggles .pill .nums { display: none; } }
   .toolbar-toggles { min-width: 0; }

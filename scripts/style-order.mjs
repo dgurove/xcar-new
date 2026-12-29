@@ -16,6 +16,9 @@ const list = postcss.list.comma;
 const walk = (dir, re, out = []) => { for (const f of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, f.name); if (f.isDirectory()) walk(p, re, out); else if (re.test(f.name)) out.push(p); } return out; };
 const read = (f) => readFileSync(f, 'utf8');
 
+/** Первое свойство целиком задаёт второе: то же самое или краткая запись. */
+const whole = (a, b) => a === b || (/^(padding|margin|inset|overflow|background|gap|border|flex|outline|transition|animation|grid-area)$/.test(a) && b.startsWith(`${a}-`) && !/^(border-(radius|image|collapse|spacing)|border-.*-radius|background-blend|flex-(wrap|direction|flow))/.test(b)) || (a === 'inset' && /^(top|right|bottom|left)$/.test(b));
+
 /** Готовый CSS строками «слой, условие, селектор, свойство»; `at` — место. Одно и то же дважды — остаётся нижнее. */
 function atoms(css) {
     const last = new Map(); let at = 0;
@@ -27,14 +30,19 @@ function atoms(css) {
                 else if (/keyframes|font-face|property/.test(c.name)) { const k = `@${c.name} ${c.params}`; last.set(k, { k, value: c.toString().replace(/\s+/g, ''), at: at++ }); }
             }
             if (c.type !== 'rule') continue;
-            const own = list(c.selector).flatMap((s) => parent ? parent.map((p) => (s.includes('&') ? s.replaceAll('&', p) : `${p} ${s}`)) : [s]).map((s) => s.replace(/\s+/g, ' ').replace(/ ?([>+~]) ?/g, '$1'));
+            const own = list(c.selector).flatMap((s) => parent ? parent.map((p) => (s.includes('&') ? s.replaceAll('&', p) : `${p} ${s}`)) : [s]).map((s) => s.replace(/\s+/g, ' ').replace(/ ?([>+~]) ?/g, '$1').replace(/(?<!:):(before|after)\b/g, '::$1'));
             const values = new Map(); // запасное значение в том же правиле — вместе с основным
             for (const d of c.nodes) if (d.type === 'decl') { const k = d.prop + (d.important ? '!' : ''); values.set(k, [values.get(k), d.value.replace(/\s+/g, ' ')].filter(Boolean).join(' | ')); }
-            for (const [prop, value] of values) { at++; for (const sel of own) { const k = [layer, ctx.join(' '), sel, prop].join(' § '); last.set(k, { k, layer, ctx: ctx.join(' '), sel, prop, value, at }); } }
+            for (const [prop, value] of values) { at++; for (const sel of own) { const k = [layer, ctx.join(' '), sel, prop].join(' § '); last.set(k, { k, layer, ctx: ctx.join(' '), conds: ctx, sel, prop, value, at }); } }
             go(c, layer, ctx, own);
         }
     };
     go(postcss.parse(css), '', [], null);
+    // Перебитое ниже тем же селектором без условия (или с частью его условий) не выигрывает никогда — это не свойство, а мусор
+    const same = Map.groupBy([...last.values()].filter((x) => x.sel), (x) => `${x.layer} § ${x.sel}`);
+    for (const xs of same.values()) for (const x of xs) {
+        if (xs.some((y) => y !== x && y.at > x.at && y.prop.endsWith('!') >= x.prop.endsWith('!') && y.conds.every((c) => x.conds.includes(c)) && whole(y.prop.replace('!', ''), x.prop.replace('!', '')))) last.delete(x.k);
+    }
     return last;
 }
 
@@ -59,6 +67,11 @@ function subject(s) {
     do { was = e; e = e.replace(/:(not|has|is|where)\([^()]*\)/g, ''); } while (was !== e);
     return e;
 }
+
+/** `tr:not(.a)` и `tr.a` — разные элементы. */
+const denied = (s) => { let i = s.length - 1, d = 0; for (; i >= 0; i--) { if (s[i] === ')') d++; else if (s[i] === '(') d--; else if (!d && /[\s>+~]/.test(s[i])) break; } return [...s.slice(i + 1).matchAll(/:not\(([^()]*)\)/g)].flatMap((m) => list(m[1])).filter((x) => /^\.[\w-]+$/.test(x)); };
+const wears = (s, c) => new RegExp(`\\${c}(?![\\w-])`).test(subject(s));
+const apart = (a, b) => denied(a).some((c) => wears(b, c)) || denied(b).some((c) => wears(a, c));
 
 const PARTS = {
     inset: ['top', 'left', 'right', 'bottom', 'inset-inline', 'inset-block'], 'inset-inline': ['left', 'right', 'inset-inline-start', 'inset-inline-end'], 'inset-block': ['top', 'bottom'], font: ['line-height'], flex: ['flex-grow'],
@@ -136,7 +149,7 @@ for (const [name, A, B] of loaded) {
         for (const [p, xs] of by) for (const q of kin.get(p)) for (const x of xs) for (const y of by.get(q)) {
             if (x.at >= y.at || x.now < y.now || (p === q && x.value === y.value)) continue;
             const pseudo = (s) => (s.match(/::[\w-]+/) ?? [''])[0];
-            if (pseudo(x.sel) !== pseudo(y.sel) || !meet(subject(x.sel), subject(y.sel))) continue;
+            if (pseudo(x.sel) !== pseudo(y.sel) || apart(x.sel, y.sel) || !meet(subject(x.sel), subject(y.sel))) continue;
             say(`⇅ ${x.sel}${x.ctx && ` (${x.ctx})`} ⇄ ${y.sel}${y.ctx && ` (${y.ctx})`} {${p === q ? p : `${p}/${q}`}}: ${x.value.slice(0, 30)} / ${y.value.slice(0, 30)}`);
         }
     }
