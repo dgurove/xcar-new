@@ -5,6 +5,7 @@ namespace App\Mail\Extraction;
 use App\Cars\Car;
 use App\Cars\Names;
 use App\Cars\Settlement;
+use App\Cars\Vin\Vin;
 use App\Mail\Extraction\Templates\Generic;
 use App\Mail\Extraction\Templates\Template;
 use App\Mail\Scope;
@@ -75,7 +76,13 @@ final class Extractor
         if ($guessed && isset($fields['max_bid'])) {
             unset($fields['floor_price']);
         }
-        foreach ($this->documents($attachments) as $field => $value) {
+        $documents = $this->documents($attachments);
+        // Письмо о нескольких ТС: поля документов — у каждой свои (`cars`), в общие поля письма не идут.
+        if ($cars = self::cars($documents)) {
+            $fields['cars'] = ['value' => $cars, 'source' => 'file'];
+            $documents = [];
+        }
+        foreach (self::merged($documents) as $field => $value) {
             // Цена документа с подписью («назначает цену», «стоимость … составляет») важнее догадки по голой сумме в
             // тексте (07.11.2026, 641546/2026: в пересланной переписке одна сумма — выплата 880 000, в договоре — 260 000).
             if ($field === 'floor_price' && $guessed) {
@@ -255,9 +262,9 @@ final class Extractor
     }
 
     /**
-     * Поля из вложений: сначала акт и договор (там данные ПТС), потом оценка, потом исходное письмо.
+     * Поля каждого вложения: сначала акт и договор (там данные ПТС), потом оценка, потом исходное письмо.
      *
-     * @return array<string, array{value: mixed, source: string}>
+     * @return list<array<string, array{value: mixed, source: string}>>
      */
     private function documents(iterable $attachments): array
     {
@@ -269,20 +276,65 @@ final class Extractor
             str_ends_with(mb_strtolower((string) $a->filename), '.pdf') => 1,
             default => 2,
         };
-        $list = collect($attachments)->reject(fn ($a) => $a->is_inline)->sortBy($rank)->values();
+
+        return collect($attachments)->reject(fn ($a) => $a->is_inline)->sortBy($rank)->values()->map(fn ($a) => $this->reader->read($a))->filter()->values()->all();
+    }
+
+    /** Поля документов одной ТС: первое непустое. */
+    private static function merged(array $documents): array
+    {
         $fields = [];
-        foreach ($list as $attachment) {
-            foreach ($this->reader->read($attachment) as $field => $value) {
-                $fields[$field] ??= $value;
-            }
+        foreach ($documents as $read) {
+            $fields += $read;
         }
 
         return $fields;
     }
 
+    /**
+     * Документы о разных ТС в одном письме (30.12.2026, Совкомбанк «ОПЛАТА ТС»: протоколы Howo 526343/2026 и Geely 487414/2026 —
+     * черновик встал с VIN и ценой Howo и номером Geely, вторая ТС пропала): у документов свои номера убытка и свои VIN. Документ
+     * без номера — к ТС с его VIN. Один номер или один VIN на всех — письмо об одной ТС, пусто.
+     *
+     * @return list<array<string, array{value: mixed, source: string}>> поля каждой ТС
+     */
+    private static function cars(array $documents): array
+    {
+        $vin = fn (array $read) => strtoupper((string) ($read['vin']['value'] ?? ''));
+        $cars = [];
+        foreach ($documents as $read) {
+            if (($key = Code::key($read['code']['value'] ?? null)) && Vin::full($vin($read))) {
+                $cars[$key] = ($cars[$key] ?? []) + $read;
+            }
+        }
+        $vins = array_map($vin, array_values($cars));
+        foreach ($vins as $i => $one) {
+            foreach (array_slice($vins, $i + 1) as $other) {
+                if (levenshtein($one, $other) <= 2) {
+                    return [];
+                }
+            }
+        }
+        if (count($cars) < 2) {
+            return [];
+        }
+        foreach ($documents as $read) {
+            foreach ($cars as $key => $car) {
+                if (! isset($read['code']) && $vin($read) !== '' && $vin($read) === $vin($car)) {
+                    $cars[$key] += $read;
+                }
+            }
+        }
+
+        return array_values($cars);
+    }
+
     /** Код убытка с машиной — уже оффер; машина с ценой — тоже. Переписка по существующему офферу отсекается снаружи. */
     public static function looksLikeOffer(array $fields): bool
     {
+        if (isset($fields['cars'])) {
+            return true;
+        }
         $hasCar = isset($fields['vin']) || isset($fields['plate']) || isset($fields['brand']);
         $hasCode = isset($fields['code']);
 

@@ -54,7 +54,7 @@ final class ReadLetter
 
         return [
             'fields' => $fields,
-            'keys' => $this->keys($message, $fields, $intent),
+            'keys' => $this->keys($message, $fields, $intent, $own),
             'intent' => $intent?->value,
             'own_text' => mb_substr(Intent::excerpt($own !== '' ? $own : $body, 2000), 0, 2000),
             'forward_note' => $note,
@@ -108,12 +108,14 @@ final class ReadLetter
     }
 
     /**
-     * Тождества письма: номер убытка (все из темы — «выдать ТС А и Б» касается обеих машин), VIN, госномер.
+     * Тождества письма: номер убытка (все из темы — «выдать ТС А и Б» касается обеих машин), VIN, госномер. У CRM ещё каждая ТС из
+     * документов (`Extractor::cars`) и два номера в своих словах письма (30.12.2026: вторая ТС письма «ОПЛАТА ТС» пропала молча);
+     * три и больше — письмо-список (`CodeMatcher::isList`), его номера ни к чему не привязывают.
      * Бухгалтерия и автоответы номеров не дают: отчёт-акт со списком VIN связал бы десятки цепочек.
      *
      * @return list<string>
      */
-    private function keys(Message $message, array $fields, ?Intent $intent): array
+    private function keys(Message $message, array $fields, ?Intent $intent, string $own): array
     {
         if (in_array($intent, [Intent::Billing, Intent::Auto, Intent::Bounce], true)) {
             return [];
@@ -122,6 +124,15 @@ final class ReadLetter
         // Все номера убытка темы — и у парковки, и у CRM: по ним привязка ветки к ТС или предложению (`LinkThread`).
         foreach ($this->codes->findAll($message->subject) as $code) {
             $keys[] = 'code:'.Code::key($code);
+        }
+        if ($message->account?->scope === Scope::Offers) {
+            foreach ($fields['cars']['value'] ?? [] as $car) {
+                array_push($keys, ...Candidate::identities($car, null));
+            }
+            $named = array_unique(array_map(fn ($c) => 'code:'.Code::key($c), $this->codes->findAll($own)));
+            if (count($named) > 1 && count($named) < CodeMatcher::LIST_FROM) {
+                array_push($keys, ...$named);
+            }
         }
 
         return array_values(array_unique($keys));

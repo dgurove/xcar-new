@@ -191,7 +191,9 @@ final class ChainBuilder
             $fields += $m->fields();
         }
         foreach ($theirs->reject($single) as $m) {
-            $fields += array_diff_key($m->fields(), array_flip(['vin', 'plate', 'brand', 'model', 'year', 'code']));
+            // Документы письма у каждой ТС свои (`Extractor::cars`) — поля той, чей номер у цепочки.
+            $fields += collect($m->field('cars') ?? [])->first(fn (array $car) => 'code:'.Code::key($car['code']['value'] ?? null) === $candidate->key) ?? [];
+            $fields += array_diff_key($m->fields(), array_flip(['vin', 'plate', 'brand', 'model', 'year', 'code', 'cars']));
         }
         // Цена из записки сотрудника над пересылкой (`ReadLetter`) — главнее суммы в письме вендора, из какого бы письма цепочки
         // ни пришла (BMW X5 Росгосстраха: записка во второй части, «стоимость авто» страховой — в первой); выбор человека главнее.
