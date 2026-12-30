@@ -15,11 +15,12 @@
   .bar-group { display: inline-flex; align-items: center; height: var(--btn-win); border-radius: var(--radius-pill); @apply surface-control; }
   .bar-group--tools:not(:has(.bar-btn)) { display: none; }
   .bar-group .bar-btn, .bar-solo { --b: var(--btn-win); --b-i: 58cqh; color: var(--control-ink); }
-  .bar-group .bar-btn.bar-btn-s { width: 2.625rem; }
+  .bar-group .bar-btn.bar-btn-s { width: calc(var(--btn-win) - .125rem); }
   .bar-solo { @apply surface-control; }
-  /* Кнопки снизу окна — парящей плашкой: письмо (`x-mail.dock`) и просмотр документа. Рост как у «×» окна. */
+  /* Кнопки снизу окна — парящей плашкой: письмо (`x-mail.dock`) и просмотр документа. Рост как у «×» окна, а значок
+     мельче доли 58 %: карандаш рисунком крупнее крестика, и круг под ним казался меньше. */
   .dock { @apply surface-glass; display: flex; padding-inline: .375rem; border-radius: var(--radius-pill); pointer-events: auto; }
-  .dock-btn { @apply icon-btn; --b: var(--btn-win); color: var(--control-ink); }
+  .dock-btn { @apply icon-btn; --b: var(--btn-win); --b-i: 50cqmin; color: var(--control-ink); }
   .dock-btn[hidden], .dock:not(:has(> .dock-btn:not([hidden]))) { display: none; }
   /* Кнопка плашки со словом: «Это… ⌄» у документа из чата. */
   .dock-btn.dock-word { display: inline-flex; gap: .25rem; width: auto; container-type: normal; --b-i: 1rem; padding-inline: .75rem .5rem !important; font-size: var(--text-base); white-space: nowrap; }

@@ -56,7 +56,7 @@
   /* Подтверждение — алерт iOS 26 по центру: две кнопки рядом, три — столбиком. */
   .sheet.sheet-alert { width: min(20rem, calc(100% - 2rem)); max-width: none; border-radius: 2rem; padding: 1.25rem; }
   /* Заголовок высокого окна переносится целиком; «‹» и «×» — по первой строке. */
-  .sheet-bar .sheet-title { padding-top: .75rem; @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
+  .sheet-bar .sheet-title { padding-top: calc((var(--btn-win) - 1.25rem) / 2); @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
   .sheet-bar .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
   .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1.25rem 0; background: var(--color-surface); }
   /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */

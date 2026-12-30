@@ -7,7 +7,6 @@
   .retreat-link { @apply mx-auto -mt-1 block px-4 py-3 text-sm text-ink-muted hover:text-ink; }
   .act { @apply flex flex-col items-center gap-1 text-2xs text-ink-muted; }
   .act .btn { width: var(--btn-win); height: var(--btn-win); padding: 0; }
-  .act .btn svg { @apply size-5; }
   .act[hidden] { display: none; }
 
   .box .row { background: none; }
