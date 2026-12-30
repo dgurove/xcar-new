@@ -476,7 +476,7 @@ abstract class Template
     protected function location(string $text): ?string
     {
         // «Место расположения Иркутск» — так пишет Т-Страхование (13.10.2026).
-        if (! preg_match('/(?:Местонахождение|Место\s+(?:расположения|нахождения))\s*:?\s*(.+)/ui', self::plain($text), $m)) {
+        if (! preg_match('/(?:Местонахождение|Место\s+(?:расположения|нахождения))\s*[:–—-]?\s*(.+)/ui', self::plain($text), $m)) {
             return null;
         }
         $value = rtrim(trim(trim((string) preg_replace('/\s+/u', ' ', $m[1])), "*: \t\n\r\0\x0B"), ' .;,');
