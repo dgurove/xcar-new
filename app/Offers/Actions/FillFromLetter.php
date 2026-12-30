@@ -116,10 +116,11 @@ final class FillFromLetter
         $written = ($this->car)($offer, $chosen, null, FillCar::EMPTY, log: $log);
         $offer->refresh();
 
-        $floor = (int) $message->field('floor_price');
         $vendorId = $message->field('vendor_id');
+        $prices = $offer->floor_price ? [] : Pricing::fromLetter($offer->vendor_id ?? ($vendorId ? (int) $vendorId : null), (int) $message->field('floor_price'), (int) $message->field('max_bid'));
         $data += array_filter([
-            'floor_price' => ! $offer->floor_price && $floor >= Pricing::MIN ? $floor : null,
+            'floor_price' => $prices['floor_price'] ?? null,
+            'value' => $offer->value ? null : $prices['value'] ?? null,
             'owner_price' => ! $offer->owner_price && (int) $message->field('owner_price') > 0 ? (int) $message->field('owner_price') : null,
             'vendor_id' => ! $offer->vendor_id && $vendorId ? (int) $vendorId : null,
             'contact_email' => blank($offer->contact_email) ? $message->field('sender') : null,

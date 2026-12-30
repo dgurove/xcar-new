@@ -218,7 +218,7 @@ final class AutoOffer
     {
         return match (true) {
             LegacyClaim::where('claim_ref_key', Code::key($candidate->code))->exists() => 'legacy',
-            (int) $candidate->value('floor_price') >= Pricing::MIN => 'unpriced',
+            max((int) $candidate->value('floor_price'), (int) $candidate->value('max_bid')) >= Pricing::MIN => 'unpriced',
             default => 'nofloor',
         };
     }

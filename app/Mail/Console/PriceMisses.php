@@ -26,7 +26,7 @@ class PriceMisses extends Command
             ->whereNull('frozen_at')->orderBy('id')->get();
         $missed = 0;
         foreach ($letters as $letter) {
-            if (! $letter->field('code') || $letter->field('floor_price')) {
+            if (! $letter->field('code') || $letter->field('floor_price') || $letter->field('max_bid')) {
                 continue;
             }
             $text = Template::plain((string) ($letter->parsed['own_text'] ?? ''));

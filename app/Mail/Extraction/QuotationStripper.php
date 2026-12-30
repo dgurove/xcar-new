@@ -24,6 +24,32 @@ final class QuotationStripper
      */
     public static function forwardedBody(?string $body): ?string
     {
+        $text = self::outerForward($body);
+        // Переслали двое наших по очереди (30.12.2026, Интери Л4684622: Интери → Катя → Андрей → deal@): в верхнем «От:» — Катя, вендор
+        // не узнавался, и письмо не завелось. Пока в «От:» наш человек, а ниже явная пересылка, — берём её.
+        for ($i = 0; $text !== null && $i < 5; $i++) {
+            $sender = self::senderIn($text);
+            if ($sender === null || ! self::isOwn($sender) || ! preg_match('/^\s*'.self::FORWARD_MARK.'\s*$/imu', $text, $m, PREG_OFFSET_CAPTURE)) {
+                break;
+            }
+            $next = self::outerForward(substr($text, (int) $m[0][1]));
+            if ($next === null) {
+                break;
+            }
+            $text = $next;
+        }
+
+        return $text;
+    }
+
+    private static function isOwn(string $email): bool
+    {
+        return in_array($email, \App\Mail\Message::ownEmails(), true) || in_array($email, \App\Mail\Message::ownMailboxes(), true);
+    }
+
+    /** Верхняя пересылка письма, кто бы её ни прислал. */
+    private static function outerForward(?string $body): ?string
+    {
         $text = self::strip($body);
         if ($text === '' || ! preg_match('/^\s*(?:От|От кого|From)\s*:/umi', $text, $m, PREG_OFFSET_CAPTURE)) {
             return null;
@@ -58,6 +84,8 @@ final class QuotationStripper
         }
         $text = self::strip($body);
         $note = substr($text, 0, strlen($text) - strlen($forwarded));
+        // Шапка нашей же промежуточной пересылки («От: Екатерина Кузнецова … Тема: Fwd: …» до пустой строки) — не примечание.
+        $note = (string) preg_replace('/^\s*(?:От|От кого|From)\s*:[^\n]*(?:\n[^\n]*\S[^\n]*)*/imu', '', $note);
         $note = (string) preg_replace(['/^\s*'.self::FORWARD_MARK.'\s*$/imu', '/^\s*(?:Отправлено из|Sent from)[^\n]*$/imu'], '', $note);
         $note = trim((string) preg_replace("/\n{3,}/u", "\n\n", $note));
 
@@ -82,9 +110,13 @@ final class QuotationStripper
     public static function forwardedSender(?string $body): ?string
     {
         $text = self::forwardedBody($body);
-        if ($text === null) {
-            return null;
-        }
+
+        return $text === null ? null : self::senderIn($text);
+    }
+
+    /** Адрес из первой строки «От:» шапки. */
+    private static function senderIn(string $text): ?string
+    {
         $headers = 'От|От кого|From';
         // Ссылка-адрес «<mailto:ivan@mail.ru>» (почта на телефоне, 17.11.2026: адрес с «mailto:» не узнавался) — без приставки.
         if (preg_match('/^\s*(?:'.$headers.')\s*:.*?<(?:mailto:)?([^<>@\s:]+@[^<>@\s]+)>/umi', $text, $m)) {
@@ -195,10 +227,16 @@ final class QuotationStripper
     public static function forwardedSubject(?string $body): ?string
     {
         $text = self::forwardedBody($body);
-        if ($text === null || ! preg_match('/^\s*(?:Тема|Subject)\s*:\s*(.+)$/umi', $text, $m)) {
+        if ($text === null || ! preg_match('/^\s*(?:Тема|Subject)\s*:\s*(.+)(?:\n([^\n]*\S[^\n]*))?$/umi', $text, $m)) {
             return null;
         }
-        $subject = Patterns::cleanSubject($m[1]);
+        // Почта Mail переносит длинную тему на вторую строку (30.12.2026, «… завод, ООО)⏎Профи однорядная кабина…»): перенос — когда
+        // первое слово второй строки в первую не помещалось (строка до 78 знаков вместе с «>» цитаты), а не начало письма.
+        $next = trim($m[2] ?? '');
+        $word = preg_split('/\s/u', $next)[0];
+        $line = trim(explode("\n", trim($m[0]))[0]);
+        $wrapped = $next !== '' && ! preg_match(self::HEADER_LINE, $next) && mb_strlen($line) <= 78 && mb_strlen($line.' '.$word) > 70;
+        $subject = Patterns::cleanSubject($wrapped ? trim($m[1]).' '.$next : $m[1]);
 
         return $subject !== '' ? $subject : null;
     }

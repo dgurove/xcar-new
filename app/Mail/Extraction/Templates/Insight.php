@@ -31,7 +31,11 @@ final class Insight extends Template
         [$brand, $model] = $this->splitBrandModel($head);
         $this->put($fields, 'brand', $brand, 'subject');
         $this->put($fields, 'model', $model, 'subject');
-        $this->put($fields, 'floor_price', $this->price($body), 'body');
+        // «У нас есть максимальное предложение 810 000», «Максимальная ставка у нас 2 900 000 руб.» — оценочная, закупочная — от неё по
+        // ступеням вендора, +40 000 (30.12.2026, владелец: «в письме оценочная, закупочная на 40к больше»; `Pricing::fromLetter`).
+        $bid = preg_match('/максимальн\w*\s+(?:предложени\w*|ставк\w*)\D{0,20}?'.self::MONEY.'/ui', self::plain($body), $m) ? self::money($m[1]) : null;
+        $this->put($fields, 'max_bid', $bid, 'body');
+        $this->put($fields, 'floor_price', $bid ? null : $this->price($body), 'body');
         $this->put($fields, 'photos_url', preg_match('/https?:\/\/\S+/u', $body, $m) ? rtrim($m[0], '.,;') : null, 'body');
 
         return $fields;

@@ -77,4 +77,38 @@ class UnsortedMailTest extends TestCase
         $this->assertFalse(AutoOffer::unsure(null));
         $this->assertSame(['BKS-26-997035'], (new CodeMatcher)->findAll('RE: RE: BKS-26-997035 || 2026 TENET PLUS L6 (Х181РН761 / EDEMB31B0TE099477)'));
     }
+
+    /** Интери → Катя → Андрей → deal@ (30.12.2026, Л4684622): вендор и номер — из самого письма, а не от того, кто переслал. */
+    public function test_letter_forwarded_twice_by_staff_belongs_to_vendor(): void
+    {
+        // Наш адрес — ящиком: адреса сотрудников процесс помнит минуту (`Message::ownEmails`), и в общем прогоне их ещё нет.
+        \App\Mail\Account::create(['slug' => 'katya', 'title' => 'Катя', 'email' => 'katya@mail.test', 'scope' => \App\Mail\Scope::Offers, 'imap_host' => 'imap.test',
+            'imap_username' => 'katya@mail.test', 'imap_password' => 'x', 'smtp_host' => 'smtp.test', 'smtp_username' => 'katya@mail.test', 'smtp_password' => 'x']);
+        \Illuminate\Support\Facades\Cache::flush();
+        $vendor = Vendor::create(['name' => 'Интери 4622', 'senders' => ['interi.test']]);
+        $body = "Отправлено из мобильной Почты Mail\n\n-------- Пересылаемое сообщение --------\nОт: Катя <katya@mail.test>\nКому: <andrey@mail.test>\nТема: Fwd: FW: Убыток Л4684622 ТС УАЗ\n\n"
+            ."> 238 отдают\n>\n> -------- Пересылаемое сообщение --------\n> От: Тихомирова Мария <m@interi.test>\n> Кому: Катя <katya@mail.test>\n> Тема: FW: Убыток Л4684622 ТС УАЗ (Ульяновский автомобильный завод, ООО)\n> Профи Полис СЕ211650\n>\n>> Добрый день!\n>> Стоимость тс по аукциону 238 000,00. Интересна тс?";
+        $fields = app(\App\Mail\Extraction\Extractor::class)->extract('Fwd[2]: FW: Убыток Л4684622 ТС УАЗ', $body, 'andrey@mail.test', now(), []);
+        $this->assertSame($vendor->id, $fields['vendor_id']['value'] ?? null);
+        $this->assertSame('Л4684622', $fields['code']['value'] ?? null);
+        $this->assertSame(238000, $fields['floor_price']['value'] ?? null);
+        $this->assertSame('Тихомирова Мария', $fields['contact_name']['value'] ?? null);
+        $this->assertSame('238 отдают', \App\Mail\Extraction\QuotationStripper::forwardNote($body));
+        $this->assertStringContainsString('Профи', \App\Mail\Extraction\QuotationStripper::forwardedSubject($body));
+    }
+
+    /** ИНСАЙТ (30.12.2026): в письме оценочная, закупочная — плюс 40 000; с «руб.» и без. Закупочная из записки сотрудника главнее. */
+    public function test_insight_letter_gives_value_and_floor_plus_40(): void
+    {
+        $vendor = Vendor::firstOrCreate(['name' => 'ИНСАЙТ'], ['deal_format' => 'supplier']);
+        $vendor->forceFill(['senders' => ['insight.test'], 'parser' => 'insight', 'floor_by_value' => true, 'floor_rules' => [[null, 40_000, 0]]])->save();
+        \Illuminate\Support\Once::flush();
+        foreach (['У нас есть максимальное предложение 810 000' => 810_000, 'максимальное предложение у нас 805 000 руб.' => 805_000, 'Максимальная ставка 975 555,00.' => 975_555] as $text => $bid) {
+            $fields = app(\App\Mail\Extraction\Extractor::class)->extract('АС26К168878 Y4K8622ZXNB908883 Geely Coolray', "Добрый день!\nПрошу оценить стоимость ГОТС. {$text}\nНаходится в Москве", 'k@insight.test', now(), []);
+            $this->assertSame($bid, $fields['max_bid']['value'] ?? null, $text);
+            $this->assertArrayNotHasKey('floor_price', $fields, $text);
+        }
+        $this->assertSame(['value' => 810_000, 'floor_price' => 850_000], \App\Offers\Pricing::fromLetter($vendor->id, 0, 810_000));
+        $this->assertSame(900_000, \App\Offers\Pricing::fromLetter($vendor->id, 900_000, 810_000)['floor_price']);
+    }
 }

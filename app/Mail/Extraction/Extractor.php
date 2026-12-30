@@ -35,6 +35,10 @@ final class Extractor
         $template = new $class;
         $fields = $template->extract(trim((string) $subject), $text);
         $fields += Template::common(trim((string) $subject), $text, $on);
+        // Контакт — кто писал сам, а не наш человек, что переслал первым (`QuotationStripper::forwardedBody`).
+        if (isset($fields['contact_name']) && ($name = QuotationStripper::forwardedName($body))) {
+            $fields['contact_name']['value'] = $name;
+        }
         $topic = Patterns::cleanSubject(QuotationStripper::forwardedSubject($body) ?? $subject);
 
         $this->car($fields, $topic);
@@ -67,6 +71,10 @@ final class Extractor
         }
         $this->bareCode($fields, $topic, collect($attachments)->pluck('filename')->filter()->all());
         $guessed = $this->body($fields, $text);
+        // Сумма письма — уже оценочная (`max_bid`, ИНСАЙТ): та же сумма с «руб.» закупочной не становится.
+        if ($guessed && isset($fields['max_bid'])) {
+            unset($fields['floor_price']);
+        }
         foreach ($this->documents($attachments) as $field => $value) {
             // Цена документа с подписью («назначает цену», «стоимость … составляет») важнее догадки по голой сумме в
             // тексте (07.11.2026, 641546/2026: в пересланной переписке одна сумма — выплата 880 000, в договоре — 260 000).
@@ -278,6 +286,6 @@ final class Extractor
         $hasCar = isset($fields['vin']) || isset($fields['plate']) || isset($fields['brand']);
         $hasCode = isset($fields['code']);
 
-        return ($hasCode && $hasCar) || ($hasCar && isset($fields['floor_price']));
+        return ($hasCode && $hasCar) || ($hasCar && (isset($fields['floor_price']) || isset($fields['max_bid'])));
     }
 }

@@ -324,6 +324,19 @@ final class Pricing
         return ['value' => $amount, 'floor_price' => $markup ? self::floorFrom($amount, self::rulesFor($offer ?? $vendorId)) : $amount];
     }
 
+    /**
+     * Цены из письма: `$bid` — оценочная письма (ИНСАЙТ, «максимальное предложение»), закупочная от неё по ступеням вендора; `$floor` —
+     * прямо названная закупочная (записка сотрудника, договор), она главнее. Обрывки меньше `MIN` не в счёт.
+     *
+     * @return array{value?: int, floor_price?: int}
+     */
+    public static function fromLetter(?int $vendorId, int $floor, int $bid): array
+    {
+        $set = $bid >= self::MIN ? self::fromAmount($vendorId, $bid) : [];
+
+        return $floor >= self::MIN ? ['floor_price' => $floor] + $set : $set;
+    }
+
     /** @return array{0: ?int, 1: int, 2: int|float} */
     private static function step(int $value, array $rules): array
     {

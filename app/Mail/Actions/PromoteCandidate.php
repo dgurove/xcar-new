@@ -83,7 +83,7 @@ final class PromoteCandidate
             'engine_power' => $v('engine_power'),
             'color' => $v('color'),
             // «582» вместо суммы — недочитанное письмо, а не закупочная.
-            'floor_price' => (int) $v('floor_price') >= Pricing::MIN ? $v('floor_price') : null,
+            ...Pricing::fromLetter($vendor?->id, (int) $v('floor_price'), (int) $v('max_bid')),
             'owner_price' => $v('owner_price'),
             'inspection_address' => $v('location'),
             // Город письма, а нет его — место из адреса осмотра («Пермский край, д. Ванюки, …»).
