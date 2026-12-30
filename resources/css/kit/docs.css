@@ -13,7 +13,7 @@
     bottom: var(--kb, 0px);
     height: var(--docs-h, 55dvh);
     padding-bottom: var(--home-gap);
-    --dock-room: 4rem;
+    --dock-room: 4.5rem;
   }
   /* Полоса документа — прямой ребёнок шторки, иначе модальное окно делает её инертной. */
   .doc-pane > .docs-body { overflow: hidden; border-bottom-left-radius: inherit; }

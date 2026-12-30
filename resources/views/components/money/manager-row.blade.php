@@ -16,7 +16,7 @@
         @if ($p['send'] || $p['claimed'] > 0 || $p['tried'] || $p['overdue'] > 0 || $p['noDetails'])
             <span class="row-sub">
                 @if ($p['send'])<span class="whitespace-nowrap text-accent-text">{{ $p['send'] }} отправить</span>@endif
-                @if ($p['claimed'] > 0)<span class="nums whitespace-nowrap text-urgent">сообщил об оплате {{ Money::rub($p['claimed']) }}</span>@endif
+                @if ($p['claimed'] > 0)<span class="nums text-urgent">сообщил об оплате {{ Money::rub($p['claimed']) }}</span>@endif
                 @if ($p['tried'])<span class="whitespace-nowrap text-danger">{{ $p['tried'] }}</span>@endif
                 @if ($p['overdue'] > 0)<span class="nums whitespace-nowrap text-danger">{{ $payout ? 'просрочили' : 'просрочил' }} {{ Money::rub($p['overdue']) }}</span>@endif
                 @if ($p['noDetails'])<span class="whitespace-nowrap text-danger">реквизитов нет</span>@endif

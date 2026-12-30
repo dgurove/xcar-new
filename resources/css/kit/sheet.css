@@ -56,7 +56,7 @@
   /* Подтверждение — алерт iOS 26 по центру: две кнопки рядом, три — столбиком. */
   .sheet.sheet-alert { width: min(20rem, calc(100% - 2rem)); max-width: none; border-radius: 2rem; padding: 1.25rem; }
   /* Заголовок высокого окна переносится целиком; «‹» и «×» — по первой строке. */
-  .sheet-bar .sheet-title { padding-top: .5rem; @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
+  .sheet-bar .sheet-title { padding-top: .75rem; @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
   .sheet-bar .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
   .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1.25rem 0; background: var(--color-surface); }
   /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */
@@ -105,8 +105,8 @@
   .sheet-actions-cancel { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.25rem; margin-top: .5rem; border-radius: var(--radius-xl); background: var(--color-surface); font-weight: 600; color: var(--color-ink); }
   .sheet-actions:popover-open .sheet-actions-list { border-radius: 0; background: transparent; padding-block: 0; }
   .sheet-actions:popover-open .sheet-actions-cancel { display: none; }
-  /* «×» и «‹» окна — кружком 36, как кнопки полосы окна; пальцу 44 даёт зона касания `icon-btn`. */
-  .sheet-close { @apply icon-btn surface-glass; }
+  /* «×» и «‹» окна — кружком, как кнопки полосы окна (`--btn-win`). */
+  .sheet-close { @apply icon-btn surface-glass; --b: var(--btn-win); }
   /* Поле в фокусе (keyboard.js reveal) не встаёт под липкую шапку и кнопку. */
   .sheet:modal { scroll-padding-block: 4.5rem; }
   .sheet:modal:has(.sheet-foot) { scroll-padding-bottom: 6rem; }

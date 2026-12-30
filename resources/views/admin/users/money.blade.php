@@ -37,7 +37,7 @@
         @if ($p['overdue'] > 0 || $p['claimed'] > 0 || $p['pay'] > 0 || $p['payout'] > 0 || $p['paid_out'] > 0)
             <p class="col-span-2 row-start-2 flex flex-wrap gap-x-3 text-sm text-ink-muted sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:justify-end">
                 @if ($p['overdue'] > 0)<span class="nums whitespace-nowrap text-danger">просрочил {{ Money::rub($p['overdue']) }}</span>@endif
-                @if ($p['claimed'] > 0)<span class="nums whitespace-nowrap text-urgent">сообщил об оплате {{ Money::rub($p['claimed']) }}</span>@endif
+                @if ($p['claimed'] > 0)<span class="nums text-urgent">сообщил об оплате {{ Money::rub($p['claimed']) }}</span>@endif
                 @if ($p['pay'] > 0)<span class="nums whitespace-nowrap">должен нам {{ Money::rub($p['pay']) }}</span>@endif
                 @if ($p['payout'] > 0)<span class="nums whitespace-nowrap text-urgent">должны ему {{ Money::rub($p['payout']) }}</span>@endif
                 @if ($p['paid_out'] > 0)<span class="nums whitespace-nowrap">выплатили {{ Money::rub($p['paid_out']) }}</span>@endif
