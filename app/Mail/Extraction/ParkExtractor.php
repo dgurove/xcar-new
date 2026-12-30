@@ -141,7 +141,8 @@ final class ParkExtractor
             return;
         }
         // ВСК: «11 575 256 прием ГОТС …», «11595488 готов к передаче …» — номер заказа как код.
-        if (preg_match('/^\s*(\d{2}[\s\x{00A0}]?\d{3}[\s\x{00A0}]?\d{3})\b/u', $clean, $m)) {
+        // «СРОЧНО! 11 730 736 прием ГОТС …» (30.12.2026, Dongfeng: номер не читался, заявка полтора месяца ждала в «Из писем»).
+        if (preg_match('/^\s*(?:срочно\W*)?(\d{2}[\s\x{00A0}]?\d{3}[\s\x{00A0}]?\d{3})\b/iu', $clean, $m)) {
             $fields['code'] ??= ['value' => preg_replace('/[\s\x{00A0}]+/u', '', $m[1]), 'source' => 'subject'];
         }
         if (preg_match('/готов\w*\s+к\s+передаче\s+(\d{2})\.(\d{2})\.(\d{4})(?:\s*(?:г\.?|года)?)?\s*(?:в|к)?\s*(\d{1,2})[.:](\d{2})/iu', $clean, $m)) {
@@ -281,7 +282,7 @@ final class ParkExtractor
         foreach ((new CodeMatcher)->findAll($part) as $code) {
             $part = (string) preg_replace(Patterns::codeRegex($code), ' ', $part, 1);
         }
-        $part = (string) preg_replace(['/\b\d{2,4}[\/-]\d{3}[\/-]\d{5}[\/-]\d{2}\b/u', '/\b[A-Z0-9]{1,4}\/\d{3}\/\d{5}\/\d{2}\b/iu', '/\b\d{6}-\d{4}\b/u', '/^\s*\d{2}\s?\d{3}\s?\d{3}\b/u', Patterns::PLATE, Patterns::TRAILER, Patterns::VIN, '/\d{2}\.\d{2}\.\d{2,4}/'], ' ', $part);
+        $part = (string) preg_replace(['/\b\d{2,4}[\/-]\d{3}[\/-]\d{5}[\/-]\d{2}\b/u', '/\b[A-Z0-9]{1,4}\/\d{3}\/\d{5}\/\d{2}\b/iu', '/\b\d{6}-\d{4}\b/u', '/^\s*(?:срочно\W*)?\d{2}\s?\d{3}\s?\d{3}\b/iu', Patterns::PLATE, Patterns::TRAILER, Patterns::VIN, '/\d{2}\.\d{2}\.\d{2,4}/'], ' ', $part);
         $part = (string) preg_replace(self::SUBJECT_NOISE, ' ', $part);
 
         return Names::clean((string) preg_replace('/\s+/u', ' ', $part));

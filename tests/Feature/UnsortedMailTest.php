@@ -111,4 +111,13 @@ class UnsortedMailTest extends TestCase
         $this->assertSame(['value' => 810_000, 'floor_price' => 850_000], \App\Offers\Pricing::fromLetter($vendor->id, 0, 810_000));
         $this->assertSame(900_000, \App\Offers\Pricing::fromLetter($vendor->id, 900_000, 810_000)['floor_price']);
     }
+
+    /** «СРОЧНО!» перед номером заказа ВСК (30.12.2026, Dongfeng 11730736 ждал в «Из писем» с 17.11). */
+    public function test_vsk_order_number_after_urgent_word(): void
+    {
+        foreach (['СРОЧНО! 11 730 736 прием ГОТС Dongfeng О132ВА977 XD2335400P6000119', '11 730 736 прием ГОТС Dongfeng О132ВА977'] as $subject) {
+            $fields = app(\App\Mail\Extraction\ParkExtractor::class)->extract($subject, 'Добрый день!', 'a@vsk.test', now());
+            $this->assertSame('11730736', $fields['code']['value'] ?? null, $subject);
+        }
+    }
 }
