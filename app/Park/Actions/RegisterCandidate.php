@@ -61,6 +61,32 @@ final class RegisterCandidate
         return $candidates->count();
     }
 
+    /**
+     * Цепочка ждёт, а её ТС уже заведена: письма легли к ТС сами, и цепочка осталась в «Из писем» (30.12.2026, прицеп Bonum
+     * 5891/046/00622/26: «914221» модели прочиталось вторым номером). Та же ТС — по `existing`, а у письма с двумя номерами — по VIN
+     * всех писем цепочки: «выдать ТС А и Б» с VIN одной из них сюда не попадёт, если VIN у писем разные или чужой. Часы парковки.
+     */
+    public function sweep(): int
+    {
+        $done = 0;
+        foreach (Candidate::withoutGlobalScope(City::SCOPE)->where('scope', Scope::Park)->where('state', CandidateState::New)->with('messages.thread')->get() as $candidate) {
+            $vehicles = $candidate->threads()->pluck('vehicle_id')->unique();
+            if ($vehicles->count() !== 1 || ! $vehicles->first() || ! ($vehicle = Vehicle::withoutGlobalScope(City::SCOPE)->find($vehicles->first()))) {
+                continue;
+            }
+            $vins = $candidate->messages->flatMap(fn ($m) => $m->keys())->filter(fn (string $k) => str_starts_with($k, 'vin:'))->map(fn (string $k) => substr($k, 4))->unique();
+            if ($this->existing($candidate)?->is($vehicle) || ($vehicle->vin && $vins->all() === [strtoupper($vehicle->vin)])) {
+                $this->attach($candidate, $vehicle);
+                $done++;
+            }
+        }
+        if ($done) {
+            Nav::forgetStaffCounts();
+        }
+
+        return $done;
+    }
+
     /** ТС с тем же номером убытка, VIN или госномером, не выданная и не отменённая. */
     public function existing(Candidate $candidate): ?Vehicle
     {

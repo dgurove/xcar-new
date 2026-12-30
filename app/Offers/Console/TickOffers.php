@@ -69,6 +69,8 @@ class TickOffers extends Command
                 + ['asked' => rescue(fn () => \App\Offers\ReplyReview::sweep(), 0, report: true)]
                 // Срок задачи вышел — один пуш исполнителям (`App\Tasks\Actions\TickTasks`, 13.12.2026).
                 + ['tasks' => rescue(fn () => app(\App\Tasks\Actions\TickTasks::class)(), 0, report: true)]
+                // Письма без ТС, которые никто не разобрал, — владельцу каждый час (`Mail\Actions\UnhandledAlarm`, 30.12.2026).
+                + ['unhandled_mail' => rescue(fn () => app(\App\Mail\Actions\UnhandledAlarm::class)(), 0, report: true)]
                 // Массовое сотрудникам — пачкой (`Notifications\Batch`): созревшие уходят одним уведомлением.
                 + ['batches' => Batch::flush()];
             $this->line(collect($counts)->filter()->map(fn ($n, $k) => "{$k}: {$n}")->implode(', ') ?: 'тихо');

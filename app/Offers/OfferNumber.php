@@ -62,6 +62,15 @@ final class OfferNumber
         });
     }
 
+    /** Предложение по тому, что вписал человек: номер или номер убытка в любом написании. */
+    public static function typed(string $value): ?Offer
+    {
+        $value = trim($value);
+
+        return $value === '' ? null : (self::find((string) preg_replace('/[\s№#]/u', '', $value))
+            ?? (($key = \App\Mail\Extraction\Code::key($value)) ? Offer::whereCar('claim_ref_key', $key)->latest('id')->first() : null));
+    }
+
     /** Предложение по номеру — нынешнему или прежнему. */
     public static function find(int|string $number): ?Offer
     {

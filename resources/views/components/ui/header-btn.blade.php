@@ -28,6 +28,8 @@
     {{-- Тревога «нет покупателя» (19.10.2026, `Offers\Binding`): красная мерцающая капсула с числом, пока причина не устранена;
          закрыть её нельзя — гаснет сама. Нажатие — экран «Горит» (`/alarms`). Число и видимость обновляет `/live/badges`. --}}
     <x-alarm.button :wide="$wide"/>
+@elseif ($name === 'letters')
+    <x-mail.unhandled-button :wide="$wide"/>
 @elseif ($name === 'theme')
     <button type="button" class="{{ $class(false) }}" data-controller="theme" data-action="theme#toggle" aria-label="Тема">
         <x-ui.icon name="theme-light" class="on-light {{ $size }}"/><x-ui.icon name="theme-dark" class="on-dark {{ $size }}"/>

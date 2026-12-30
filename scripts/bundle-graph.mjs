@@ -64,7 +64,7 @@ const DIRS = [
 // Гость видит из общих папок только это: страницы без входа. Остальное в замыкании — ветки для вошедшего.
 const GUEST = /^(auth\.(?!lock|waiting|rejected|impersonate)|errors\.|site\.(pages\.(?!voprosy)|pickup|pay|offline))/;
 // Обёртки рисуют гостю малую часть себя (шапка без разделов, без поиска и замка) — дальше них замыкание не идёт.
-const GUEST_STOP = /^components\.(ui\.(header|tabbar|me-menu|me-sheet|docs|row-card|toolbar|more|deal-sheet|share-link|share-link-buttons)$|users\.|park\.|chat\.box|lock\.panel|search\.|push\.|purchase\.|migtorg\.|ice\.|task\.|alarm\.|telegram\.connect|deal\.|offer\.|reach\.)/;
+const GUEST_STOP = /^components\.(ui\.(header|tabbar|me-menu|me-sheet|docs|row-card|toolbar|more|deal-sheet|share-link|share-link-buttons)$|users\.|park\.|chat\.box|lock\.panel|search\.|push\.|purchase\.|migtorg\.|ice\.|mail\.unhandled|task\.|alarm\.|telegram\.connect|deal\.|offer\.|reach\.)/;
 
 // Общая оболочка называет их всем, а рисует не каждому: условие стоит внутри (`Surface::current()`, роль), графу его не видно.
 const SITE_ONLY = 'purchase\\.intro|ice\\.dialog|deal\\.ask-sheet';
@@ -72,7 +72,7 @@ const NEVER = {
     crm: /^components\.(purchase\.intro|ice\.dialog)$/,
     park: new RegExp(`^components\\.(${SITE_ONLY}|task\\.capsule|ui\\.deal-sheet)$`),
     logistics: new RegExp(`^components\\.(${SITE_ONLY}|task\\.capsule|ui\\.deal-sheet)$`),
-    partner: new RegExp(`^components\\.((${SITE_ONLY}|task\\.capsule|ui\\.(deal-sheet|tabbar)|users\\.credentials)$|(telegram|offers-feed|whatsapp|push|migtorg|alarm|lock|search)\\.)`),
+    partner: new RegExp(`^components\\.((${SITE_ONLY}|task\\.capsule|ui\\.(deal-sheet|tabbar)|users\\.credentials)$|(telegram|offers-feed|whatsapp|push|migtorg|alarm|lock|search)\\.|mail\\.unhandled)`),
 };
 
 export function graph() {

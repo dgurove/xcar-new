@@ -18,6 +18,7 @@
     $isCurrent = fn (array $item) => \App\Support\Nav::isCurrent($item, $path);
     // Тревога «нет покупателя» — ведущим логистику в CRM и логистике, логисту в логистике (`Offers\Binding::alarmsFor`).
     $alarm = \App\Offers\Binding::alarmsFor($user, $surface);
+    $letters = \App\Mail\Unhandled::sees($user);
     // Партнёру (поставщик, 07.11.2026) — ни поиска по системе, ни уведомлений: его список ищет лупой сам.
     // В XCAR Chat и XCAR Mail (20.11.2026) — тоже: в них только чаты (почта), искать по системе и читать ленту — в своём приложении.
     $tools = $user && $surface !== \App\Support\Surface::Partner && ! $surface->single();
@@ -68,7 +69,12 @@
             @if (! $user)
                 <span class="header-glass flex items-center"><a href="/login" class="header-btn header-sq" aria-label="Войти"><x-ui.icon name="login-as" class="size-[18px]"/></a></span>
             @endif
-            <span class="header-glass flex items-center"><x-ui.header-btn name="theme"/></span>
+            {{-- Неразобранные письма — только владельцу, на любом экране (30.12.2026, `Mail\Unhandled`): пока горят, стоят на месте темы —
+                 четвёртая кнопка сдвигала логотип и обрезала аватар на 375. --}}
+            <span class="header-glass flex items-center">
+                @if ($letters)<x-ui.header-btn name="letters"/>@endif
+                <x-ui.header-btn name="theme"/>
+            </span>
             @if ($user)<x-ui.me-sheet/>@endif
         </div>
     </div>
@@ -113,6 +119,7 @@
             @endforeach
             @if ($tools)
                 @if ($alarm)<x-ui.header-btn name="alarm" wide/>@endif
+                @if ($letters)<x-ui.header-btn name="letters" wide/>@endif
                 {{-- Квадрата чатов в CRM на ПК нет (16.12.2026, владелец: «у нас уже и так есть кнопка чатов» — капсула «Чаты» в этом же ряду),
                      колокольчик — шириной двух квадратов, число в нём кнопку не двигает. --}}
                 <x-ui.header-btn name="notifications" wide :double="! $site" :badges="$badges"/>

@@ -3,21 +3,27 @@
 namespace App\Mail;
 
 use App\Vendors\Vendor;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Письма поставщиков из «Спама» — во «Входящие» (18.12.2026: пять писем Т-Страхования от 16.12, среди них новый лот по Haval
+ * Письма из «Спама» — во «Входящие» (18.12.2026: пять писем Т-Страхования от 16.12, среди них новый лот по Haval
  * 2610212516 «ответить до 17.12», mail.ru положил в «Спам», а его мы не забираем — нашлись через двое суток, когда их перенесли
  * руками, и машина с подтверждением так и не загорелась вовремя). Каждый ход синхронизации ящика: новое в «Спаме» после прошлого
  * хода, отправитель — поставщик стороны ящика (`Vendor::forSender`) → письмо переносится во «Входящие» (mail.ru заодно учится, что
- * это не спам), его забирает обычный ход тут же. Чужое не трогаем. Первый ход — только последние две недели.
+ * это не спам), его забирает обычный ход тут же. С 30.12.2026 — все письма, а не только знакомых (владелец: «даже если система не знает
+ * эту страховую»): незнакомая страховая лежала бы в «Спаме» молча. Больше `HOUR` за час — волна: поставщики, а об остальных владельцу.
+ * Первый ход — только последние две недели.
  */
 final class SpamRescue
 {
     public const FIRST_DAYS = 14;
 
+    /** Столько писем за час переносим не глядя; больше — волна спама. */
+    public const HOUR = 10;
+
     /**
-     * Перенести письма поставщиков; снимок «Входящих» после переноса — свежий, чтобы этот же ход их забрал.
+     * Перенести письма; снимок «Входящих» после переноса — свежий, чтобы этот же ход их забрал.
      *
      * @param  array<string, array>  $snapshots  путь → STATUS (`Sync::folders`)
      */
@@ -36,10 +42,22 @@ final class SpamRescue
         foreach ($uids as $uid) {
             $headers[$uid] = $imap->header($spam->path, $uid);
         }
-        $moved = self::suppliers($headers, $account->scope);
+        $moved = array_keys($headers);
+        $hour = 'mail:spam-hour:'.$account->id;
+        if (count($headers) + (int) Cache::get($hour) > self::HOUR) {
+            // Пачка — волна спама: сами только поставщики, об остальных — строкой владельцу, пока не посмотрит.
+            $moved = self::suppliers($headers, $account->scope);
+            if ($left = count($headers) - count($moved)) {
+                Cache::forever(self::waveKey($account->id), ['count' => $left + (self::wave($account->id)['count'] ?? 0), 'at' => self::wave($account->id)['at'] ?? now()->getTimestamp()]);
+            }
+        }
+        if ($moved) {
+            Cache::add($hour, 0, 3600);
+            Cache::increment($hour, count($moved));
+        }
         foreach ($moved as $uid) {
             $imap->move($spam->path, $uid, $inbox->path);
-            Log::warning('Почта: письмо поставщика из «Спама» во «Входящие»', [
+            Log::warning('Почта: письмо из «Спама» во «Входящие»', [
                 'account' => $account->email, 'from' => self::sender($headers[$uid]), 'subject' => self::subject($headers[$uid]),
             ]);
         }
@@ -57,6 +75,22 @@ final class SpamRescue
         }
 
         return count($moved);
+    }
+
+    /** Письма, что остались в «Спаме» пачкой: сколько и с какого времени; посмотрели — `seen`. @return ?array{count: int, at: int} */
+    public static function wave(int $accountId): ?array
+    {
+        return Cache::get(self::waveKey($accountId));
+    }
+
+    public static function seen(int $accountId): void
+    {
+        Cache::forget(self::waveKey($accountId));
+    }
+
+    private static function waveKey(int $accountId): string
+    {
+        return 'mail:spam-wave:'.$accountId;
     }
 
     /**

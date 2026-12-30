@@ -132,6 +132,9 @@ function prepareForms(d) {
     }
 }
 
+// Окно, которое не закрывают, пока не сделано дело (`x-ui.sheet locked`, 30.12.2026: неразобранные письма): ни Esc, ни фон, ни свайп.
+const locked = (d) => 'sheetLocked' in d.dataset;
+
 export function openSheet(d, { history: withHistory = true } = {}) {
     // Шторка ещё не пришла (`lib/deferred-sheets.js`): дождаться её и открыть настоящую.
     if (d.hasAttribute('data-deferred')) { readySheet?.(d).then((fresh) => fresh && openSheet(fresh, { history: withHistory })); return; }
@@ -156,7 +159,8 @@ export function openSheet(d, { history: withHistory = true } = {}) {
         d.addEventListener('cancel', (e) => { e.preventDefault(); dismiss(d); });
     }
     // «Назад» закрывает шторку, а не страницу (overlays.js); набранное — с вопросом.
-    if (withHistory && d.id) overlays.open(`sheet:${d.id}`, { close: () => closeSheet(d, 0, true), guard: () => dirty(d) && leave(d), alive: () => d.isConnected && d.open });
+    // Запертая (`data-sheet-locked`) записи не ставит: «Назад» уводит страницу, а окно на следующей откроется снова.
+    if (withHistory && d.id && !locked(d)) overlays.open(`sheet:${d.id}`, { close: () => closeSheet(d, 0, true), guard: () => dirty(d) && leave(d), alive: () => d.isConnected && d.open });
 }
 
 // Возвращает обещание: история приведена в порядок (запись шторки снята).
@@ -263,6 +267,7 @@ async function leave(d) {
 // Закрыть по просьбе человека («×», Esc, свайп): набранное в листе не теряется молча — спросить.
 export async function dismiss(d, from = 0) {
     if (!d.open) return;
+    if (locked(d)) { nudge(d); return; }
     if (dirty(d) && !(await leave(d))) return;
     closeSheet(d, from);
 }
@@ -277,7 +282,7 @@ function nudge(d) {
 export function backdrop(d, e, close = () => closeSheet(d)) {
     if (!d.matches(':modal') || !outside(d, e)) return;
     if (typing(d)) { document.activeElement?.blur(); return; }
-    if (dirty(d)) { nudge(d); return; }
+    if (locked(d) || dirty(d)) { nudge(d); return; }
     close();
 }
 
@@ -317,7 +322,7 @@ function attachDrag(d) {
     d.addEventListener('touchstart', (e) => {
         state = 'idle';
         // Окно по центру (`sheet-center`) не смахивают — закрывают крестиком и фоном.
-        if (!d.matches(':modal') || reduce.matches || e.touches.length !== 1 || d.classList.contains('sheet-center')) return;
+        if (!d.matches(':modal') || reduce.matches || e.touches.length !== 1 || d.classList.contains('sheet-center') || locked(d)) return;
         if (performance.now() - (d.openedAt ?? 0) < OPEN_GRACE || !grip(d, e)) return;
         x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dy = 0; track = fling(); state = 'armed';
     }, { passive: true });

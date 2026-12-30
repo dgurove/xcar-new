@@ -62,6 +62,7 @@
   /* Квадрат телефона и квадрат в конце ряда капсул. */
   .header-sq { height: 2.5rem; width: 2.5rem; border-radius: 0; }
   /* Телефон: кнопки шапки — 44. */
+  .header-glass > [data-letters-button]:not([hidden]) ~ * { display: none; }
   @media (max-width: 767.98px) { .header .header-sq, .header .header-glass, .header .task-glass { height: var(--hit); } .header .header-sq { width: var(--hit); } }
   .header-h  { height: 1.875rem; font-weight: 600; }
 

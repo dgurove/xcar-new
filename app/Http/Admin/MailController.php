@@ -29,6 +29,7 @@ use App\Mail\Actions\MarkMessageRead;
 use App\Mail\Actions\MarkThreadRead;
 use App\Mail\Actions\PromoteCandidate;
 use App\Mail\Actions\StoreOutboxFile;
+use App\Mail\Actions\SettleThread;
 use App\Mail\AddressKind;
 use App\Mail\Attachment;
 use App\Mail\Boxes;
@@ -718,10 +719,12 @@ class MailController
     }
 
     /** Цепочка и её письма ходят в архив вместе; вернулась — письма читаются заново (свёртка размораживает). */
-    private function toggleChain(Candidate $candidate, bool $restore, ArchiveThread $archive, FreezeMessages $freeze, ChainBuilder $chains): bool
+    public function toggleChain(Candidate $candidate, bool $restore, ArchiveThread $archive, FreezeMessages $freeze, ChainBuilder $chains): bool
     {
         $candidate->update(['state' => $restore ? CandidateState::New : CandidateState::Rejected]);
         $archive->candidate($candidate, ! $restore);
+        // «Не заявка» — решение человека, что ТС тут нет: тревога о письмах молчит (`Mail\Unhandled`), «Вернуть» снова зажигает.
+        app(SettleThread::class)->candidate($candidate, auth()->user(), $restore);
         if ($restore) {
             $chains->fold($candidate);
             if ($last = $candidate->messages()->where('mail_messages.direction', Direction::In)->orderByDesc('mail_messages.date_at')->first()) {

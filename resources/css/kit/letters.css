@@ -123,6 +123,17 @@
   /* Своя машина письма — малой капсулой (`case-car--compact`), не строкой-ссылкой. */
   .letter-car.case-car { display: inline-flex; max-width: 100%; margin-top: .5rem; @apply text-base; }
   @media (hover: hover) { .letter-car.case-car:hover { color: var(--control-ink); } }
+  /* Неразобранные письма (`live/unhandled`): письмо за письмом через линию, решения рядом под письмом. */
+  .unhandled-item { padding-block: 1rem; }
+  .unhandled-item:first-child { padding-top: 0; }
+  .unhandled-item:last-child { padding-bottom: 0; }
+  .unhandled-item + .unhandled-item { position: relative; @apply hairline-after; }
+  .unhandled-title { font-weight: 600; overflow-wrap: anywhere; }
+  .unhandled-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+  .unhandled-letters + .unhandled-acts { margin-top: .25rem; }
+  .unhandled-acts > .btn, .unhandled-acts > form > .btn { flex: 1 1 auto; }
+  .unhandled-item .letter-link-form { flex-direction: column; align-items: stretch; }
+  .sheet .unhandled-item .btn { height: var(--btn-win); }
   .letter-link-form { display: flex; align-items: flex-end; gap: .5rem; margin-top: .75rem; }
   .letter-files { margin-top: .5rem; }
   .letter-docs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }

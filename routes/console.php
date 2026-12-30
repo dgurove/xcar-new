@@ -89,7 +89,6 @@ Schedule::command('whatsapp:poll')->everyMinute()->runInBackground()->when(fn ()
 Schedule::command('whatsapp:tick')->everyMinute()->withoutOverlapping(10)->runInBackground()
     ->when(fn () => filled(config('xcar.whatsapp.via')) && filled(config('xcar.whatsapp.since')));
 Schedule::command('mail:reconcile')->dailyAt('04:10');
-Schedule::command('mail:archive-stale')->dailyAt('04:20');
 Schedule::command('queue:prune-batches')->daily();
 Schedule::command('storage:gc')->dailyAt('04:30');
 Schedule::command('offers:prune-drafts')->dailyAt('04:40');

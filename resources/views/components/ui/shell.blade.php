@@ -96,6 +96,7 @@
             @if (\App\Offers\Debts\Freezes::here())<x-ice.dialog/>@endif
             {{-- Вводная новой закупки менеджеру — раз на закупку (`Purchases\PurchaseIntro`, 10.12.2026). --}}
             <x-purchase.intro/>
+            @if (\App\Mail\Unhandled::sees(auth()->user()))<x-mail.unhandled/>@endif
         @endif
     @endif
     {{-- Новые лоты Мигторга черновиками — капсула сотрудникам CRM (админы и модераторы, тема `staff`). --}}

@@ -23,6 +23,7 @@ use App\Http\Garage\CarController as GarageCarController;
 use App\Http\Garage\PickupController as GaragePickupController;
 use App\Http\Garage\SettlementController as GarageSettlementController;
 use App\Http\Live\FragmentController;
+use App\Http\Live\UnhandledController;
 use App\Http\Live\PerfController;
 use App\Http\Live\VisitedController;
 use App\Http\PeopleController;
@@ -226,6 +227,16 @@ Route::middleware(['auth', 'wall'])->group(function () {
     Route::get('/account/notifications/{id}', [NotificationController::class, 'open']);
 
     Route::get('/live/badges', [FragmentController::class, 'badges']);
+    // Неразобранные письма владельцу (30.12.2026, `Mail\Unhandled`) — окном на любом хосте и страницей.
+    Route::get('/letters', [UnhandledController::class, 'page']);
+    Route::prefix('/live/letters')->group(function () {
+        Route::get('/', [UnhandledController::class, 'index']);
+        Route::get('/cars', [UnhandledController::class, 'cars']);
+        Route::get('/attachments/{attachment}', [UnhandledController::class, 'attachment']);
+        Route::post('/{thread}/link', [UnhandledController::class, 'link'])->whereNumber('thread');
+        Route::post('/{thread}/unlink', [UnhandledController::class, 'unlink'])->whereNumber('thread');
+        Route::post('/{kind}/{id}/settle', [UnhandledController::class, 'settle'])->whereIn('kind', ['letter', 'chain', 'foreign', 'stuck', 'spam'])->whereNumber('id');
+    });
     // Замеры нажатий с телефонов (`lib/perf.js`) — в журнал `perf-*.log`.
     Route::post('/live/perf', [PerfController::class, 'store'])->middleware('throttle:240,1');
     // Заранее загруженную страницу открыли — отметки обычного захода (`VisitedController`).

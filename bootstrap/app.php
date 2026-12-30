@@ -53,7 +53,6 @@ use App\Logistics\Console\MergeCancelledCommand;
 use App\Logistics\Console\PickupMailCommand;
 use App\Logistics\Console\TidyCommand;
 use App\Logistics\Console\TickCommand as LogisticsTick;
-use App\Mail\Console\ArchiveStaleCandidates;
 use App\Mail\Console\BackfillMail;
 use App\Mail\Console\PriceMisses;
 use App\Mail\Console\PurgeSentCommand;
@@ -244,7 +243,6 @@ return Application::configure(basePath: dirname(__DIR__))
         PurgeSentCommand::class,
         RebuildChains::class,
         BackfillMail::class,
-        ArchiveStaleCandidates::class,
         MakeKeys::class,
         RepairBytes::class,
         Restamp::class,

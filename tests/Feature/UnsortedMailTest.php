@@ -120,4 +120,70 @@ class UnsortedMailTest extends TestCase
             $this->assertSame('11730736', $fields['code']['value'] ?? null, $subject);
         }
     }
+
+    /** Письмо без ТС кричит владельцу, пока его не разберут (30.12.2026): архив и «прочитано» не гасят, решение и привязка гасят. */
+    public function test_letter_without_car_shouts_to_owner_until_decided(): void
+    {
+        config(['xcar.mercure.hub' => '']);
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-12 12:00', 'Europe/Moscow'));
+        $owner = User::create(['name' => 'Дмитрий', 'phone' => '79000000003', 'roles' => [Role::Admin, Role::Owner], 'approved_at' => now()]);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $box = \App\Mail\Account::create(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@mail.test', 'scope' => \App\Mail\Scope::Offers, 'imap_host' => 'imap.test',
+            'imap_username' => 'd', 'imap_password' => 'x', 'smtp_host' => 'smtp.test', 'smtp_username' => 'd', 'smtp_password' => 'x']);
+        $box->forceFill(['is_active' => true, 'synced_at' => now()->addYear()])->save();
+        $letter = function (string $from, array $keys = [], ?\App\Mail\Thread $thread = null, int $files = 0) use ($box) {
+            $thread ??= \App\Mail\Thread::create(['account_id' => $box->id, 'subject' => 'Фото', 'subject_normalized' => 'фото', 'participants' => [], 'last_message_at' => now(), 'messages_count' => 1]);
+            $m = new \App\Mail\Message;
+            $m->forceFill(['account_id' => $box->id, 'thread_id' => $thread->id, 'direction' => 'in', 'message_id' => '<'.uniqid('', true).'@t>', 'subject' => 'Фото', 'from_email' => $from, 'date_at' => now(),
+                'internal_at' => now(), 'text_body' => 'Добрый день', 'parse_state' => 'parsed', 'handled_at' => now(), 'attachments_count' => $files, 'parsed' => ['keys' => $keys]])->saveQuietly();
+            foreach ($keys as $key) {
+                \Illuminate\Support\Facades\DB::table('mail_message_keys')->insert(['message_id' => $m->id, 'key' => $key]);
+            }
+            $thread->forceFill(['keys' => array_values(array_unique([...$thread->keys ?? [], ...$keys]))])->saveQuietly();
+
+            return $thread;
+        };
+        $ids = fn () => array_column(array_filter(\App\Mail\Unhandled::collect(), fn ($i) => $i['kind'] === 'letter'), 'id');
+        $alarm = fn () => app(\App\Mail\Actions\UnhandledAlarm::class)();
+
+        $thread = $letter('kto@neznakomaya-sk.test');
+        $letter('security@id.mail.ru');
+        $this->assertSame([], $ids(), 'первые минуты тихо');
+        $this->travel(6)->minutes();
+        $this->assertSame([$thread->id], $ids(), 'незнакомая страховая горит, вход в почту молчит');
+        $this->assertSame('free', \App\Mail\Unhandled::state(\App\Mail\Unhandled::items($owner)));
+        $this->assertSame([], \App\Mail\Unhandled::items($admin));
+
+        $this->assertSame(1, $alarm());
+        $this->assertSame(0, $alarm(), 'повтор только через час');
+        $this->travel(61)->minutes();
+        $this->assertSame(1, $alarm());
+        \Illuminate\Support\Facades\Notification::assertSentToTimes($owner, \App\Notifications\UnhandledMailNotice::class, 2);
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($admin, \App\Notifications\UnhandledMailNotice::class);
+
+        \App\Mail\Message::where('thread_id', $thread->id)->update(['is_seen' => true]);
+        app(\App\Mail\Actions\ArchiveThread::class)($thread->fresh());
+        $this->travel(60)->minutes();
+        $this->assertSame([$thread->id], $ids(), 'архив и «прочитано» не гасят');
+        $this->assertSame('locked', \App\Mail\Unhandled::state(\App\Mail\Unhandled::collect()));
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-13 03:00', 'Europe/Moscow'));
+        $this->assertSame(0, $alarm(), 'ночью тихо');
+
+        app(\App\Mail\Actions\SettleThread::class)($thread->fresh(), $owner);
+        $letter('kto@neznakomaya-sk.test', [], $thread->fresh());
+        $this->travel(6)->minutes();
+        $this->assertSame([], $ids(), '«Не про ТС» — на всю переписку');
+        $letter('kto@neznakomaya-sk.test', ['code:'.\App\Mail\Extraction\Code::key('Л4684622')], $thread->fresh());
+        $this->travel(6)->minutes();
+        $this->assertSame([$thread->id], $ids(), 'новый номер зажигает снова');
+        $offer = Offer::create(['claim_ref' => 'Л4684622']);
+        $thread->fresh()->forceFill(['offer_id' => $offer->id])->saveQuietly();
+        $this->assertSame([], \App\Mail\Unhandled::collect(), 'письмо у ТС');
+
+        $file = $letter('security@id.mail.ru', files: 1);
+        $this->travel(6)->minutes();
+        $this->assertSame([$file->id], $ids(), 'с вложением горит и письмо почты');
+        $this->actingAs($admin)->get('http://crm.'.config('xcar.domain', 'xcar.localhost').'/live/letters')->assertNotFound();
+    }
 }

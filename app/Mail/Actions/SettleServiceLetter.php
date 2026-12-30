@@ -7,6 +7,7 @@ use App\Mail\Extraction\Intent;
 use App\Mail\Message;
 use App\Mail\MessageStep;
 use App\Mail\Scope;
+use App\Mail\Unhandled;
 use App\Offers\Listeners\MarkSupplierLetter;
 use App\Telegram\Jobs\NotifyOwner;
 use App\Telegram\Messages\MailServiceNotice;
@@ -17,7 +18,8 @@ use Illuminate\Support\Str;
  * daemon — придумать, что с ними делать»): рассылки и вход в аккаунт почты (`Intent::Auto`), отказ сервера на письмо,
  * которого в ящике нет — уведомление системы человеку (13.10.2026 Яндекс отбил «XCAR: ответ на …» как спам). Отказ на
  * наше письмо поставщику — как раньше: шаг сделки краснеет (`MarkSupplierLetter`), ветка ждёт ответа. Что нужно знать
- * владельцу — недоставка и «Подтвердите пересылку» с кодом — ему в Telegram. Ящик парковки — только рассылки в архив.
+ * владельцу — недоставка и «Подтвердите пересылку» с кодом — ему в Telegram. Ящик парковки — только рассылки в архив. С 30.12.2026
+ * в архив — только письма самой почты без номеров и вложений.
  */
 final class SettleServiceLetter
 {
@@ -30,10 +32,13 @@ final class SettleServiceLetter
             || $thread->offer_id || $thread->vehicle_id || $thread->candidate_id || ! Intent::silent($message->intent)) {
             return;
         }
+        // Сам в архив уходит только голос самой почты; автоответ или рассылка с номером, вложением или от чужого адреса остаётся и
+        // кричит владельцу (30.12.2026, `Mail\Unhandled`: «письмо не должно тихо прятаться»).
+        $own = Unhandled::ofMailService($message);
         // Парковка (storage@, 23.11.2026: дайджесты VK WorkSpace, реклама висели непрочитанными) — рассылка сразу в архив,
         // отказ сервера остаётся в почте: владельцу о нём пишут только письма предложений.
         if ($message->account->scope !== Scope::Offers) {
-            if ($message->intent === Intent::Auto->value) {
+            if ($message->intent === Intent::Auto->value && $own) {
                 ($this->archive)($thread);
             }
 
@@ -58,7 +63,9 @@ final class SettleServiceLetter
                 $link[0] ?? null,
             ], $thread->id)));
         }
-        ($this->archive)($thread);
+        if ($own) {
+            ($this->archive)($thread);
+        }
     }
 
     /** Причина отказа словами сервера: строка с кодом 5xx или «rejected». */

@@ -47,6 +47,14 @@ enum Intent: string
     // Русская тема — только с начала и про сообщение: «ТС не доставлено на стоянку» у парковки — заявка, не недоставка.
     private const BOUNCE_SUBJECTS = '/^\s*(?:ваше\s+)?(?:сообщение|письмо)\s+не\s+(?:может\s+быть\s+)?доставлено|undeliver|delivery\s+status\s+notification|delivery\s+(?:has\s+)?failed|mail\s+delivery\s+(?:failed|subsystem)|mail\s+failure|returned\s+mail|delivery\s+failure/iu';
 
+    /** Почта пишет сама о себе: вход в аккаунт, VK WorkSpace, отказ сервера (`Mail\Unhandled::ofMailService`). Только по адресу — тему пишет кто угодно. */
+    private const MAIL_SERVICE = '/^(?:mailer-daemon|postmaster|mail-?daemon)@|@(?:(?:biz|id|corp)\.mail\.ru|workspace\.vk\.ru)$/i';
+
+    public static function mailService(?string $fromEmail): bool
+    {
+        return preg_match(self::MAIL_SERVICE, trim((string) $fromEmail)) === 1;
+    }
+
     /** Ответ почтового сервера о недоставке нашего письма: «Ваше сообщение не доставлено», mailer-daemon@. */
     public static function isBounce(?string $subject, ?string $fromEmail): bool
     {
