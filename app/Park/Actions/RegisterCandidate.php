@@ -74,7 +74,7 @@ final class RegisterCandidate
             if ($vehicles->count() !== 1 || ! $vehicles->first() || ! ($vehicle = Vehicle::withoutGlobalScope(City::SCOPE)->find($vehicles->first()))) {
                 continue;
             }
-            $vins = $candidate->messages->flatMap(fn ($m) => $m->keys())->filter(fn (string $k) => str_starts_with($k, 'vin:'))->map(fn (string $k) => substr($k, 4))->unique();
+            $vins = $candidate->messages->flatMap(fn ($m) => $m->keys())->filter(fn (string $k) => str_starts_with($k, 'vin:'))->map(fn (string $k) => substr($k, 4))->unique()->values();
             if ($this->existing($candidate)?->is($vehicle) || ($vehicle->vin && $vins->all() === [strtoupper($vehicle->vin)])) {
                 $this->attach($candidate, $vehicle);
                 $done++;
