@@ -113,8 +113,8 @@
     gap: .75rem; margin-top: auto; padding-top: 1.25rem; pointer-events: none; }
   .mail-dock[hidden] { display: none; }
   .mail-dock-reply { pointer-events: auto; @apply surface-glass; }
-  /* В окне (верхний слой) таб-бара нет — от низа экрана. */
-  dialog .mail-dock { bottom: calc(var(--safe-bottom) + .75rem); }
+  /* В окне таб-бара нет, а полоску «Домой» уже держит поле шторки: снизу ровно столько же, сколько по бокам. */
+  dialog .mail-dock { bottom: 0; }
   .letter-car { display: inline-flex; align-items: center; gap: .375rem; max-width: 100%; margin-top: .375rem; @apply text-sm; color: var(--color-ink); }
   .letter-car .cat-icon { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; }
   .letter-car .i { color: var(--color-ink-muted); }

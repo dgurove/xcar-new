@@ -17,11 +17,10 @@
   .bar-group .bar-btn, .bar-solo { --b: var(--btn-s); --b-i: 58cqh; color: var(--control-ink); }
   .bar-group .bar-btn.bar-btn-s { width: 2rem; }
   .bar-solo { @apply surface-control; }
-  /* Кнопки снизу окна — парящей плашкой: письмо (`x-mail.dock`) и просмотр документа. Пальцу 52, мышью 44. */
+  /* Кнопки снизу окна — парящей плашкой: письмо (`x-mail.dock`) и просмотр документа. Рост как у «×» окна, 36 на любом экране. */
   .dock { @apply surface-glass; display: flex; padding-inline: .375rem; border-radius: var(--radius-pill); pointer-events: auto; }
-  .dock-btn { @apply icon-btn; --b: var(--dock-b, 3.25rem); color: var(--control-ink); }
+  .dock-btn { @apply icon-btn; color: var(--control-ink); }
   .dock-btn[hidden], .dock:not(:has(> .dock-btn:not([hidden]))) { display: none; }
-  @media (pointer: fine) { .dock-btn { --b: var(--dock-b, var(--hit)); } }
   /* Кнопка плашки со словом: «Это… ⌄» у документа из чата. */
   .dock-btn.dock-word { display: inline-flex; gap: .25rem; width: auto; container-type: normal; --b-i: 1rem; padding-inline: .75rem .5rem !important; font-size: var(--text-base); white-space: nowrap; }
   @media (pointer: coarse) { .bar-group .bar-btn.bar-btn-s { width: var(--btn-s); } }
@@ -54,6 +53,11 @@
 .action-bar-inner > * { pointer-events: auto; }
 .action-bar .btn:not(:where(dialog *)) { flex: 0 1 auto; height: var(--hit); padding-inline: 1.25rem; border-radius: var(--radius-pill); font-size: var(--text-base); box-shadow: var(--control-edge), var(--lift-float); }
 .action-bar .btn-round:not(:where(dialog *)) { flex: none; width: 3.75rem; padding-inline: 0; }
+/* Крупные только под большим пальцем, над таб-баром; от планшета рост общий, 36. */
+@media (min-width: 768px) {
+  .action-bar .btn:not(:where(dialog *)) { height: var(--btn-s); padding-inline: 1.125rem; font-size: var(--text-sm); }
+  .action-bar .btn-round:not(:where(dialog *)) { width: var(--btn-s); padding-inline: 0; }
+}
 .action-bar .btn-quiet:not(:where(dialog *)), .action-bar .btn-ghost:not(:where(dialog *)) { @apply surface-glass; }
 /* `view-transition-name` у полосы — только на время перехода: такой элемент — корень подложки, и стекло кнопок размывало пустоту. */
 html:active-view-transition .action-bar { view-transition-name: actionbar; }

@@ -58,7 +58,7 @@
   /* Заголовок высокого окна переносится целиком; «‹» и «×» — по первой строке. */
   .sheet-bar .sheet-title { padding-top: .5rem; @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
   .sheet-bar .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
-  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1rem 0 1.25rem; background: var(--color-surface); }
+  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1.25rem 0; background: var(--color-surface); }
   /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */
   .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--color-surface), transparent); pointer-events: none; }
   /* «×» — над растушёвкой: иначе её край срезал тень кружка ровной линией. */
@@ -156,6 +156,7 @@
 :is(.detail-card, .box, .sheet) .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
 /* Строка — по краю заголовка, подсветка чуть шире. */
 :is(.detail-card, .box, .sheet) .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
+:is(.detail-card, .box, .sheet) .list .row-danger { margin-inline: 0; }
 /* Строка подтверждения — так же: аватар по краю подписи, «›» у края, полоса слева от аватара, линия от имени (28.12.2026, владелец: «с вёрсткой чет не то»). */
 :is(.detail-card, .box, .sheet) .list .bid-line { margin-inline: -.5rem; }
 :is(.detail-card, .box, .sheet) .list .bid-line-main { padding-inline: .5rem; border-radius: var(--radius-m); }

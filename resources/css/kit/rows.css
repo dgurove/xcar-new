@@ -88,8 +88,6 @@
   .nudge-later > summary::-webkit-details-marker { display: none; }
   .acts-hero { @apply mt-5 justify-center gap-6; }
   .acts-hero .act { @apply min-w-[4.5rem] gap-1.5 whitespace-nowrap text-xs text-ink; }
-  .acts-hero .act .btn { width: 3.25rem; height: 3.25rem; }
-  .acts-hero .act .btn svg { width: 22px; height: 22px; }
   /* Красная строка («Отменить ссылку», «Аннулировать») — своей группой внизу, по центру, как в «Настройках» iOS. */
   .row-danger { @apply w-full justify-center text-danger; @apply row-veil; }
   /* Подпись группы строк, как в «Настройках» iOS: мелко и серым над плашкой, справа — состояние словом. */
