@@ -91,7 +91,6 @@
     body.chat-open { --chat-head-h: calc(3.75rem + var(--safe-top)); }
     body.chat-open.chat-with-car { --chat-top: calc(var(--chat-head-h) + 3.25rem); }
     .chat-page::before { display: none; }
-    html:not(.is-embedded) .chat-head { --frost-blur: none; /* под ней полоса `.top-glass`, как у шапки */ }
     .chat-head > .chat-car { order: 9; flex: 1 0 100%; padding-block: .25rem; }
     .chat-head:has(> .chat-car) > .chat-who { margin-inline: auto; }
   }

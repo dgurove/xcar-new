@@ -47,7 +47,8 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
     &::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 }
-/* Матовое стекло парящего (таб-бар, парящие кнопки): небольшой слой размытия у каждой; без backdrop-filter и при «Уменьшить прозрачность» — глухое. */
+/* Матовое стекло всего парящего (шапка, чат, таб-бар, кнопки окон и страниц): своих тонов и размытий не писать. Слой — на каждую
+   отдельную плашку, у стоящих вплотную один общий (`.header-glass`, `.header-wide`, `.dock`); без backdrop-filter и при «Уменьшить прозрачность» — глухое. */
 @utility surface-glass {
   background: var(--frost-bg); color: var(--control-ink);
   -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);

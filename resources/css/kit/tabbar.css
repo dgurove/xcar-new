@@ -4,7 +4,7 @@
     position: absolute; inset-inline: var(--float-inset); bottom: var(--float-gap); z-index: var(--z-chrome);
     /* Поле 6 — таблетка выбранного вложена в капсулу концентрично, как у App Store (≈76×49 при капсуле ≈59). */
     display: flex; align-items: stretch; height: var(--spacing-tabbar); padding: 6px; border-radius: var(--radius-pill);
-    @apply surface-glass; --frost-bg: var(--frost-bg-dense);
+    @apply surface-glass;
   }
   .tabbar.is-few { inset-inline: auto; left: 50%; width: calc(1rem + 5.375rem * var(--tabs)); translate: -50% 0; }
   @media (min-width: 768px) { .tabbar { display: none; } }

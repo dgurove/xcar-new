@@ -40,7 +40,7 @@
   /* Плашка кнопок документа (`.dock`): до 1024 парит внизу под большим пальцем, на ПК стоит в строке имени. */
   .docs-dock { padding-inline: 0; }
   @media (max-width: 1023.98px) {
-    .docs-dock { --frost-bg: color-mix(in srgb, var(--float-bg) 80%, transparent); position: absolute; z-index: 2; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; }
+    .docs-dock { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; }
     .docs-scroll::after { content: ''; display: block; height: var(--dock-room, 0px); }
   }
   /* Номер страницы — капсулой над плашкой, пока листают (как в «Файлах»), гаснет сама. */

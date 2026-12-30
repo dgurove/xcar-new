@@ -58,8 +58,7 @@
     html.has-shell { height: 100vh; min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
   }
   /* Шапка висит над #scroller на любой ширине; подложка — отдельный слой `.top-glass` (отрицательным слоем внутри шапки iOS его не рисовал). */
-  /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
-  .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; --frost-blur: none; }
+  .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; }
   .app-shell > .header::after { display: none; }
   .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
   /* Край стекла под часами и шапкой — один на любой ширине и ВСЕГДА, без включения при листании (29.12.2026, владелец: «размытие должно быть

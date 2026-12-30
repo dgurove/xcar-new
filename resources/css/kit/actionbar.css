@@ -61,4 +61,4 @@
 .action-bar .btn-quiet:not(:where(dialog *)), .action-bar .btn-ghost:not(:where(dialog *)) { @apply surface-glass; }
 /* `view-transition-name` у полосы — только на время перехода: такой элемент — корень подложки, и стекло кнопок размывало пустоту. */
 html:active-view-transition .action-bar { view-transition-name: actionbar; }
-html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-theme-switch]:active-view-transition .action-bar { view-transition-name: none; }
+html[data-theme-switch]:active-view-transition #header, html[data-theme-switch] #tabbar, html[data-theme-switch]:active-view-transition .action-bar { view-transition-name: none; }

@@ -80,7 +80,7 @@
     </div>
 
     {{-- Десктоп --}}
-    <div class="container-site hidden grid-cols-[auto_1fr] items-start gap-1 py-2 md:grid">
+    <div class="header-wide container-site hidden grid-cols-[auto_1fr] items-start gap-1 py-2 md:grid">
         {{-- Компактный знак на два ряда: xcar, P, эвакуатор (широкий — вписан по ширине, `object-contain`) вписаны в одну коробку 64 px, чтобы были одного размера; у CRM без входа — та же
              надпись, что на телефоне, ниже ростом и по центру рядов; с входом — счётчик задач. --}}
         @if ($surface === \App\Support\Surface::Crm && $user)

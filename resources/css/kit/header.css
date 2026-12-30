@@ -43,6 +43,9 @@
   /* Кнопки шапки — то же стекло, что у таб-бара и чата; на телефоне соседние — капсулой `.header-glass`. Подвал лежит на странице — `surface-control`. */
   .header .header-btn:not(.alarm-btn) { @apply surface-glass; }
   .header .header-row { --lift-frost: var(--lift-control); /* кнопки ряда вплотную: широкая тень соседа темнила бы стекло */ }
+  /* Ряды шапки ПК стоят вплотную — размытие у них одно на всех, у кнопок только тон (Apple: соседние стёкла рисуются одним). */
+  .header-wide::before { content: ''; position: absolute; grid-area: 1 / 2 / 3 / 3; inset: 0; -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur); pointer-events: none; }
+  .header-wide > .header-row { position: relative; --frost-blur: none; }
   .header-btn[aria-current="page"], .header-btn-cta, .header .header-btn[aria-current="page"], .header .header-btn-cta { @apply surface-tint; }
   .header .header-row > :last-child, .header .header-row > :last-child.header-sq-wrap > .header-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .header-glass { height: 2.5rem; border-radius: var(--radius-pill); @apply surface-glass; }
@@ -112,7 +115,8 @@ html.kb-open { --home-gap: 0px; }
 .header-btn[aria-current="page"] > .load-line::before { background: var(--on-scrim); }
 
 /* Шапка, таб-бар и полоса действий при переходе стоят на месте, едет только содержимое. */
-#header { view-transition-name: header; }
+/* Имя — только на время перехода: элемент с именем — корень подложки, и стекло кнопок размывало пустоту. */
+html:active-view-transition #header { view-transition-name: header; }
 
 /* Значок в кнопке — дверью кнопки: символ — 58 % меньшей стороны, вес medium. Вне слоёв: перебивает `size-…` у x-ui.icon.
    Сторож — scripts/icon-audit.mjs. */
