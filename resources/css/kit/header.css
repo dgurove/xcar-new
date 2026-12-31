@@ -48,9 +48,12 @@
   .header-wide > .header-row { position: relative; --frost-blur: none; }
   .header-btn[aria-current="page"], .header-btn-cta, .header .header-btn[aria-current="page"], .header .header-btn-cta { @apply surface-tint; }
   .header .header-row > :last-child, .header .header-row > :last-child.header-sq-wrap > .header-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-  .header-glass { height: 2.5rem; border-radius: var(--radius-pill); @apply surface-glass; }
+  /* Зазор — как между темой и аватаром справа: группы по бокам логотипа одной ширины. */
+  .header-glass { gap: .5rem; height: 2.5rem; border-radius: var(--radius-pill); @apply surface-glass; }
   .header .header-glass .header-btn:not(.alarm-btn) { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: var(--radius-pill); }
   .header-glass .header-btn.alarm-btn { border-radius: var(--radius-pill); }
+  /* Узкий телефон, в CRM горит тревога: зазора нет, иначе счётчик задач сдвигается с середины. */
+  @media (max-width: 389.98px) { .header-glass:has(> .alarm-btn:not([hidden])) { gap: 0; } }
   .header-me { @apply icon-btn icon-btn-l; --b-i: 54px; color: var(--control-ink); -webkit-tap-highlight-color: transparent; }
   .header-me > .avatar { box-shadow: var(--control-edge); }
   /* Мы в кабинете: кольцо — в размере кнопки, аватар внутри него меньше; счётчик поверх кольца. */
