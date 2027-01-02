@@ -35,6 +35,30 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
     &::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 }
+/* Градиент размытия — исключение, только шапка открытого диалога (02.01.2027, владелец: «везде плашка и только в диалоге как раньше»).
+   Ложится поверх `bar-glass`: линии нет, край гаснет по кривой iOS (снята с её полосы под часами, 29.12.2026), ноль на 24 ниже `--edge`.
+   Слоёв два: `::after` — основной, `::before` — узкая полоса слабого размытия под его краем: один слой смешивал резкое с размытым,
+   и фото двоило. `display` и заливку `::after` здесь не задавать — их держат колесо, просмотр фото и `top-tone`. */
+@utility edge-glass {
+  --bar-tint: var(--edge-tint);
+  &::before {
+    z-index: auto; top: calc(var(--edge) - 2.25rem); height: 3.75rem; background: none; opacity: 1; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    --edge-soft: linear-gradient(to top, transparent, rgb(0 0 0 / .05) .25rem, rgb(0 0 0 / .13) .5rem, rgb(0 0 0 / .28) .75rem, rgb(0 0 0 / .48) 1rem,
+      rgb(0 0 0 / .68) 1.25rem, rgb(0 0 0 / .83) 1.5rem, rgb(0 0 0 / .96) 2rem, #000 2.5rem);
+    -webkit-mask-image: var(--edge-soft); mask-image: var(--edge-soft);
+  }
+  &::after {
+    height: calc(var(--edge) + 1.5rem); -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+    --edge-mask: linear-gradient(to top, transparent, rgb(0 0 0 / .05) .5rem, rgb(0 0 0 / .16) 1rem, rgb(0 0 0 / .36) 1.5rem, rgb(0 0 0 / .61) 2rem,
+      rgb(0 0 0 / .81) 2.5rem, rgb(0 0 0 / .92) 3rem, rgb(0 0 0 / .97) 3.5rem, #000 4.25rem);
+    -webkit-mask-image: var(--edge-mask); mask-image: var(--edge-mask);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { --bar-tint: var(--color-ground); }
+  @media (prefers-reduced-transparency: reduce) {
+    --bar-tint: var(--color-ground);
+    &::before, &::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
 /* Матовое стекло всего парящего (шапка, чат, таб-бар, кнопки окон и страниц): своих тонов и размытий не писать. Слой — на каждую
    отдельную плашку, у стоящих вплотную один общий (`.header-glass`, `.header-wide`, `.dock`); без backdrop-filter и при «Уменьшить прозрачность» — глухое. */
 @utility surface-glass {

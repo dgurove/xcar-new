@@ -201,18 +201,19 @@ function bubbles(out, left, width, bottom, top) {
         y -= 10;
     }
 }
-function chatShape(w, h, wide, car = true) {
+function chatShape(w, h, wide, car = true, foot = 8) {
     const bar = 'var(--color-bar)';
     if (!wide) {
         // Имени и кадра из строки тут нет: строка списка названа машиной, а шапка чата — собеседником. Строка машины — только у
         // чата по машине: у лички её нет (строка списка без кадра — `fill.nocar`), каркас не прыгает.
         // Мерки настоящего экрана (16.12.2026, 390 px): шапка 60 — «‹» и «⋯» по 44 у полей 16, капсула собеседника 158×44 по
-        // центру; капсула машины 44 под ней (низ ленты — 112); бар 60 — скрепка 44 и поле 44 до поля 16. Слой сам от `--safe-top`.
+        // центру; капсула машины 44 под ней (низ ленты — 112); бар — скрепка 44 и поле 44 до поля 16, под ними `foot`. Слой сам от `--safe-top`.
         const top = car ? 112 : 60;
         const out = [['c', 0, 0, w, top, 0, bar], ['b', 16, 8, 44, 44, 22], ['b', Math.round(w / 2 - 79), 8, 158, 44, 22], ['b', w - 60, 8, 44, 44, 22]];
         if (car) out.push(['b', 16, 60, w - 32, 44, 22]);
-        bubbles(out, 0, w, h - 72, top + 10);
-        out.push(['c', 0, h - 60, w, 60, 0, bar], ['b', 16, h - 52, 44, 44, 22], ['b', 68, h - 52, w - 84, 44, 22]);
+        const y = h - foot - 44;
+        bubbles(out, 0, w, y - 20, top + 10);
+        out.push(['c', 0, y - 8, w, foot + 52, 0, bar], ['b', 16, y, 44, 44, 22], ['b', 68, y, w - 84, 44, 22]);
         return out;
     }
     const col = Math.round(Math.min(448, Math.max(320, w * 0.26)));
@@ -299,14 +300,11 @@ export function show(href, fill = null) {
     if (!scroller) return false;
     hide();
     const chat = isChat(href);
-    // Чат на телефоне — от строки состояния до верха таб-бара: шапки оболочки у него нет, таб-бар остаётся (18.11.2026) и с
-    // 16.12.2026 парит над прокруткой — низ прокрутки теперь у края экрана, а экран чата кончается над капсулой (`.chat-page`).
+    // Чат на телефоне — от строки состояния до низа экрана: ни шапки оболочки, ни таб-бара у диалога нет (02.01.2027).
     // На ПК — под шапкой во всю ширину, как сам экран «Чатов» (`body.chats-wide`, 14.12.2026).
     const wide = chat && viewport >= 1024;
     const edge = scroller.getBoundingClientRect();
-    const bar = chat && !wide ? document.getElementById('tabbar')?.getBoundingClientRect() : null;
-    const bottom = bar && bar.height ? bar.top : edge.bottom;
-    const box = chat ? { top: 0, left: 0, width: document.documentElement.clientWidth, height: Math.round(wide ? innerHeight - edge.top : bottom) } : edge;
+    const box = chat ? { top: 0, left: 0, width: document.documentElement.clientWidth, height: Math.round(innerHeight - edge.top) } : edge;
     const shape = chat ? null : keysOf(href).map(load).find(Boolean);
     const object = /\d/.test(new URL(href, location.href).pathname);
     // Силуэт снят при этой ширине (ключ) — высота экрана могла смениться (клавиатура, поворот): лишнее обрежет слой.
@@ -315,14 +313,16 @@ export function show(href, fill = null) {
     const head = chat || shape ? null : document.getElementById('header')?.getBoundingClientRect();
     const under = head?.height ? Math.max(0, Math.round(head.bottom - box.top)) : 0;
     const spare = (rects) => (under ? rects.map(([kind, x, y, ...rest]) => [kind, x, y + under, ...rest]) : rects);
-    const rects = shape ? shape.slice(1) : chat ? chatShape(box.width, box.height, wide, !fill?.nocar) : object ? spare(fallbackPage(box.width, box.height, !!fill?.large)) : spare(fallback(box.width, box.height));
+    const rects = shape ? shape.slice(1) : chat ? null : object ? spare(fallbackPage(box.width, box.height, !!fill?.large)) : spare(fallback(box.width, box.height));
     layer = document.createElement('div');
     layer.className = chat ? `screen-ghost ${wide ? 'screen-ghost--wide' : 'screen-ghost--full'}` : 'screen-ghost';
     layer.dataset.sectionGhost = '';
     layer.setAttribute('aria-hidden', 'true');
     layer.style.cssText = chat ? '' : `top:${box.top}px;left:${box.left}px;width:${box.width}px;height:${box.height}px;background:${shape ? shape[0][2] : getComputedStyle(document.body).backgroundColor}`;
-    layer.innerHTML = draw(rects, fill);
+    if (rects) layer.innerHTML = draw(rects, fill);
     home().append(layer);
+    // Чату мерка — сам слой: верх и поле снизу ему дают вырезы экрана (`.screen-ghost--full`).
+    if (chat) layer.innerHTML = draw(chatShape(box.width, wide ? box.height : layer.clientHeight, wide, !fill?.nocar, wide ? 0 : parseFloat(getComputedStyle(layer).paddingBottom) || 8), fill);
     cover = chat ? null : fill?.cover ?? null;
     // Полоса загрузки Turbo под шапкой при силуэте лишняя: экран уже ответил.
     document.documentElement.classList.add('ghost-on');

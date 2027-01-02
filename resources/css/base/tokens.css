@@ -218,6 +218,8 @@
   --bottom-edge: var(--tabbar);
   --bottom-room: calc(var(--tabbar) + var(--action) * var(--spacing-action));
   --home-gap: var(--safe-bottom);
+  /* Под полем диалога — как в Telegram iOS 26: 28 при полосе «Домой» (сайту iOS отдаёт 34), без неё и над клавиатурой 8. */
+  --chat-foot: max(calc(var(--safe-bottom) - .375rem), .5rem);
   --hairline: 1px;
   /* Зона касания и малая круглая кнопка. */
   --hit: 2.75rem;
@@ -283,6 +285,7 @@
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
   /* Матовое стекло (`surface-glass`), одно на всё парящее: тон с долей прозрачности, размытие, блик края, тень. */
   --bar-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* плашка шапки, `bar-glass` */
+  --edge-tint: var(--bar-tint); /* градиент шапки диалога, `edge-glass` */
   --tab-on: rgb(0 0 0 / .07); /* выбранный раздел таб-бара — лёгкое нейтральное затемнение, замер App Store и Telegram */
   --frost-bg: rgb(255 255 255 / .7); --frost-blur: saturate(180%) blur(20px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
@@ -350,6 +353,7 @@
   --float-bg: #252525;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
   /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
+  --edge-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
   --tab-on: rgb(255 255 255 / .08);
   --frost-bg: rgb(44 44 44 / .7); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);

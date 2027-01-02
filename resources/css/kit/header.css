@@ -98,7 +98,6 @@
   @media (max-width: 1023.98px) {
     html.kb-open .docs { --dock-room: .75rem; }
     html.kb-open .docs-dock { display: none; }
-    html.kb-open .chat-screen { --home-gap: 0px; }
   }
   .tg-ch { position: relative; display: inline-block; }
   .tg-ch > i { display: inline-block; font-style: normal; }
@@ -112,7 +111,7 @@
 }
 
 /* Клавиатура (keyboard.js): под ней полосы «Домой» нет, таб-бар и плашки под ней не рисуются. */
-html.kb-open { --home-gap: 0px; }
+html.kb-open { --home-gap: 0px; --chat-foot: .5rem; }
 .header-btn[aria-current="page"] > .load-line::before { background: var(--on-scrim); }
 
 /* Шапка, таб-бар и полоса действий при переходе стоят на месте, едет только содержимое. */

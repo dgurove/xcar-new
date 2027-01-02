@@ -47,8 +47,8 @@
   .screen-ghost > i.g, .screen-ghost > i.f { background: var(--color-surface-3); }
   .screen-ghost > b { color: var(--color-ink); white-space: nowrap; }
   .screen-ghost > b.s { white-space: normal; overflow: hidden; }
-  /* Заготовка чата — во весь экран под строкой состояния, над шапкой и таб-баром (у чата их нет). */
-  .screen-ghost--full { inset: var(--safe-top) 0 var(--tabbar); z-index: calc(var(--z-panel) + 2); background: var(--color-ground); }
+  /* Заготовка чата — во весь экран под строкой состояния, над шапкой и таб-баром (у чата их нет). Поле снизу — мерка для lib/shape.js. */
+  .screen-ghost--full { inset: var(--safe-top) 0 0; padding-bottom: var(--chat-foot); z-index: calc(var(--z-panel) + 2); background: var(--color-ground); }
   .screen-ghost--wide { inset: var(--header-edge) 0 0; z-index: calc(var(--z-panel) + 2); background: var(--color-chat); }
   /* Каркас экрана приложения: документ не листается, body — колонка «шапка, #scroller, таб-бар»
      (прокрутка документа в iOS 26–27 сдвигала fixed-слои). */
@@ -114,7 +114,7 @@ body.surface-partner { --header-edge: var(--safe-top); --stick-top: var(--safe-t
 body.surface-chat, body.surface-mail, body.surface-pay { --header-edge: var(--safe-top); --stick-top: var(--safe-top); --tabbar: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--action) * var(--spacing-action)); }
 body.surface-tasks { --header-edge: var(--safe-top); --stick-top: var(--safe-top); }
 /* Страница во фрейме шторки сделки (XCAR Chat, Mail): ни шапки, ни таб-бара, верх и низ у краёв шторки; класс ставит x-ui.layout. */
-html.is-embedded body { --safe-top: 0px; --header-edge: 0px; --stick-top: 0px; --tabbar: 0px; --bottom-edge: 0px; --home-gap: 0px; }
+html.is-embedded body { --chat-foot: .5rem; --safe-top: 0px; --header-edge: 0px; --stick-top: 0px; --tabbar: 0px; --bottom-edge: 0px; --home-gap: 0px; }
 html.is-embedded #main > .container-site { padding-top: .5rem !important; }
 @media (max-width: 639.98px) {
   html.is-embedded .container-site .box { margin-inline: -1rem; border-radius: 0; }

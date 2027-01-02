@@ -1,13 +1,14 @@
 @media (min-width: 640px) { html.is-embedded .chat-back { display: none !important; } html.is-embedded .chat-car { gap: .625rem; } }
 @media (max-width: 1023.98px) {
-  /* Экран чата: поле ввода над таб-баром. `chat-open` ставит сервер, а не `:has(.chat-page)` — пересчёт стилей на каждую вставку узла. */
+  /* Экран диалога: таб-бара нет, поле ввода у низа экрана (02.01.2027, владелец: «чтобы чисто было поле ввода»). `chat-open` ставит сервер, а не `:has(.chat-page)` — пересчёт стилей на каждую вставку узла. */
   body.chat-open { --page-room: 0px; }
 }
+@media (max-width: 767.98px) {
+  /* `--bottom-room` — верх поля: тосты встают над ним, а не на него. */
+  body.app-shell.chat-open { --tabbar: 0px; --tabbar-edge: 0px; --bottom-edge: 0px; --bottom-room: calc(var(--chat-foot) + var(--hit)); }
+  body.chat-open > .tabbar { display: none; }
+}
 @layer components {
-  @media (max-width: 639.98px) {
-    .chat-split-crm .chat-list-head .toolbar-search { margin-inline: -1rem; }
-  }
-
   .chat-split { display: flex; flex-direction: column; min-height: 0; }
   .chat-split.has-current .chat-rows { display: none; }
   .chat-split.has-current .chat-pane { display: flex; flex-direction: column; }
@@ -18,7 +19,7 @@
   @media (min-width: 1024px) { body.chats-wide > .top-glass { --bar-line: 1; } }
   @media (max-width: 1023.98px) {
     body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
-    body.chat-open > .top-glass { --edge: var(--chat-top); --bar-line: 1; }
+    body.chat-open > .top-glass { --edge: var(--chat-top); @apply edge-glass; }
   }
   /* Лента идёт под парящие бар собеседника и строку ввода. */
   body.chat-open { --chat-head-h: 3.5rem; --chat-top: var(--chat-head-h); }
@@ -66,9 +67,9 @@
   /* День — над стеклом шапки, под строкой ввода (та же ступень, ниже в разметке). */
   .chat-page .chat-day { top: calc(var(--chat-top) + .25rem); z-index: var(--z-over-glass); }
   .chat-page .chat-down { bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); z-index: var(--z-over-glass); }
-  /* ПК: под шапкой колонки та же плашка, что `bar-glass`, цветом ленты. */
-  .chat-page::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--chat-top); z-index: var(--z-glass); pointer-events: none;
-    background: color-mix(in srgb, var(--color-chat) 80%, transparent); -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur); border-bottom: var(--hairline) solid var(--color-hairline); }
+  /* ПК: сверху растушёвка цветом ленты под шапкой колонки, без плашки и линии — диалог исключение (`edge-glass`). */
+  .chat-page::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--chat-top) + 1rem); z-index: var(--z-glass); pointer-events: none;
+    background: linear-gradient(to bottom, var(--color-chat) var(--chat-top), transparent); }
   /* Шапка переписки iOS 26: полосы нет, «‹» и собеседник парят — тем же стеклом, что кнопки шапки. */
   .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .5rem 1rem; background: transparent; --chat-b: var(--btn-s); }
   .chat-head > .chat-who ~ :not(dialog, .chat-car) { flex-shrink: 0; }
@@ -108,14 +109,13 @@
     body.chat-open #main > .container-site { max-width: none; padding: 0 !important; }
     /* Отступ сетки (mt-6 утилитой) экрану чата не нужен: поле ввода — у нижнего края, страница не листается. */
     body.chat-open .chat-split { margin-top: 0 !important; }
-    .chat-page { height: calc(100dvh - max(var(--kb, 0px), var(--tabbar-edge, 0px))); }
+    .chat-page { height: calc(100dvh - var(--kb, 0px)); }
     .chat-head { --chat-b: var(--hit); flex-wrap: wrap; row-gap: .5rem; min-height: 0; padding: calc(.5rem + var(--safe-top)) 1rem .5rem; }
     .chat-back { display: inline-flex; }
     /* Справа ничего нет — пустое место ширины «‹», чтобы капсула собеседника стояла по центру экрана. */
     .chat-head:not(:has(> .chat-who ~ :not(dialog, .chat-car)))::after { content: ''; flex: none; width: var(--chat-b); }
-    .chat-screen { --home-gap: max(0px, calc(var(--safe-bottom) - var(--tabbar-edge, 0px))); }
-    .chat-screen .chat-bar { padding-bottom: max(var(--home-gap), .5rem); }
-    .chat-screen[data-chat-readonly-value="true"] .chat-list { padding-bottom: max(var(--home-gap), .75rem); }
+    .chat-screen .chat-bar { padding-bottom: var(--chat-foot); }
+    .chat-screen[data-chat-readonly-value="true"] .chat-list { padding-bottom: max(var(--chat-foot), .75rem); }
   }
   .chat-pane { display: none; min-height: 0; }
   @media (min-width: 1024px) {
