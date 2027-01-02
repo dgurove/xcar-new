@@ -169,8 +169,6 @@
   @media (max-width: 767.98px) {
     html.detail-open .tabbar { z-index: calc(var(--z-panel) + 1); }
   }
-  /* Открытое окно — под капсулой его строки: слой над окном (узел ниже в разметке), под таб-баром. */
-  html.detail-open .bottom-glass { z-index: var(--z-panel); }
   @media (min-width: 1024px) {
     html.detail-open .action-bar:not(.split-detail .action-bar) { right: max(calc(1.5rem + 27rem), calc((100% - var(--container-site)) / 2 + 1.5rem + 27rem)); }
   }
