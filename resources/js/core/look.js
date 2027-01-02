@@ -64,13 +64,12 @@ export function systemTheme() {
     document.addEventListener('turbo:render', paintBar);
 }
 
-// Шапка знает, что под ней: is-scrolled — страница сдвинута (волосяная линия). Заголовка экрана в шапке нет — там всегда
+// Плашка под шапкой знает, что под ней: is-scrolled — страница сдвинута (волосяная линия). Заголовка экрана в шапке нет — там всегда
 // логотип (22.10.2026, владелец).
 export function headerState() {
-    // Та же метка у стекла под часами: в покое оно не размывает (классом, а не `:has()` по соседу).
     const onScroll = () => {
         const scrolled = scrollTop() > 4;
-        document.getElementById('header')?.classList.toggle('is-scrolled', scrolled);
+        document.querySelector('.top-glass')?.classList.toggle('is-scrolled', scrolled);
     };
     onPageScroll(onScroll);
     // После отрисовки — следующим кадром: чтение прокрутки прямо в обработчике заставляло браузер разложить новую

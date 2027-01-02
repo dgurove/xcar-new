@@ -15,10 +15,10 @@
     body.chat-open .impersonation { bottom: auto; top: calc(var(--safe-top) + 7rem); }
     body.chat-open .impersonation-room { display: none; }
   }
-  @media (min-width: 1024px) { body.chats-wide > .top-glass { --edge-soft-show: none; --edge-h: var(--header-edge); --edge-own: none; } }
+  @media (min-width: 1024px) { body.chats-wide > .top-glass { --bar-line: 1; } }
   @media (max-width: 1023.98px) {
     body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
-    body.chat-open > .top-glass { --edge: var(--chat-top); --edge-soft-show: initial; --edge-h: initial; --edge-own: initial; }
+    body.chat-open > .top-glass { --edge: var(--chat-top); --bar-line: 1; }
   }
   /* Лента идёт под парящие бар собеседника и строку ввода. */
   body.chat-open { --chat-head-h: 3.5rem; --chat-top: var(--chat-head-h); }
@@ -66,9 +66,9 @@
   /* День — над стеклом шапки, под строкой ввода (та же ступень, ниже в разметке). */
   .chat-page .chat-day { top: calc(var(--chat-top) + .25rem); z-index: var(--z-over-glass); }
   .chat-page .chat-down { bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); z-index: var(--z-over-glass); }
-  /* ПК: сверху растушёвка цветом ленты под шапкой колонки (стекло на ПК — у шапки оболочки). */
-  .chat-page::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--chat-top) + 1rem); z-index: var(--z-glass); pointer-events: none;
-    background: linear-gradient(to bottom, var(--color-chat) var(--chat-top), transparent); }
+  /* ПК: под шапкой колонки та же плашка, что `bar-glass`, цветом ленты. */
+  .chat-page::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--chat-top); z-index: var(--z-glass); pointer-events: none;
+    background: color-mix(in srgb, var(--color-chat) 80%, transparent); -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur); border-bottom: var(--hairline) solid var(--color-hairline); }
   /* Шапка переписки iOS 26: полосы нет, «‹» и собеседник парят — тем же стеклом, что кнопки шапки. */
   .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .5rem 1rem; background: transparent; --chat-b: var(--btn-s); }
   .chat-head > .chat-who ~ :not(dialog, .chat-car) { flex-shrink: 0; }

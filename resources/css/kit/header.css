@@ -29,8 +29,6 @@
 
   .header { @apply relative z-(--z-chrome) text-ink; flex: none; padding-top: var(--safe-top); }
   .header > div { position: relative; }
-  .header::after { content: ''; position: absolute; inset: auto 0 0 0; height: var(--hairline); background: var(--color-hairline); opacity: 0; transition: opacity var(--dur-fast); }
-  .header.is-scrolled::after { opacity: 1; }
 
   /* Капсула — тон поверх полосы шапки, полупрозрачная в обеих темах. */
   .header-btn {

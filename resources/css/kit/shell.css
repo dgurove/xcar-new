@@ -59,20 +59,13 @@
   }
   /* Шапка висит над #scroller на любой ширине; подложка — отдельный слой `.top-glass` (отрицательным слоем внутри шапки iOS его не рисовал). */
   .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; }
-  .app-shell > .header::after { display: none; }
   .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
-  /* Край стекла под часами и шапкой — один на любой ширине и ВСЕГДА, без включения при листании (29.12.2026, владелец: «размытие должно быть
-     под всей шапкой и всегда»): в покое под ним ровный цвет страницы, поэтому его не видно. Кончается там, где
-     начинается содержимое (24 px под шапкой), поэтому заголовок не мылит. */
-  .top-glass { --edge: var(--header-edge); @apply edge-glass; position: absolute; inset: 0 0 auto; height: var(--safe-top); z-index: var(--z-glass); pointer-events: none; }
-  /* Приложения без шапки: стекло только под часами, край короткий. */
-  body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
-  body.surface-tasks > .top-glass { --edge-soft-show: none; --edge-h: var(--safe-top);
-    --edge-own: linear-gradient(to top, transparent, rgb(0 0 0 / .45) calc(var(--clock-fade, .75rem) / 2), #000 var(--clock-fade, .75rem)); }
+  /* Плашка под часами и шапкой — одна на любой ширине и ВСЕГДА (29.12.2026, владелец: «размытие должно быть под всей шапкой и всегда»).
+     В приложениях без шапки `--header-edge` — это низ часов, и плашка там только под ними. */
+  .top-glass { --edge: var(--header-edge); @apply bar-glass; position: absolute; inset: 0 0 auto; height: var(--safe-top); z-index: var(--z-glass); pointer-events: none; }
   html.is-embedded .top-glass { display: none; }
   /* Открыто окно: стекло под шапкой остаётся, а поверх него под часами — цвет подложки (--top-tone): сама подложка iOS туда не доходит. */
-  html.top-tone .top-glass { --clock-fade: 0px; display: block; }
-  html.top-tone .top-glass::after { background: linear-gradient(var(--top-tone), var(--top-tone)) top / 100% var(--safe-top) no-repeat, var(--edge-tint); }
+  html.top-tone .top-glass::after { background: linear-gradient(var(--top-tone), var(--top-tone)) top / 100% var(--safe-top) no-repeat, var(--bar-tint); }
   body.viewer-open > .top-glass { background: #000; /* как есть: просмотр фото — чёрный */ }
   .app-shell { position: fixed; inset: 0; min-height: 0; display: flex; flex-direction: column; overflow: clip; }
   .app-scroll {
@@ -111,11 +104,16 @@
   }
   turbo-frame { display: block; transition: opacity var(--dur-fast); }
   turbo-frame[busy]:not(#detail) { opacity: .6; }
-  /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое.
-     Размытие слабое и одним слоем: за капсулой оно складывается с её стеклом, 12 px шапки превращали строки в пятна. */
+  /* Край снизу, за капсулой таб-бара: сплошной под ней, по кривой iOS гаснет до нуля у её верха (`--tabbar`) — над капсулой всё чёткое.
+     Размытие слабое: за капсулой оно складывается с её стеклом, 12 px превращали строки в пятна. */
   .bottom-glass {
-    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-dir: to bottom; --edge-blur: 3px; --edge-soft-show: none; --edge-tint: var(--edge-tint-low);
-    @apply edge-glass; position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); pointer-events: none;
+    position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); height: var(--tabbar); pointer-events: none;
+    background: var(--edge-tint-low); -webkit-backdrop-filter: saturate(180%) blur(3px); backdrop-filter: saturate(180%) blur(3px);
+    --edge-mask: linear-gradient(to bottom, transparent, rgb(0 0 0 / .05) .5rem, rgb(0 0 0 / .16) 1rem, rgb(0 0 0 / .36) 1.5rem, rgb(0 0 0 / .61) 2rem,
+      rgb(0 0 0 / .81) 2.5rem, rgb(0 0 0 / .92) 3rem, rgb(0 0 0 / .97) 3.5rem, #000 4.25rem);
+    -webkit-mask-image: var(--edge-mask); mask-image: var(--edge-mask);
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--color-ground); }
+    @media (prefers-reduced-transparency: reduce) { background: var(--color-ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
   @media (min-width: 768px) { .bottom-glass { display: none; } }
   body.chat-open > .bottom-glass, html.kb-open .bottom-glass, html.is-embedded .bottom-glass { display: none; }

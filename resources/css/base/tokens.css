@@ -1,6 +1,6 @@
 /* XCAR — единственный источник правды по цвету, типографике и скруглениям для всех хостов.
    1. Лайм — глагол: действие, текущий пункт, текущий шаг. На лайме текст белый.
-   2. Тёмное — только хром. Облик iOS 26: шапка прозрачная над прокруткой, под ней размытие (`.top-glass`),
+   2. Тёмное — только хром. Облик iOS 26: шапка над прокруткой, под ней матовая плашка (`.top-glass`),
       таб-бар и плашки парят (`surface-float`, `surface-glass`). Края экрана — токены (--safe-*, --header-edge, --bottom-edge…).
    3. У блоков тени нет: тень у нажимаемого (`surface-control`) и парящего (`surface-float`), у шторки и меню — `--shadow-drop`.
    4. Обводок нет, кроме волосяной кромки у нажимаемого.
@@ -232,7 +232,7 @@
 @media (pointer: coarse) { :root { --btn-win: 2.75rem; } }
 @media (min-resolution: 2dppx) { :root { --hairline: .5px; } }
 @media (min-resolution: 3dppx) { :root { --hairline: .334px; } }
-/* Поверхности iOS 26: `surface-control` — нажимаемое, `surface-float` — парящий хром; под шапкой размытие одно (`.top-glass`). */
+/* Поверхности iOS 26: `surface-control` — нажимаемое, `surface-float` — парящий хром; под шапкой плашка одна (`.top-glass`). */
 :root {
   --control-bg: #fff;
   /* Вуаль наведения и нажатия (дверь `press-veil`): тон поверх фона кнопки, а не новый фон. */
@@ -282,7 +282,7 @@
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
   /* Матовое стекло (`surface-glass`), одно на всё парящее: тон с долей прозрачности, размытие, блик края, тень. */
-  --edge-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* тон стекла под шапкой, `edge-glass` */
+  --bar-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* плашка шапки, `bar-glass` */
   --edge-tint-low: color-mix(in srgb, var(--color-ground) 20%, transparent); /* снизу, за таб-баром */
   --tab-on: rgb(0 0 0 / .07); /* выбранный раздел таб-бара — лёгкое нейтральное затемнение, замер App Store и Telegram */
   --frost-bg: rgb(255 255 255 / .7); --frost-blur: saturate(180%) blur(20px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
@@ -351,7 +351,6 @@
   --float-bg: #252525;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
   /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
-  --edge-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
   --edge-tint-low: color-mix(in srgb, var(--color-ground) 30%, transparent);
   --tab-on: rgb(255 255 255 / .08);
   --frost-bg: rgb(44 44 44 / .7); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);

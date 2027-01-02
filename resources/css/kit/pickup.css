@@ -25,9 +25,9 @@
   .pickup-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 42%, color-mix(in srgb, var(--color-chrome) 72%, transparent)); }
   .pickup-hero-name { position: absolute; z-index: 1; left: 1.25rem; right: 1.25rem; bottom: 2.75rem; color: var(--color-on-tint); font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; text-shadow: 0 1px 12px rgb(0 0 0 / .3); /* как есть: текст на фото */ }
   .pickup-main--hero { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: 1.75rem; border-radius: var(--menu-radius) var(--menu-radius) 0 0; background: var(--color-ground); min-height: calc(100dvh - var(--safe-top) - 11.75rem); }
-  /* Шапка над обложкой — fixed, под ней то же стекло, что `.top-glass`. */
+  /* Шапка над обложкой — fixed, под ней та же плашка, что `.top-glass`. */
   .pickup-main--hero .pickup-nav {
-    --edge: calc(var(--safe-top) + 3.25rem); @apply edge-glass;
+    --edge: calc(var(--safe-top) + 3.25rem); --bar-line: 1; @apply bar-glass;
     position: fixed; top: 0; left: 50%; z-index: var(--z-action); translate: -50% 0; width: 100%; max-width: 28rem; height: auto;
     grid-template-rows: 2.75rem; margin: 0; padding: var(--safe-top) 1rem 0; pointer-events: none;
   }
